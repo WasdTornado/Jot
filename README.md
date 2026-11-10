@@ -1,12 +1,67 @@
-# Jot（随记）
+<p align="center">
+  <img src="Assets/AppIcon/Jot.png" width="96" height="96" alt="Jot app icon">
+</p>
 
-按用户选定设计稿实现的 macOS 菜单栏便签。默认 480 × 468 pt 内容区（可拖动边缘调整并记忆）、七色分页、系统毛玻璃、浅深色、置顶、字号、本机自动保存与 Markdown 导出。运行保持菜单栏常驻，不显示 Dock 图标。
+<h1 align="center">Jot</h1>
 
-项目目录：`/Users/mac/Desktop/StudySpace/Jot`。开发产物位于 `dist/Build.noindex/Jot.app`，日常运行使用应用程序目录中的安装版。
+<p align="center">
+  <strong>Lightweight macOS menu bar notes. Press a hotkey, jot it down, get back to work.</strong>
+</p>
+
+<p align="center">
+  <a href="https://wasdtornado.github.io/Jot/downloads/Jot-0.2.3-preview.dmg"><strong>Download for macOS — 0.2.3</strong></a> ·
+  <a href="https://wasdtornado.github.io/Jot/">Website</a> ·
+  <a href="https://github.com/WasdTornado/Jot/releases/tag/v0.2.3-preview">Release notes</a> ·
+  <a href="README.zh-CN.md">中文</a>
+</p>
+
+<p align="center">
+  Free during preview · macOS 14+ · Apple Silicon &amp; Intel · No account, no cloud
+</p>
+
+![Jot in the menu bar — seven coloured pages, Markdown notes and to-dos](docs/screenshots/jot-main.png)
+
+![Jot demo — summon, switch pages, change theme](docs/screenshots/jot-demo.gif)
+
+## Why Jot?
+
+- **Instant.** Click the menu bar icon, or press `Control + Option + Space`. No Dock icon, no window to find. Write and hide it again.
+- **Seven pages, seven colours.** `Command + 1–7` to switch. One page for today, one for ideas, one for work — each keeps its own cursor, scroll position and undo history.
+- **Made for quick writing.** Type `[]` + `Space` for a to-do, `/` for formatting, full Markdown for headings, bold, quotes and code. `Command + F` searches all seven pages.
+- **Private by default.** Everything is saved automatically on your Mac. No account, no sync, no notes uploaded anywhere. Anonymous usage stats can be turned off in Settings → Privacy.
+- **Looks good.** Frosted-glass window, light / dark mode, and 8 themes — Default, Grid Journal, Cream Stickers, Highlighter, Mint Garden, Sakura Letter, Manuscript and Sea Salt.
+
+## Try it in 30 seconds
+
+1. Download the DMG above and drag `Jot.app` to Applications.
+2. Click the menu bar icon, or press `Control + Option + Space`.
+3. Type a note. It is saved automatically — close it and it is still there.
+
+> First open blocked by macOS? Right-click `Jot.app` → Open, then confirm once. See the [install guide](https://wasdtornado.github.io/Jot/download.html) for screenshots.
+
+## Screenshots
+
+| Menu bar, always there | Seven pages | Themes |
+| --- | --- | --- |
+| ![Jot menu bar](docs/screenshots/jot-menubar.png) | ![Seven coloured pages](docs/screenshots/jot-pages.png) | ![Themes](docs/screenshots/jot-themes.png) |
+
+<details>
+<summary>Shortcuts — click to expand</summary>
+
+- `Control + Option + Space` — show / hide Jot (customisable in Settings)
+- `Command + 1–7` — switch pages · `Command + Option + ← / →` — previous / next page
+- `[]` + `Space` — new to-do · `Enter` — next to-do · `Command + Shift + Enter` — toggle done
+- `/` — formatting menu · `Command + F` — search current page or all pages
+- `Command + S` — save now · `Command + Shift + E` — export current page as Markdown
+
+Full shortcut list is in the app: click `Aa` at the bottom-right of a note.
+</details>
+
+---
 
 ## 直接使用
 
-本机已安装的应用：`~/Applications/Jot.app`，双击打开即可。运行应用不需要 Node.js 或开发服务器。
+从官网下载 DMG，把 `Jot.app` 拖进“应用程序”后双击打开即可。运行应用不需要 Node.js 或开发服务器。
 
 - 行首输入 `[]` 或 `[ ]`，再按空格，创建待办并在同一行继续写。
 - Enter 续写下一条待办，空待办再次 Enter 退出列表。
