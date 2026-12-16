@@ -31,7 +31,7 @@ a:hover,button:hover,summary:hover{color:var(--link)}
 .brand:hover img{transform:rotate(-10deg) scale(1.1)}
 nav{gap:clamp(20px,2.7vw,48px);font-weight:500;color:var(--soft);font-size:14px}
 .tools{gap:22px;font-size:14px;font-weight:540}
-.tools svg,#reset svg,.explore svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;width:20px;height:20px}
+.tools svg,#reset svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;width:20px;height:20px}
 #language,#mode{height:42px;gap:7px}
 #mode svg{width:22px;height:22px;transition:rotate .6s var(--ease)}
 #mode:hover svg{rotate:45deg}
@@ -71,8 +71,6 @@ h1,h2{font-weight:650;letter-spacing:-.035em;text-wrap:balance}
 .spec i{width:3px;height:3px;border-radius:50%;background:currentColor}
 @keyframes rise{from{opacity:.2;transform:translateY(24px);filter:blur(4px)}}
 @keyframes spark{from{opacity:0;transform:rotate(-80deg) scale(.2)}}
-.explore{position:absolute;left:50%;bottom:26px;translate:-50%;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--soft)}
-.explore:hover{transform:translateY(4px);border-color:currentColor}
 .preview{position:relative;min-width:0;--note:clamp(375px,47svh,450px)}
 .desktop{position:relative;isolation:isolate;height:calc(var(--note) + 140px);--top:61px}
 .bar{position:absolute;left:50%;translate:-50%;height:44px;gap:25px;border-radius:16px;padding:0 21px;background:var(--bar);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px var(--line),0 10px 25px #0001;color:var(--bar-fg);animation:rise .8s var(--ease)}
@@ -164,7 +162,6 @@ footer :first-child{margin-right:auto;color:var(--ink)}
   :lang(en).intro h1{font-size:68px;padding:0}
   .split{padding:78px 0}
   .silk{background-size:auto 85%;background-position:68% bottom;background-repeat:no-repeat;mask-image:linear-gradient(transparent 10%,black 40%)}
-  .explore{display:none}
   .preview{--note:392px}
   #menu{width:29px;height:40px;display:grid!important;align-content:center;justify-items:center;gap:5px}
   #menu i{width:20px;height:1.5px;background:currentColor;transition:transform .2s}
