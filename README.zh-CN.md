@@ -19,13 +19,13 @@
 - **把便签放在手边。** 拖住小窗顶部，拉到正在用的应用旁边，对着清单一项项勾选。点左上角的模式按钮就能收回菜单栏。
 - **只记得一句也能找到。** 一次搜遍七页，折叠的已完成任务也能找到。想整理成文档，可以把一页或全部七页导出为 Markdown。
 
-在官网[试试八种纸张主题](https://wasdtornado.github.io/Jot/#themes)。网页试写内容会在刷新或切换语言后清空。上图展示的是仓库中的新图标，当前 Mac 下载版仍使用上一版图标。
+在官网[试试八种纸张主题](https://wasdtornado.github.io/Jot/#themes)。网页试写内容会在刷新或切换语言后清空。0.3.0 的应用和菜单栏都换上了手写 J 与荧光绿星光。老用户可以右键点击菜单栏图标，选择「检查更新」。
 
 ## 第一次使用
 
-[免费下载 0.2.3 预览版](https://wasdtornado.github.io/Jot/download.html)，支持 **macOS 14 及以上**的 Apple 芯片和 Intel Mac。打开 DMG，把 Jot 拖进「应用程序」，双击启动后在顶部菜单栏找到它。
+[免费下载 0.3.0 预览版](https://wasdtornado.github.io/Jot/download.html)，支持 **macOS 14 及以上**的 Apple 芯片和 Intel Mac。打开 DMG，把 Jot 拖进「应用程序」，双击启动后在顶部菜单栏找到它。
 
-当前预览版未经 Apple 公证。如果 macOS 提示需要确认，请先核对 [SHA-256 校验值](https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt)，再查看[图文安装说明](https://wasdtornado.github.io/Jot/download.html#installation)和[版本说明](https://github.com/WasdTornado/Jot/releases/tag/v0.2.3-preview)。
+当前预览版未经 Apple 公证。如果 macOS 提示需要确认，请先核对 [SHA-256 校验值](https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt)，再查看[图文安装说明](https://wasdtornado.github.io/Jot/download.html#installation)和[版本说明](https://github.com/WasdTornado/Jot/releases/tag/v0.3.0-preview)。
 
 | 操作 | 默认快捷键 |
 | --- | --- |

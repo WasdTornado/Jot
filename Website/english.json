@@ -64,7 +64,7 @@
   "版本说明 ↗": "Release notes ↗",
   "SHA-256 校验值 ↗": "SHA-256 checksum ↗",
   "Jot __VERSION__ 更新说明": "What’s new in Jot __VERSION__",
-  "新增可关闭的匿名使用统计：仅发送随机安装标识、日期、应用版本和事件类型，不发送正文、标题、搜索内容或文件路径。可在「设置 → 隐私」关闭；统计连接失败不影响书写与保存。": "You can now disable anonymous usage reporting in Settings → Privacy. Only a random installation ID, date, app version and event type are sent. Your notes, titles, searches and file paths stay private. Writing and saving work offline.",
+  "应用和菜单栏换上了全新的黑色圆角图标，奶白色手写 J 旁多了一颗荧光绿星星。新版官网支持中英文、深浅外观和在线试写。已安装 Jot 的用户可右键点击菜单栏图标，选择「检查更新」，原有便签与设置会保留。": "Look for the handwritten J and green spark in your menu bar. The new website lets you try Jot in English or Chinese, in light or dark mode. To upgrade, right-click the menu bar icon and choose Check for Updates (检查更新). Your notes and settings stay in place.",
   "安装只需几步": "Installation",
   "先安装，再从菜单栏打开。": "Install once. Open from the menu bar.",
   "放大查看 DMG 安装截图（新标签页）": "Enlarge the DMG installation screenshot in a new tab",

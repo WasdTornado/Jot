@@ -5,12 +5,14 @@ import {build} from '../Web/node_modules/esbuild/lib/main.js';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {execFileSync} from 'node:child_process';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const output=path.join(root,'dist/site');
 await rm(output,{recursive:true,force:true});await mkdir(output+'/assets',{recursive:true});
 const canonical='https://wasdtornado.github.io/Jot/';
-const version=execFileSync('plutil',['-extract','CFBundleShortVersionString','raw','-o','-',path.join(root,'Native/App/Info.plist')],{encoding:'utf8'}).trim();
+// 官网下载跟随已发布的更新源，避免本地开发版号提前切换公开链接。
+const feed=await readFile(path.join(root,'Website/appcast.xml'),'utf8');
+const version=feed.match(/<sparkle:shortVersionString>([0-9]+\.[0-9]+\.[0-9]+)<\/sparkle:shortVersionString>/)?.[1];
+if(!version) throw new Error('更新源中缺少有效的公开版本号');
 const previewName=`Jot-${version}-preview.dmg`;
 const statisticsScript='<script type="module" src="analytics-entry.js"></script>';
 await copyFile(path.join(root,'Website/analytics.js'),output+'/analytics.js');

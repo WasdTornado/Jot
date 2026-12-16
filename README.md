@@ -19,13 +19,13 @@ Press **Control + Option + Space** to open Jot over the app you're using. Write 
 - **Keep a note in sight.** Drag the window away from the menu bar to keep a checklist beside your work. Click the mode button to dock it again.
 - **Find a line you remember.** Search all seven pages, including completed tasks. Export a single page or all seven as Markdown.
 
-[Try the eight themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. The preview above shows the new icon in this repository. The current Mac download still uses the previous icon.
+[Try the eight themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. In 0.3.0, look for the handwritten J and green spark in your menu bar. Already using Jot? Right-click its icon and choose **Check for Updates** (检查更新).
 
 ## Get started
 
-The [free 0.2.3 preview](https://wasdtornado.github.io/Jot/download-en.html) runs on **macOS 14 or later** on Apple silicon and Intel Macs. Open the disk image, drag Jot into Applications and launch it from there. Look in the menu bar for Jot.
+The [free 0.3.0 preview](https://wasdtornado.github.io/Jot/download-en.html) runs on **macOS 14 or later** on Apple silicon and Intel Macs. Open the disk image, drag Jot into Applications and launch it from there. Look in the menu bar for Jot.
 
-This preview hasn't been notarized by Apple. Check the [SHA-256 checksum](https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt) and read the [installation guide](https://wasdtornado.github.io/Jot/download-en.html#installation) if macOS asks for confirmation. [Release notes](https://github.com/WasdTornado/Jot/releases/tag/v0.2.3-preview)
+This preview hasn't been notarized by Apple. Check the [SHA-256 checksum](https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt) and read the [installation guide](https://wasdtornado.github.io/Jot/download-en.html#installation) if macOS asks for confirmation. [Release notes](https://github.com/WasdTornado/Jot/releases/tag/v0.3.0-preview)
 
 | To do this | Use |
 | --- | --- |
