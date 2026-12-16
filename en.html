@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jot — Seven notes in your Mac menu bar</title>
+  <meta name="description" content="Capture ideas and tasks in your Mac menu bar. Seven pages, eight themes, local autosave and Markdown export.">
+  <link rel="icon" href="assets/jot.svg?v=2ab702653324">
+  <link rel="stylesheet" href="jot.css?v=063c5ca0c9f9">
+  <script>
+    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
+  </script>
+  <script defer src="jot.js?v=7b4e574d7c68"></script>
+<link rel="canonical" href="https://wasdtornado.github.io/Jot/en.html">
+<link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/">
+<meta property="og:type" content="website"><meta property="og:title" content="Jot — Seven notes in your Mac menu bar">
+<meta property="og:description" content="Capture ideas and tasks in your Mac menu bar. Seven pages, eight themes, local autosave and Markdown export."><meta property="og:url" content="https://wasdtornado.github.io/Jot/en.html">
+<meta property="og:image" content="https://wasdtornado.github.io/Jot/assets/jot.svg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":"macOS 14+","applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/en.html","description":"Capture ideas and tasks in your Mac menu bar. Seven pages, eight themes, local autosave and Markdown export."}</script></head>
+<body>
+  <div class="stage">
+    <div class="scene" aria-hidden="true"><div class="silk"></div><canvas id="dust"></canvas></div>
+    <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 1c.1 1.3-.5 2.6-1.3 3.5-.8 1-2.1 1.7-3.4 1.6-.2-1.3.5-2.6 1.3-3.5C14.6 1.7 16 1 17.2 1ZM21 17.1c-.4 1.1-.9 2.1-1.6 3.1-1 1.4-2 2.9-3.5 2.9-1.4 0-1.9-.9-3.7-.9-1.7 0-2.3.9-3.7.9-1.5.1-2.6-1.5-3.6-2.9C2.9 17.4 1.5 12.4 3.6 9a5.6 5.6 0 0 1 4.7-2.8c1.5 0 2.8 1 3.8 1s2.7-1.2 4.5-1.1c.8 0 3 .3 4.4 2.4-3.8 2.3-3.1 7.1 0 8.6Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav wrap">
+    <a class="brand" href="en.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt="">Jot</a>
+    <nav id="links" aria-label="Main navigation">
+      <a href="#demo">Try Jot</a><a href="#themes">Themes</a><a href="#shortcuts">Shortcuts</a><a href="#faq">FAQ</a>
+    </nav>
+    <div class="tools">
+      <a id="language" href="index.html" aria-label="切换中文" lang="zh-CN">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 12h18"/></svg>中文</a>
+      <button id="mode" aria-label="Switch to light mode">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/></svg>
+      </button>
+      <a class="button small" href="download-en.html"><svg aria-hidden="true"><use href="#down"/></svg>Free download</a>
+      <button id="menu" aria-controls="links" aria-expanded="false" aria-label="Navigation menu"><i></i><i></i></button>
+    </div>
+  </header>
+
+    <div id="main">
+    <div class="hero wrap" id="demo">
+      <section class="intro">
+        <div class="platform"><svg aria-hidden="true"><use href="#apple"/></svg>Jot for macOS</div>
+        <h1>A thought.<br><span>Jot it down.</span><svg class="spark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 1C37 1 34 25 60 29Q67 32 60 35C36 39 37 63 32 63S29 39 4 35Q-3 32 4 29C29 25 27 1 32 1"/></svg></h1>
+        <p>Seven notes tucked into your Mac menu bar.<br>Capture an idea or a to-do, then get back to work.</p>
+        <div class="actions">
+          <a class="button" href="download-en.html"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+          <button id="play"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M10 7.6v8.8l6.8-4.4z"/><rect x="8" y="8" width="8" height="8" rx="1.2" fill="currentColor"/></svg><span>Watch demo</span></button>
+        </div>
+        <div class="spec">Free preview 0.2.3 <i></i> macOS 14+</div>
+      </section>
+      <section class="preview" aria-label="Interactive Jot demo">
+        <div class="desktop">
+          <div class="bar">
+            <button id="tray" title="Show or hide Jot" aria-expanded="true" aria-controls="live-demo"><img src="assets/jot.svg?v=2ab702653324" width="24" height="24" alt="Show or hide Jot"></button>
+            <div aria-hidden="true"><svg class="battery" viewBox="0 0 28 14"><rect x="1" y="1" width="23" height="12" rx="3.5" stroke="currentColor" fill="none"/><rect x="3" y="3" width="18" height="8" rx="2"/><path d="M26 5q3 2 0 4Z"/></svg>
+            <svg viewBox="0 0 20 16"><path d="M0 4Q10-4 20 4L18 6Q10 0 2 6M3.5 8Q10 2 16.5 8L14 10Q10 7 6 10M7 12Q10 9 13 12L10 15Z"/></svg>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6"/></svg>
+            <svg viewBox="0 0 20 20"><rect x="1" y="2" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="5" r="1.8"/><rect x="0" y="11" width="20" height="8" rx="4"/><circle cx="15" cy="15" r="2.3" fill="white"/></svg>
+            <time>09:41</time></div>
+          </div>
+          <div id="panel" class="panel">
+            <iframe title="Try all seven pages. Reloading clears the demo." id="live-demo" src="demo/en.html?en&amp;desktop"></iframe>
+          </div>
+          <button class="reopen" data-reopen="live-demo" hidden>Reopen note</button>
+          <output id="caption" hidden></output>
+        </div>
+        <div class="hint"><span>Try typing here. Reload to clear.</span><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.2 8.2 0 1 1 1.9 6.4"/></svg>Reset</button></div>
+      </section>
+    </div>
+    </div>
+    <a class="explore" href="#themes" aria-label="Explore more"><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+  </div>
+  <main>
+    <section id="themes" class="theme-section">
+      <div class="wrap split">
+        <div class="copy">
+          <h2>Eight themes.<br>Your paper.</h2>
+          <p>From Graph Paper to Sea Salt, pick a theme and write a few lines to see how it feels.</p>
+          <div id="swatches" role="group" aria-label="Choose a theme"></div>
+          <span id="skin-name" aria-live="polite"></span>
+        </div>
+        <div class="paper">
+          <iframe id="theme-demo" title="Independent theme preview. Reload to clear." loading="lazy" src="demo/en.html?en&amp;skin=grid"></iframe>
+          <button class="reopen" data-reopen="theme-demo" hidden>Reopen note</button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap split info" id="shortcuts">
+      <div class="copy">
+        <h2>One shortcut.<br>Right there.</h2>
+        <p>Press a shortcut to bring Jot down from the menu bar. Press it again to put it away.</p>
+        <a href="#demo">Try the editor</a>
+      </div>
+      <dl>
+        <div><dt>Show or hide Jot</dt><dd><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd></dd></div>
+        <div><dt>Switch pages</dt><dd><kbd>⌘</kbd><kbd>1 – 7</kbd></dd></div>
+        <div><dt>Create a to-do</dt><dd><kbd>[]</kbd><kbd>Space</kbd></dd></div>
+        <div><dt>Open formatting menu</dt><dd><kbd>/</kbd></dd></div>
+        <div><dt>Search notes</dt><dd><kbd>⌘</kbd><kbd>F</kbd></dd></div>
+      </dl>
+    </section>
+    <section id="faq" class="wrap split info">
+      <h2>FAQ</h2>
+      <div class="faq">
+        <details><summary>Where are notes stored? Do I need an account?</summary><p>Jot saves your notes on this Mac. No account or internet connection is needed for writing. Cloud sync is unavailable. Each demo on this site is independent and clears on reload.</p></details>
+        <details><summary>Can I export my notes?</summary><p>Export one page or all seven as Markdown. In the Mac app you can also create a full backup that keeps your page names, text and formatting intact.</p></details>
+        <details><summary>Does Jot collect my notes?</summary><p>No. Anonymous usage reporting is on by default. It sends only a random installation ID, date, version and activity event. Turn it off in Settings → Privacy. This site counts download clicks, respects Do Not Track and creates no visitor ID.</p></details>
+        <details><summary>Which Macs are supported? Is the preview free?</summary><p>Jot runs on Apple silicon and Intel Macs with macOS 14 or later. All eight themes are included in the free preview.</p></details>
+        <details><summary>What if macOS shows a warning on first launch?</summary><p>Apple has not notarized this preview. Verify the source and checksum before following the <a href="download-en.html#installation">installation guide</a>. Stop if macOS says the app is damaged or will harm your computer.</p></details>
+      </div>
+    </section>
+    <section class="closing" id="get">
+      <img src="assets/jot.svg?v=2ab702653324" alt="" width="100" height="100">
+      <h2>Put Jot in your menu bar.</h2>
+      <a class="button" href="download-en.html"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+      <p>Free preview 0.2.3 · macOS 14 or later</p>
+    </section>
+  </main>
+  <footer class="wrap"><strong>Jot</strong><a href="download-en.html#installation">installation guide</a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>
+<script type="module" src="analytics-entry.js"></script></body>
+</html>

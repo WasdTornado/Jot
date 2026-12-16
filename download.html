@@ -1,36 +1,60 @@
 <!doctype html>
-<html lang="zh-CN" data-design="orbit">
+<html lang="zh-CN" >
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>下载与安装 Jot 随记 — macOS 菜单栏便签</title>
   <meta name="description" content="下载 Jot 0.2.3 macOS 预览版，了解 DMG 安装和首次打开步骤。支持 macOS 14+、Apple 芯片和 Intel。">
-  <link rel="canonical" href="https://wasdtornado.github.io/Jot/download.html">
-  <link rel="icon" href="assets/jot.svg">
-  <link rel="stylesheet" href="explore.css">
-  <link rel="stylesheet" href="orbit.css">
-  <link rel="stylesheet" href="install.css">
-</head>
-<body class="orbit download-page">
+  
+  <link rel="icon" href="assets/jot.svg?v=2ab702653324">
+  <link rel="stylesheet" href="jot.css?v=063c5ca0c9f9">
+  <link rel="stylesheet" href="install.css?v=57abbe761dc5">
+<script>
+    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
+  </script>
+  <script defer src="jot.js?v=7b4e574d7c68"></script>
+<link rel="canonical" href="https://wasdtornado.github.io/Jot/download.html">
+<link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/download-en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/download.html">
+<meta property="og:type" content="website"><meta property="og:title" content="下载与安装 Jot 随记 — macOS 菜单栏便签">
+<meta property="og:description" content="下载 Jot 0.2.3 macOS 预览版，了解 DMG 安装和首次打开步骤。支持 macOS 14+、Apple 芯片和 Intel。"><meta property="og:url" content="https://wasdtornado.github.io/Jot/download.html">
+<meta property="og:image" content="https://wasdtornado.github.io/Jot/assets/jot.svg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":"macOS 14+","applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/download.html","description":"下载 Jot 0.2.3 macOS 预览版，了解 DMG 安装和首次打开步骤。支持 macOS 14+、Apple 芯片和 Intel。"}</script></head>
+<body class="download-page">
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 1c.1 1.3-.5 2.6-1.3 3.5-.8 1-2.1 1.7-3.4 1.6-.2-1.3.5-2.6 1.3-3.5C14.6 1.7 16 1 17.2 1ZM21 17.1c-.4 1.1-.9 2.1-1.6 3.1-1 1.4-2 2.9-3.5 2.9-1.4 0-1.9-.9-3.7-.9-1.7 0-2.3.9-3.7.9-1.5.1-2.6-1.5-3.6-2.9C2.9 17.4 1.5 12.4 3.6 9a5.6 5.6 0 0 1 4.7-2.8c1.5 0 2.8 1 3.8 1s2.7-1.2 4.5-1.1c.8 0 3 .3 4.4 2.4-3.8 2.3-3.1 7.1 0 8.6Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
   <a class="skip" href="#main">跳到正文</a>
   <header class="nav wrap">
-    <a class="brand" href="index.html" aria-label="Jot 随记首页"><img src="assets/jot.svg" width="36" height="36" alt="">Jot<span class="brand-dot">.</span><span class="brand-cn">随记</span></a>
-    <a class="nav-action" href="index.html">返回官网 ↗</a>
+    <a class="brand" href="index.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt="">Jot</a>
+    <nav id="links" aria-label="主导航">
+      <a href="index.html#demo">体验小窗</a><a href="index.html#themes">外观主题</a><a href="index.html#shortcuts">快捷键</a><a href="index.html#faq">常见问题</a>
+    </nav>
+    <div class="tools">
+      <a id="language" href="download-en.html" aria-label="Switch to English" lang="en">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 12h18"/></svg>EN</a>
+      <button id="mode" aria-label="切换浅色模式">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/></svg>
+      </button>
+      <a class="button small" href="download.html"><svg aria-hidden="true"><use href="#down"/></svg>免费下载</a>
+      <button id="menu" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><i></i><i></i></button>
+    </div>
   </header>
+
   <main id="main" class="download-main wrap">
     <section class="download-intro" aria-labelledby="download-title">
-      <img src="assets/jot.svg" width="96" height="96" alt="Jot 轻叠便签图标">
-      <p class="eyebrow">给下一个念头，留个位置</p>
-      <h1 id="download-title">把 Jot 随记带到你的 Mac。</h1>
+      <img src="assets/jot.svg?v=2ab702653324" width="96" height="96" alt="Jot">
+      <p class="eyebrow">Jot 0.2.3 · 免费预览版</p>
+      <h1 id="download-title">下载 Jot 随记</h1>
       <p class="download-lede">七页便签，随手记录。无需账号，内容保存在本机。</p>
-      
-      
-      <a class="primary download-button" href="https://wasdtornado.github.io/Jot/downloads/Jot-0.2.3-preview.dmg">下载 0.2.3 预览版 DMG <span aria-hidden="true">↓</span></a>
-      <p class="download-meta">macOS 14 及更新版本 · Apple 芯片 / Intel</p>
+      <a class="button download-button" href="https://wasdtornado.github.io/Jot/downloads/Jot-0.2.3-preview.dmg">下载 Mac 版 DMG <span aria-hidden="true">↓</span></a>
+      <p class="download-meta">macOS 14 及更新版本 · Apple 芯片 / Intel<br>此预览版未经 Apple 公证，首次打开可能需要在系统设置中确认。</p>
       <div class="download-links"><a href="#installation">安装步骤 ↓</a><a href="https://github.com/WasdTornado/Jot/releases/tag/v0.2.3-preview">版本说明 ↗</a><a href="https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
     </section>
     <section class="download-section" aria-labelledby="release-title">
-      <h2 id="release-title">Jot 0.2.3，让改进有迹可循。</h2>
+      <h2 id="release-title">Jot 0.2.3 更新说明</h2>
       <p>新增可关闭的匿名使用统计：仅发送随机安装标识、日期、应用版本和事件类型，不发送正文、标题、搜索内容或文件路径。可在「设置 → 隐私」关闭；统计连接失败不影响书写与保存。</p>
     </section>
     <section class="download-section" id="installation" aria-labelledby="installation-title">
@@ -62,7 +86,7 @@
       </div>
       <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">反馈安装问题 ↗</a>
     </section>
-  <p class="wrap">下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。支持统计的应用版本默认启用匿名使用统计，仅发送随机安装标识、日期、版本和活跃事件，可在“设置 → 隐私”关闭。</p></main>
-  <footer class="wrap"><a class="brand" href="index.html">Jot<span class="brand-cn">随记</span></a><span>七页。本机。随手记。</span><a href="index.html">返回官网 ↗</a></footer>
+  <p class="privacy">下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。支持统计的应用版本默认启用匿名使用统计，仅发送随机安装标识、日期、版本和活跃事件，可在“设置 → 隐私”关闭。</p></main>
+  <footer class="wrap"><a class="brand" href="index.html">Jot</a><a href="index.html">返回官网 ↗</a></footer>
 <script type="module" src="analytics-entry.js"></script></body>
 </html>

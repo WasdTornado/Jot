@@ -28317,6 +28317,15 @@ ${prefix}
   // Website/demo-store.ts
   init_pages();
   init_markdown();
+  var englishSamples = [
+    "# A little project\n\nA pocket guide to the quietest spots in the city.\n\n> Start with the riverside bookshop.",
+    "# Today\u2019s priorities\n\n- [x] Recap our three decisions\n- [ ] Sketch the launch page\n- [ ] Share the draft with Ada",
+    "# A slow Saturday\n\n- [x] Water the plants by the window\n- [ ] Pick up the film from the lab\n- [ ] Buy tulips on the way home\n\n> Leave room for a little detour.",
+    "# A line worth keeping\n\n> Notice the light on the windowsill.\n\nPick up a collection of essays next time.",
+    "# A letter to an old friend\n\nIt\u2019s been a while. I was just thinking about our walk by the lake\u2026",
+    "# In passing\n\nA patch of sunlight fell across the open book.",
+    "# The weekend\n\n- [ ] Try the new caf\xE9\n- [ ] Walk a different route\n- [ ] Call home"
+  ];
   var samples = [
     "# \u628A\u4E00\u95EA\u800C\u8FC7\u7684\u5FF5\u5934\u7559\u4E0B\n\n\u4E00\u672C\u5173\u4E8E\u65E5\u5E38\u5C0F\u4E8B\u7684\u4E66\u3002\n\n> \u6709\u4E9B\u60F3\u6CD5\uFF0C\u5199\u4E0B\u6765\u624D\u4F1A\u957F\u5927\u3002",
     "# \u4ECA\u5929\uFF0C\u4E13\u6CE8\u8FD9\u51E0\u4EF6\u4E8B\n\n- [x] \u6574\u7406\u4F1A\u8BAE\u91CC\u7684\u4E09\u4E2A\u51B3\u5B9A\n- [ ] \u628A\u65B0\u60F3\u6CD5\u5199\u8FDB\u65B9\u6848\n- [ ] \u4E0B\u73ED\u524D\u6536\u597D\u4ECA\u5929\u7684\u5C3E\u5DF4",
@@ -28326,14 +28335,14 @@ ${prefix}
     "# \u4E0D\u6025\u7740\u6574\u7406\u7684\u60F3\u6CD5\n\n\u7A97\u5916\u7684\u5149\uFF0C\u521A\u597D\u843D\u5728\u4E66\u9875\u4E0A\u3002\n\n> \u7559\u4E00\u9875\uFF0C\u7ED9\u6CA1\u6709\u540D\u5B57\u7684\u5FF5\u5934\u3002",
     "# \u628A\u5468\u672B\u7559\u7ED9\u81EA\u5DF1\n\n- [ ] \u53BB\u9644\u8FD1\u7684\u65B0\u5496\u5561\u5E97\n- [ ] \u627E\u6761\u6CA1\u8D70\u8FC7\u7684\u6563\u6B65\u8DEF\u7EBF\n- [ ] \u7ED9\u5BB6\u91CC\u6253\u4E2A\u7535\u8BDD"
   ];
-  function createDemoStore(skin = "default") {
-    let settings2 = structuredClone({ ...defaultSettings, theme: "light", skin });
+  function createDemoStore(skin = "default", english2 = false) {
+    let settings2 = structuredClone({ ...defaultSettings, theme: "system", skin, fontSize: 18 });
     const notes = new Map(pages.map((page, index) => [page.id, {
       schemaVersion: 1,
       pageID: page.id,
       revision: 0,
       updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
-      document: parseMarkdown(samples[index]),
+      document: parseMarkdown((english2 ? englishSamples : samples)[index]),
       selection: { anchor: 1, head: 1, scrollTop: 0 }
     }]));
     const history2 = /* @__PURE__ */ new Map();
@@ -28377,8 +28386,11 @@ ${prefix}
 
   // Website/demo.ts
   init_skinPicker();
+  var english = new URLSearchParams(location.search).has("en");
+  if (english) document.documentElement.lang = "en";
+  var desktop = new URLSearchParams(location.search).has("desktop");
   var initialSkin = new URLSearchParams(location.search).get("skin");
-  var store = createDemoStore(skins.find((skin) => skin.id === initialSkin)?.id);
+  var store = createDemoStore(skins.find((skin) => skin.id === initialSkin)?.id, english);
   var notify = (type, extra = {}) => parent.postMessage({ type, ...extra }, location.origin);
   function download(text, name) {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
@@ -28407,6 +28419,11 @@ ${prefix}
           break;
         case "setSettings":
           reply(store.configure(message.payload));
+          notify("jot-skin", { skin: store.settings.skin });
+          break;
+        case "toggleWindowMode":
+          if (desktop) notify("jot-toggle");
+          reply();
           break;
         case "listHistory":
           reply(store.history(message.payload.pageID));
@@ -28423,12 +28440,12 @@ ${prefix}
           break;
         case "hide":
         case "quit":
-          document.body.classList.add("demo-hidden");
+          if (!desktop) document.body.classList.add("demo-hidden");
           notify("jot-demo-hidden");
           reply();
           break;
         case "editorReady":
-          notify("jot-demo-ready");
+          notify("jot-demo-ready", { skins, skin: store.settings.skin });
           reply();
           break;
         case "usageActivity":
@@ -28447,7 +28464,18 @@ ${prefix}
   window.addEventListener("message", (event) => {
     if (event.source !== parent || event.origin !== location.origin || !event.data) return;
     const { type, index, panel } = event.data;
-    if (type === "jot-demo-open") {
+    if (type === "jot-request-state") {
+      notify("jot-demo-ready", { skins, skin: store.settings.skin });
+    } else if (type === "jot-appearance") {
+      window.totNotes?.receive({ type: "environment", dark: event.data.dark });
+    } else if (type === "jot-mode" && desktop) {
+      window.totNotes.receive({ type: "windowMode", floating: event.data.floating });
+    } else if (type === "jot-select-skin") {
+      const skin = skins.find((item) => item.id === event.data.skin);
+      if (skin) document.querySelector(`[data-preview-skin="${skin.id}"]`)?.click();
+    } else if (type === "jot-reveal") {
+      document.body.classList.remove("demo-hidden");
+    } else if (type === "jot-demo-open") {
       document.body.classList.remove("demo-hidden");
       window.totNotes.receive(typeof index === "number" ? { type: "selectPage", index } : { type: "focusEditor" });
       const panels = { search: "search-button", notes: "notes-button", skins: "skins-button", format: "format-button", help: "help-button" };
@@ -28457,6 +28485,7 @@ ${prefix}
   });
   void Promise.resolve().then(() => (init_main(), main_exports)).then(() => {
     for (const selector of ["#window-mode", "#pin-button", "#check-updates"]) {
+      if (desktop && selector === "#window-mode") continue;
       const button = document.querySelector(selector);
       button.disabled = true;
       button.title = "\u4EC5\u5728 Mac \u5E94\u7528\u4E2D\u53EF\u7528";
@@ -28493,4 +28522,19 @@ ${prefix}
     new MutationObserver(markTemporary).observe(status2, { childList: true, characterData: true, subtree: true });
     markTemporary();
   });
+  if (desktop) {
+    document.documentElement.classList.add("desktop-demo");
+    document.addEventListener("pointerdown", () => notify("jot-interact"), true);
+    document.addEventListener("keydown", () => notify("jot-interact"), true);
+    const toolbar = document.querySelector("#window-drag-region");
+    toolbar.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0 || event.target.closest("button,nav,input")) return;
+      toolbar.setPointerCapture(event.pointerId);
+      notify("jot-start", { left: event.screenX, top: event.screenY });
+    });
+    toolbar.addEventListener("pointermove", (event) => {
+      if (toolbar.hasPointerCapture(event.pointerId)) notify("jot-move", { left: event.screenX, top: event.screenY });
+    });
+    toolbar.addEventListener("lostpointercapture", () => notify("jot-end"));
+  }
 })();
