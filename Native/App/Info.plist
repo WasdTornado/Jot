@@ -7,7 +7,7 @@
 	<key>CFBundleExecutable</key>
 	<string>TotNotes</string>
 	<key>CFBundleIconFile</key>
-	<string>JotLightStack.icns</string>
+	<string>JotSpark.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.totnotes.core</string>
 	<key>CFBundleName</key>

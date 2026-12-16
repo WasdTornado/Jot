@@ -2,6 +2,15 @@ import { defaultSettings, pages, type AppSettings } from '../Web/src/pages';
 import type { NoteSnapshot } from '../Web/src/types';
 import { parseMarkdown } from '../Web/src/markdown';
 
+const englishSamples = [
+ '# A little project\n\nA pocket guide to the quietest spots in the city.\n\n> Start with the riverside bookshop.',
+ '# Today’s priorities\n\n- [x] Recap our three decisions\n- [ ] Sketch the launch page\n- [ ] Share the draft with Ada',
+ '# A slow Saturday\n\n- [x] Water the plants by the window\n- [ ] Pick up the film from the lab\n- [ ] Buy tulips on the way home\n\n> Leave room for a little detour.',
+ '# A line worth keeping\n\n> Notice the light on the windowsill.\n\nPick up a collection of essays next time.',
+ '# A letter to an old friend\n\nIt’s been a while. I was just thinking about our walk by the lake…',
+ '# In passing\n\nA patch of sunlight fell across the open book.',
+ '# The weekend\n\n- [ ] Try the new café\n- [ ] Walk a different route\n- [ ] Call home',
+];
 const samples = [
  '# 把一闪而过的念头留下\n\n一本关于日常小事的书。\n\n> 有些想法，写下来才会长大。',
  '# 今天，专注这几件事\n\n- [x] 整理会议里的三个决定\n- [ ] 把新想法写进方案\n- [ ] 下班前收好今天的尾巴',
@@ -12,11 +21,11 @@ const samples = [
  '# 把周末留给自己\n\n- [ ] 去附近的新咖啡店\n- [ ] 找条没走过的散步路线\n- [ ] 给家里打个电话',
 ];
 // 网页沿用应用的编辑与保存协议，数据只存内存，不访问本机便签。
-export function createDemoStore(skin: AppSettings['skin'] = 'default') {
- let settings: AppSettings = structuredClone({ ...defaultSettings, theme: 'light', skin });
+export function createDemoStore(skin: AppSettings['skin'] = 'default', english = false) {
+ let settings: AppSettings = structuredClone({ ...defaultSettings, theme: 'system', skin, fontSize:18 });
  const notes = new Map(pages.map((page, index) => [page.id, {
   schemaVersion:1, pageID:page.id, revision:0, updatedAt:new Date().toISOString(),
-  document:parseMarkdown(samples[index]), selection:{anchor:1,head:1,scrollTop:0},
+  document:parseMarkdown((english ? englishSamples : samples)[index]), selection:{anchor:1,head:1,scrollTop:0},
  } as NoteSnapshot]));
  const history = new Map<string, NoteSnapshot[]>();
  return {

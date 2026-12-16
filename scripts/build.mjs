@@ -45,7 +45,7 @@ await copyFile(path.join(root, 'Web/src/appearance.css'), path.join(resources, '
 await cp(path.join(root, 'Web/assets'), path.join(resources, 'assets'), { recursive: true });
 await copyFile(path.join(root, 'Native/App/Info.plist'), path.join(contents, 'Info.plist'));
 if (statisticsEndpoint) execFileSync('plutil', ['-insert', 'JotAnalyticsURL', '-string', statisticsEndpoint, path.join(contents, 'Info.plist')]);
-await buildAppIcon(path.join(root, 'Assets/AppIcon/Jot.svg'), path.join(resources, 'JotLightStack.icns'));
+await buildAppIcon(path.join(root, 'Assets/AppIcon/Jot.svg'), path.join(resources, 'JotSpark.icns'));
 const sources = [];
 for (const dir of ['Native/Core', 'Native/App']) for (const name of await readdir(path.join(root, dir))) {
   if (name.endsWith('.swift')) sources.push(path.join(root, dir, name));

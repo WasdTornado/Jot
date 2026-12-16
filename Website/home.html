@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jot 随记 — Mac 菜单栏里的七页便签</title>
+  <meta name="description" content="在 Mac 菜单栏里随手记下想法和待办。七页独立便签，八种主题，本机自动保存，支持 Markdown 导出。">
+  <link rel="icon" href="assets/jot.svg">
+  <link rel="stylesheet" href="jot.css">
+  <script>
+    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
+  </script>
+  <script defer src="jot.js"></script>
+</head>
+<body>
+  <div class="stage">
+    <div class="scene" aria-hidden="true"><div class="silk"></div><canvas id="dust"></canvas></div>
+    <!-- NAV -->
+    <div id="main">
+    <div class="hero wrap" id="demo">
+      <section class="intro">
+        <div class="platform"><svg aria-hidden="true"><use href="#apple"/></svg>Jot for macOS</div>
+        <h1>一念闪，<br><span>随手记。</span><svg class="spark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 1C37 1 34 25 60 29Q67 32 60 35C36 39 37 63 32 63S29 39 4 35Q-3 32 4 29C29 25 27 1 32 1"/></svg></h1>
+        <p>藏在 Mac 菜单栏里的七页便签。<br>随时记下灵感和待办，写完就收起。</p>
+        <div class="actions">
+          <a class="button" href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
+          <button id="play"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M10 7.6v8.8l6.8-4.4z"/><rect x="8" y="8" width="8" height="8" rx="1.2" fill="currentColor"/></svg><span>观看演示</span></button>
+        </div>
+        <div class="spec">免费预览版 __VERSION__ <i></i> macOS 14+</div>
+      </section>
+      <section class="preview" aria-label="Jot 小窗互动演示">
+        <div class="desktop">
+          <div class="bar">
+            <button id="tray" title="打开或收起 Jot" aria-expanded="true" aria-controls="live-demo"><img src="assets/jot.svg" width="24" height="24" alt="打开或收起 Jot"></button>
+            <div aria-hidden="true"><svg class="battery" viewBox="0 0 28 14"><rect x="1" y="1" width="23" height="12" rx="3.5" stroke="currentColor" fill="none"/><rect x="3" y="3" width="18" height="8" rx="2"/><path d="M26 5q3 2 0 4Z"/></svg>
+            <svg viewBox="0 0 20 16"><path d="M0 4Q10-4 20 4L18 6Q10 0 2 6M3.5 8Q10 2 16.5 8L14 10Q10 7 6 10M7 12Q10 9 13 12L10 15Z"/></svg>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6"/></svg>
+            <svg viewBox="0 0 20 20"><rect x="1" y="2" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="5" r="1.8"/><rect x="0" y="11" width="20" height="8" rx="4"/><circle cx="15" cy="15" r="2.3" fill="white"/></svg>
+            <time>09:41</time></div>
+          </div>
+          <div id="panel" class="panel">
+            <iframe title="Jot 七页便签，试写内容刷新后清空" id="live-demo" src="demo/index.html?desktop"></iframe>
+          </div>
+          <button class="reopen" data-reopen="live-demo" hidden>重新打开便签</button>
+          <output id="caption" hidden></output>
+        </div>
+        <div class="hint"><span>直接试写，刷新后清空</span><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.2 8.2 0 1 1 1.9 6.4"/></svg>重置</button></div>
+      </section>
+    </div>
+    </div>
+    <a class="explore" href="#themes" aria-label="继续浏览"><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+  </div>
+  <main>
+    <section id="themes" class="theme-section">
+      <div class="wrap split">
+        <div class="copy">
+          <h2>八种主题，<br>八种纸感。</h2>
+          <p>从方格手账到海盐蓝调。选一种纸，写几行字，试试哪种最顺手。</p>
+          <div id="swatches" role="group" aria-label="切换主题"></div>
+          <span id="skin-name" aria-live="polite"></span>
+        </div>
+        <div class="paper">
+          <iframe id="theme-demo" title="外观试写，独立于上方小窗，刷新后清空" loading="lazy" src="demo/index.html?skin=grid"></iframe>
+          <button class="reopen" data-reopen="theme-demo" hidden>重新打开便签</button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap split info" id="shortcuts">
+      <div class="copy">
+        <h2>指尖一按，<br>小窗就来。</h2>
+        <p>按下快捷键，Jot 就从菜单栏展开。写完再按一次，回到刚才的工作。</p>
+        <a href="#demo">回到小窗试写</a>
+      </div>
+      <dl>
+        <div><dt>呼出或收起小窗</dt><dd><kbd>⌃</kbd><kbd>⌥</kbd><kbd>空格</kbd></dd></div>
+        <div><dt>切换便签</dt><dd><kbd>⌘</kbd><kbd>1 – 7</kbd></dd></div>
+        <div><dt>新建待办</dt><dd><kbd>[]</kbd><kbd>空格</kbd></dd></div>
+        <div><dt>打开格式菜单</dt><dd><kbd>/</kbd></dd></div>
+        <div><dt>搜索便签</dt><dd><kbd>⌘</kbd><kbd>F</kbd></dd></div>
+      </dl>
+    </section>
+    <section id="faq" class="wrap split info">
+      <h2>常见问题</h2>
+      <div class="faq">
+        <details><summary>便签存在哪里？需要账号吗？</summary><p>无需账号，日常书写也无需联网。Jot 自动把内容保存在这台 Mac 上，目前不提供云同步。网页的两处试写区彼此独立，刷新后会清空。</p></details>
+        <details><summary>能把写好的内容导出来吗？</summary><p>可以将当前页或全部七页导出为 Markdown 文件，也能在 Mac 应用中导出完整备份，保留页名、正文和格式。</p></details>
+        <details><summary>会收集我的便签内容吗？</summary><p>不会。应用的匿名统计仅含随机安装标识、日期、版本和活跃事件，默认开启，可在「设置 → 隐私」关闭。官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
+        <details><summary>支持哪些 Mac？预览版免费吗？</summary><p>支持运行 macOS 14 或更新系统的 Apple 芯片和 Intel Mac。预览期间可免费使用，八种主题都包含在内。</p></details>
+        <details><summary>第一次打开时遇到系统提示怎么办？</summary><p>当前预览版未经 Apple 公证。请先确认来源和校验值，再按<a href="download.html#installation">安装说明</a>操作。如果提示应用已损坏或将损坏电脑，请停止打开。</p></details>
+      </div>
+    </section>
+    <section class="closing" id="get">
+      <img src="assets/jot.svg" alt="" width="100" height="100">
+      <h2>把 Jot 放进菜单栏。</h2>
+      <a class="button" href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
+      <p>免费预览版 __VERSION__ · macOS 14 及以上</p>
+    </section>
+  </main>
+  <footer class="wrap"><strong>Jot</strong><a href="download.html#installation">安装说明</a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>
+</body>
+</html>

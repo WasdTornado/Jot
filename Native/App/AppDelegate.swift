@@ -38,7 +38,7 @@ import Carbon
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
             button.image = StatusIcon.make()
-            button.image?.isTemplate = true; button.toolTip = "Jot · ⌃⌥空格"
+            button.toolTip = "Jot · ⌃⌥空格"
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.target = self; button.action = #selector(toggleNote)
         }
