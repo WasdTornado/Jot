@@ -39,7 +39,7 @@ export function setupSearch<T extends FiledSearchItem = FiledSearchItem>(
   onError: (error: unknown) => void,
   onClose: (jumped: boolean) => void = () => {},
   loadFiled: () => Promise<T[]> = async () => [],
-  openFiled: (entry: T) => void = () => {}
+  openFiled: (entry: T, entries: T[]) => void = () => {}
 ) {
   const panel = document.querySelector<HTMLElement>('#search-panel')!;
   const input = document.querySelector<HTMLInputElement>('#search-input')!;
@@ -81,9 +81,9 @@ export function setupSearch<T extends FiledSearchItem = FiledSearchItem>(
   const refresh = async (openFirst = false): Promise<void> => {
     clearTimeout(timer); timer = undefined;
     enterPending = openFirst; loading = false;
-    const current = ++generation, query = input.value;
+    const current = ++generation, query = input.value.trim();
     results.replaceChildren(); selected = 0;
-    if (!query.trim()) { status.textContent = '输入想找的文字'; return; }
+    if (!query) { status.textContent = '输入想找的文字'; return; }
     loading = true; status.textContent = '正在查找…';
     try {
       let count = 0; const unavailable: string[] = [];
@@ -92,14 +92,15 @@ export function setupSearch<T extends FiledSearchItem = FiledSearchItem>(
         if (current !== generation || panel.hidden) return;
         for (const entry of filed) {
           if (count >= 100) break;
+          const preview = () => {
+            if (jumping || current !== generation || panel.hidden) return;
+            close(false); openFiled(entry, filed);
+          };
           const docMatches = searchDocument(entry.snapshot.document, query);
           if (docMatches.length) {
             for (const match of docMatches) {
               if (count >= 100) break; const index = count++;
-              appendRow(index, entry.title, match.snippet, match.text, () => {
-                if (jumping || current !== generation || panel.hidden) return;
-                close(false); openFiled(entry);
-              });
+              appendRow(index, entry.title, match.snippet, match.text, preview);
             }
           } else {
             const titleMatch = snippetAround(entry.title, query);
@@ -107,10 +108,7 @@ export function setupSearch<T extends FiledSearchItem = FiledSearchItem>(
             if (titleMatch || pageMatch) {
               const index = count++;
               const hit = titleMatch ?? pageMatch!;
-              appendRow(index, entry.pageName, titleMatch ? hit.snippet : entry.title, hit.text, () => {
-                if (jumping || current !== generation || panel.hidden) return;
-                close(false); openFiled(entry);
-              });
+              appendRow(index, entry.pageName, titleMatch ? hit.snippet : entry.title, hit.text, preview);
             }
           }
         }

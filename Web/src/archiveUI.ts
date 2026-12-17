@@ -27,12 +27,16 @@ export function previewArchive(preview: ArchivePreview, restore: () => Promise<v
   const content = document.querySelector<HTMLElement>('#archive-document')!;
   const title = document.querySelector('#archive-title')!;
   const filedCount = preview.archive.filedPages?.length ?? 0;
+  // 旧版备份没有归档字段，只有显式的空列表才会清空归档。
+  const filedAction = preview.archive.filedPages == null ? '保留现有归档' :
+    filedCount === 0 ? '清空现有归档' : '替换现有归档';
+  const impact = `将替换七页正文和页名，并${filedAction}。恢复前会自动备份。`;
   document.querySelector('#archive-description')!.textContent = `完整备份 · ${new Date(preview.archive.createdAt).toLocaleString('zh-CN')}\n` +
     (filedCount > 0 ? `七页正文、页名与 ${filedCount} 份归档` : '七页正文、格式与页名');
   let detail = false;
   const overview = (): void => {
     detail = false; title.textContent = '预览完整备份'; list.hidden = false; content.hidden = true; confirm.hidden = false;
-    reselect.textContent = '返回设置'; message.textContent = '恢复会替换全部七页。自动备份当前内容后才开始恢复。';
+    reselect.textContent = '返回设置'; message.textContent = impact;
   };
   const schema = getSchema(noteExtensions());
   list.replaceChildren();
@@ -59,7 +63,7 @@ export function previewArchive(preview: ArchivePreview, restore: () => Promise<v
     const back = (): void => { if (detail) overview(); else close(); };
     cancel.onclick = back; reselect.onclick = back; surfaces.onBack = back;
     confirm.onclick = () => {
-      void confirmRestore('替换全部七页？','当前七页正文和页名将被备份中的内容替换。\n恢复前会自动备份当前内容，之后仍可找回。','备份当前并恢复',restore)
+      void confirmRestore('替换全部七页？',impact,'备份当前并恢复',restore)
         .then(restored => { if (restored) { surfaces.close(false); resolve(); } });
     };
   });

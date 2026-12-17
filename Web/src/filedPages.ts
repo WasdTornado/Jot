@@ -10,7 +10,9 @@ export interface FiledEntry { id:string; title:string; date:string; snapshot:Not
 interface Turn { id:string; snapshot:NoteSnapshot }
 
 export function plainFiledText(node:JSONContent):string {
-  return node.text ?? node.content?.map(plainFiledText).join(node.type === 'paragraph' ? '' : '\n') ?? '';
+  if (node.type === 'hardBreak') return '\n';
+  const inline = ['paragraph','heading','codeBlock'].includes(node.type ?? '');
+  return node.text ?? node.content?.map(plainFiledText).join(inline ? '' : '\n') ?? '';
 }
 
 export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, surfaces:NoteSurfaces,
@@ -166,15 +168,13 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
     }).catch(error => { if (generation === loadGeneration && isFiledTabVisible()) list.textContent = error.message; });
   }
 
-  function openEntry(entry: FiledEntry) {
+  function openEntry(entry: FiledEntry, all: FiledEntry[]) {
     hideToast();
-    const generation = ++loadGeneration;
+    loadGeneration++;
     search.value = '';
-    entries = [entry];
+    // 搜索时已经读取完整归档，立即返回或删除时也能展示其余条目。
+    entries = all;
     openPreview(entry);
-    void bridge.request<FiledEntry[]>('listFiledPages').then(items => {
-      if (generation === loadGeneration && isFiledTabVisible()) entries = items;
-    }).catch(() => {});
   }
 
   restoreButton.onclick = () => {

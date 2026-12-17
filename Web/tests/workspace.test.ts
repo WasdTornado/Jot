@@ -223,3 +223,39 @@ test('连续两次小组件勾选串行落盘，不触发版本冲突且二次�
   expect(writes[1].revision).toBe(5);
   expect(writes[1].document.content![0].content!.map(item => item.attrs?.checked)).toEqual([true, true]);
 });
+
+test('打开已保存的便签后，撤销只回退刚才的输入，不会撤销载入整页正文', async () => {
+  const files = setup();
+  await workspace.activate('page-1');
+  workspace.active!.editor.commands.insertContent('已经保存的正文');
+  await workspace.flush();
+  const saved = files.get('page-1')!;
+  workspace.dispose(); setup();
+  await workspace.activate('page-1', { snapshot: saved, recovered: false });
+  const editor = workspace.active!.editor;
+  expect(editor.can().undo()).toBe(false);
+  editor.commands.insertContent('新增');
+  expect(editor.commands.undo()).toBe(true);
+  expect(editor.getText()).toBe('已经保存的正文');
+  expect(editor.commands.undo()).toBe(false);
+});
+
+test('等待归档写盘时旧页面的滚动和选区变化不能让恢复结果失效', async () => {
+  const files = setup();
+  await workspace.activate('page-1');
+  const previous = workspace.active!;
+  previous.editor.commands.insertContent('即将归档的内容');
+  const host = previous.host.parentElement!;
+  await workspace.restoreActive(async (pageID,revision) => {
+    expect(previous.editor.isEditable).toBe(false);
+    host.scrollTop = 24;
+    host.dispatchEvent(new Event('scroll'));
+    previous.editor.commands.setTextSelection(1);
+    const saved = { ...files.get(pageID)!, revision:revision+1, document:{type:'doc',content:[{type:'paragraph'}]} };
+    files.set(pageID,saved);
+    return saved;
+  });
+  await workspace.flush();
+  expect(workspace.active!.editor.getText()).toBe('');
+  expect(files.get('page-1')!.document.content![0].content).toBeUndefined();
+});

@@ -323,7 +323,24 @@ import WebKit
     try await click("#filed-restore")
     try await click("#confirm-accept")
     try await until("document.querySelector('#history-panel').hidden && document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('灯塔')")
+    // 先验证撤销快捷键确实生效，再验证连续撤销不会抹掉刚恢复的正文。
+    _ = try await evaluate("""
+        const editor = document.querySelector('#editor .tiptap[contenteditable=true]')
+        editor.focus()
+        document.execCommand('insertText', false, '临时输入')
+        """)
+    try await until("document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('临时输入')")
+    for _ in 0..<2 {
+        _ = try await evaluate("""
+            document.querySelector('#editor .tiptap[contenteditable=true]').dispatchEvent(
+                new KeyboardEvent('keydown', {key:'z',code:'KeyZ',metaKey:true,bubbles:true,cancelable:true}))
+            """)
+        try await until("document.querySelector('#editor .tiptap[contenteditable=true]').textContent === '海边的灯塔'")
+    }
     try await bridge.flush()
+    let restoredPages = await NoteRepository(directory:directory).digests(names:[:], redact:false)
+    guard restoredPages[2].title == "海边的灯塔" else { print("FAIL：连续撤销清空了已恢复正文"); exit(1) }
+    print("PASS：归档恢复后连续撤销只回退新增文字，磁盘正文保持完整")
     let saved = try await NoteRepository(directory:URL(fileURLWithPath:path)).filedPages()
     guard saved.count == 1, saved[0].title == "海边的灯塔" else { print("FAIL：归档丢失"); exit(1) }
     print("PASS：独立 WKWebView 工具栏热区、首次引导、主题、写盘、归档、撤销与恢复")

@@ -61,9 +61,9 @@ test('搜索支持在已归档中匹配正文与标题，点击结果直接打�
   search.open();
   document.querySelector<HTMLButtonElement>('[data-search-scope="filed"]')!.click();
   const input = document.querySelector<HTMLInputElement>('#search-input')!;
-  input.value = '关键决定'; input.dispatchEvent(new Event('input'));
+  input.value = ' 关键决定 '; input.dispatchEvent(new Event('input'));
   await vi.waitFor(() => expect(document.querySelector('#search-results mark')?.textContent).toBe('关键决定'));
   document.querySelector<HTMLButtonElement>('#search-results button')!.click();
-  expect(openFiled).toHaveBeenCalledWith(filedEntry);
+  expect(openFiled).toHaveBeenCalledWith(filedEntry,[filedEntry]);
   expect(document.querySelector<HTMLElement>('#search-panel')!.hidden).toBe(true);
 });

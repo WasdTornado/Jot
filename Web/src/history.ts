@@ -2,6 +2,16 @@ import type { NoteSnapshot } from './types';
 import { renderDocumentPreview } from './documentPreview';
 import { confirmRestore, type NoteSurfaces } from './surfaces';
 export interface HistoryEntry { id: string; snapshot: NoteSnapshot }
+export function beginHistoryLoad(): void {
+  // 读取过程中不能继续展示上一页的版本或触发它的恢复回调。
+  for (const id of ['history-previous', 'history-next', 'restore-history']) {
+    const button = document.getElementById(id) as HTMLButtonElement;
+    button.disabled = true;
+    button.onclick = null;
+  }
+  for (const id of ['history-page-label', 'history-date', 'history-preview']) document.getElementById(id)!.replaceChildren();
+  document.getElementById('history-message')!.textContent = '正在读取历史版本…';
+}
 export function showHistory(entries: HistoryEntry[], restore: (id: string) => Promise<void>, onRestored: () => void, surfaces: NoteSurfaces, name: string): void {
   const preview = document.querySelector<HTMLElement>('#history-preview')!;
   const action = document.querySelector<HTMLButtonElement>('#restore-history')!;

@@ -94,3 +94,35 @@ final class WorkspaceArchiveTests: XCTestCase {
     }
 
 }
+
+extension WorkspaceArchiveTests {
+    func testUnreadableFiledPagePreventsIncompleteBackupAndReplacement() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repo = NoteRepository(directory: directory)
+        let empty = try await repo.archive(pageNames: [:])
+        var current = empty
+        let entry = FiledPage(id: UUID(), title: "正常归档", date: Date(), snapshot: current.notes[0])
+        current.filedPages = [entry]
+        _ = try await repo.importArchive(current, currentNames: [:])
+        let damaged = directory.appendingPathComponent("filed-pages/\(UUID().uuidString).json")
+        let bytes = Data("无法解析的归档".utf8)
+        try bytes.write(to: damaged)
+        let visible = try await repo.filedPages()
+        XCTAssertEqual(visible.map(\.id), [entry.id])
+        do { _ = try await repo.archive(pageNames: [:]); XCTFail("不能静默漏掉归档") } catch { }
+        do { _ = try await repo.importArchive(empty, currentNames: [:]); XCTFail("备份不完整时不能覆盖原目录") } catch { }
+        XCTAssertEqual(try Data(contentsOf: damaged), bytes)
+        let after = try await repo.load(pageID: "page-1")
+        XCTAssertEqual(after?.snapshot.revision, 1)
+    }
+
+    func testBackupRejectsFiledPageOutsideSevenPages() async throws {
+        let repo = NoteRepository(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        var archive = try await repo.archive(pageNames: [:])
+        var invalid = archive.notes[0]
+        invalid.pageID = "page-8"
+        archive.filedPages = [FiledPage(id: UUID(), title: "没有原页", date: Date(), snapshot: invalid)]
+        XCTAssertThrowsError(try archive.validate())
+    }
+}

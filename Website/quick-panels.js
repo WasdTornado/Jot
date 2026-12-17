@@ -177,6 +177,7 @@ export function setupQuickPanels(container, {open, present, dismiss, interact, r
     if (!moved && Math.hypot(left-x,top-y) < 4) return;
     if (!moved) {
       moved = true;
+      clearTimeout(delay);
       head.classList.add('dragging');
       head.setPointerCapture(event.pointerId);
       summary.hidden = true;

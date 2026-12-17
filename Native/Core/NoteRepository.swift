@@ -102,7 +102,7 @@ actor NoteRepository {
             return try load(pageID: pageID)?.snapshot ?? NoteSnapshot(schemaVersion: 1, pageID: pageID, revision: 0, updatedAt: now(),
                 document: .object(["type": .string("doc"), "content": .array([.object(["type": .string("paragraph")])])]), selection: EditorSelection(anchor: 1, head: 1))
         }
-        let filed = try filedPages()
+        let filed = try filedPages(requireComplete: true)
         let result = WorkspaceArchive(createdAt: now(), pageNames: pageNames, notes: notes, filedPages: filed)
         try result.validate(); return result
     }
@@ -191,12 +191,19 @@ extension NoteRepository {
         return entry
     }
 
-    func filedPages() throws -> [FiledPage] {
+    func filedPages(requireComplete: Bool = false) throws -> [FiledPage] {
         guard files.exists(shelf) else { return [] }
-        // 单个损坏归档文件跳过读取，避免阻断其余正常归档。
+        // 列表允许跳过单个坏文件，但完整导出和替换前的自动备份不能遗漏任何归档。
         return try files.list(shelf).compactMap { url -> FiledPage? in
-            guard url.pathExtension == "json", let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else { return nil }
-            return try? readEntry(id)
+            guard url.pathExtension == "json" else { return nil }
+            if let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
+               let entry = try? readEntry(id) { return entry }
+            if requireComplete {
+                throw NSError(domain: "TotNotes", code: 4, userInfo: [
+                    NSLocalizedDescriptionKey: "有归档无法读取，已停止备份。原便签和归档保持不变。",
+                ])
+            }
+            return nil
         }.sorted { $0.date > $1.date }
     }
 

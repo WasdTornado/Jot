@@ -64,3 +64,17 @@ test('恢复确认的 Tab 焦点只在取消和确认间循环', async () => {
   expect(document.activeElement?.id).toBe('confirm-accept');
   click('#confirm-cancel'); expect(await finished).toBe(false);
 });
+
+test.each([
+  [undefined, '保留现有归档'],
+  [[], '清空现有归档'],
+  [[{ id: 'a', title: '备忘', date: archive.createdAt, snapshot: archive.notes[0] }], '替换现有归档'],
+] as const)('备份概览和最终确认都说明归档的处理方式 %#', async (filedPages, expected) => {
+  const surfaces = new NoteSurfaces(() => {});
+  const incoming = { ...archive, filedPages: filedPages && [...filedPages] };
+  const finished = previewArchive({token:'qa',archive:incoming},vi.fn(),surfaces,[],{});
+  expect(document.querySelector('#archive-message')!.textContent).toContain(expected);
+  click('#archive-confirm');
+  expect(document.querySelector('#confirm-description')!.textContent).toContain(expected);
+  click('#confirm-cancel'); click('#archive-cancel'); await finished;
+});

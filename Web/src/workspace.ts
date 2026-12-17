@@ -27,7 +27,8 @@ export class NoteWorkspace {
   private requestedPage?: { pageID: string; initial?: LoadedPage };
   private readonly onScroll = (): void => {
     const session = this.active;
-    if (!session || session.scrollTop === this.container.scrollTop) return;
+    // 归档和恢复等待原生写盘时，旧页面的迟到滚动不能推进版本号。
+    if (!session?.editor.isEditable || session.scrollTop === this.container.scrollTop) return;
     session.scrollTop = this.container.scrollTop; session.revision++; session.coordinator.changed(true);
   };
   constructor(private container: HTMLElement, private load: (id: string) => Promise<LoadedPage>,
@@ -86,7 +87,9 @@ export class NoteWorkspace {
     try {
       if (loaded.snapshot) {
         if (loaded.snapshot.pageID !== pageID) throw Error('载入内容与便签页不一致');
-        editor.commands.setContent(loaded.snapshot.document, { emitUpdate: false, errorOnInvalidContent: true });
+        // 载入和恢复的正文是撤销起点，不能把初始化时的空页当成用户编辑。
+        editor.chain().setMeta('addToHistory', false)
+          .setContent(loaded.snapshot.document, { emitUpdate: false, errorOnInvalidContent: true }).run();
         const { anchor, head } = loaded.snapshot.selection;
         const max = editor.state.doc.content.size;
         editor.commands.setTextSelection({ from: Math.max(1, Math.min(anchor, max)), to: Math.max(1, Math.min(head, max)) });
@@ -101,7 +104,7 @@ export class NoteWorkspace {
         if (this.active === current || state === 'error' || state === 'saved') this.onStatus(state, error);
       });
       editor.on('selectionUpdate', () => {
-        if (this.active === current && !editor.view.composing) { current.revision++; current.coordinator.changed(true); }
+        if (this.active === current && editor.isEditable && !editor.view.composing) { current.revision++; current.coordinator.changed(true); }
       });
       editor.view.dom.addEventListener('compositionstart', () => current.coordinator.compositionStarted());
       editor.view.dom.addEventListener('compositionend', () => current.coordinator.compositionEnded());

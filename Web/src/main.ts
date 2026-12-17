@@ -13,7 +13,7 @@ import { NativeBridge } from './bridge';
 import { NoteWorkspace, type LoadedPage } from './workspace';
 import { defaultSettings, fixedSettings, pages, pageName, type AppSettings, type HotKeySettings } from './pages';
 import type { SaveReceipt, NoteSnapshot } from './types';
-import { showHistory, type HistoryEntry } from './history';
+import { beginHistoryLoad, showHistory, type HistoryEntry } from './history';
 import { describeNote, exportName } from './notePresentation';
 import { insertPlainParagraphAfterBlock, clearCompleted, completedSummary } from './dailyEditing';
 import { setCompletedFold } from './completedFold';
@@ -369,7 +369,7 @@ const revealSelectedSkin = setupSkinPicker(previewAppearance, skin => {
 });
 surfaces.onClose = id => {
   if (id === 'skins') previewAppearance();
-  if (id === 'history-panel') historyOpen = false;
+  if (id === 'history-panel') { historyOpen = false; historyTabGeneration++; }
 };
 window.addEventListener('blur', () => { if (surfaces.current === 'skins') surfaces.close(false); });
 document.querySelector('#font-family')!.addEventListener('change', event => {
@@ -393,7 +393,8 @@ for (const id of ['insert-task','empty-insert-task']) document.getElementById(id
 });
 let historyTab: 'filed' | 'snapshots' = 'filed';
 let historyTabGeneration = 0;
-function switchHistoryTab(tab: 'filed' | 'snapshots', entry?: FiledEntry): void {
+type FiledPreview = { entry: FiledEntry; entries: FiledEntry[] };
+function switchHistoryTab(tab: 'filed' | 'snapshots', preview?: FiledPreview): void {
   if (tab === 'snapshots' && !workspace.active) return;
   historyTab = tab;
   const generation = ++historyTabGeneration;
@@ -405,14 +406,15 @@ function switchHistoryTab(tab: 'filed' | 'snapshots', entry?: FiledEntry): void 
   surfaces.onBack = undefined;
   if (tab === 'filed') {
     historyOpen = false;
-    if (entry) filed.openEntry(entry); else filed.openList();
+    if (preview) filed.openEntry(preview.entry, preview.entries); else filed.openList();
     return;
   }
   const session = workspace.active!;
   historyOpen = true;
-  document.querySelector('#history-message')!.textContent = '正在读取历史版本…';
+  beginHistoryLoad();
   void (async () => {
     await workspace.flush();
+    if (generation !== historyTabGeneration) return;
     const entries = await bridge.request<HistoryEntry[]>('listHistory', { pageID: session.pageID });
     if (generation !== historyTabGeneration || surfaces.current !== 'history-panel' || historyTab !== 'snapshots') return;
     showHistory(entries, async backupID => {
@@ -426,13 +428,13 @@ function switchHistoryTab(tab: 'filed' | 'snapshots', entry?: FiledEntry): void 
     showError(error);
   });
 }
-function openHistoryPanel(tab: 'filed' | 'snapshots' = 'filed', entry?: FiledEntry, parent: string | null = 'notes'): void {
-  if (busy() || !workspace.active) return;
+function openHistoryPanel(preview?: FiledPreview): void {
+  if (busy() || !workspace.active || workspace.changingPage) return;
   closePanels();
-  surfaces.show('history-panel', parent ?? undefined);
-  switchHistoryTab(tab, entry);
+  surfaces.show('history-panel', preview ? undefined : 'notes');
+  switchHistoryTab('filed', preview);
 }
-document.querySelector('#history-button')!.addEventListener('click', () => openHistoryPanel('filed'));
+document.querySelector('#history-button')!.addEventListener('click', () => openHistoryPanel());
 document.querySelector('#close-history')!.addEventListener('click', () => {
   if (!initialLoading && !hotKeyRecording && !archiveBusy && !exportInProgress && !document.querySelector('dialog[open]')) surfaces.back();
 });
@@ -663,8 +665,8 @@ const search = setupSearch(async all => {
 }, async () => {
   const entries = await bridge.request<FiledEntry[]>('listFiledPages');
   return entries.map(entry => ({ ...entry, pageName: pageName(settings, entry.snapshot.pageID) }));
-}, entry => {
-  openHistoryPanel('filed', entry, null);
+}, (entry, entries) => {
+  openHistoryPanel({ entry, entries });
 });
 function openSearch(): void { if (busy() || workspace.active?.editor.view.composing) return; surfaces.show('search-panel'); search.open(); }
 function quickAppend(): void {

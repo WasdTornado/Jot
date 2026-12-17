@@ -1040,7 +1040,7 @@ test('搜索已归档进入预览后返回正文不误弹菜单，迟到的归�
     const reply = (payload: unknown) => queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true, payload }));
     if (message.type === 'listFiledPages') {
       listCount++;
-      if (listCount === 1) { reply([archived]); return true; }
+      if (listCount === 2) { reply([archived]); return true; }
       delayedReply = () => reply([archived]);
       return true;
     }
@@ -1050,6 +1050,9 @@ test('搜索已归档进入预览后返回正文不误弹菜单，迟到的归�
   const dialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
   dialog.showModal = () => dialog.setAttribute('open', '');
   dialog.close = () => { dialog.removeAttribute('open'); dialog.dispatchEvent(new Event('close')); };
+  // 让之前打开的列表延迟返回，随后从全局搜索进入同一份归档。
+  document.getElementById('history-button')!.click();
+  document.getElementById('close-history')!.click();
   document.querySelector<HTMLInputElement>('#filed-search')!.value = '旧筛选词';
   document.querySelector<HTMLButtonElement>('#search-button')!.click();
   document.querySelector<HTMLButtonElement>('[data-search-scope="filed"]')!.click();
@@ -1220,4 +1223,50 @@ test('设置只保留可调整项，菜单按钮不带省略号', async () => {
   expect(document.querySelector('#guide-replay svg')).not.toBeNull();
   expect(document.querySelector('#login-toggle')).not.toBeNull();
   for (const el of document.querySelectorAll('#notes button,#settings button')) expect(el.textContent).not.toMatch(/…|\.{3}/);
+});
+
+test('历史重新加载期间不显示或恢复上次的内容，关闭后忽略迟到的读取失败', async () => {
+  let reads = 0;
+  let reject!: () => void;
+  await openNote(null, message => {
+    const reply = (payload: unknown) => queueMicrotask(() => window.totNotes.receive({type:'result',requestID:message.requestID,ok:true,payload}));
+    if (message.type === 'listFiledPages') { reply([]); return true; }
+    if (message.type !== 'listHistory') return false;
+    if (++reads === 1) reply([{id:'h1',snapshot:{pageID:'page-1',updatedAt:'2026-12-01T00:00:00Z',
+      document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'旧历史'}]}]}}}]);
+    else reject = () => window.totNotes.receive({type:'result',requestID:message.requestID,ok:false,error:'已关闭'});
+    return true;
+  });
+  const click = (selector:string) => document.querySelector<HTMLButtonElement>(selector)!.click();
+  click('#history-button');
+  click('[data-history-tab="snapshots"]');
+  await vi.waitFor(() => expect(document.getElementById('history-preview')!.textContent).toBe('旧历史'));
+  click('[data-history-tab="filed"]');
+  click('[data-history-tab="snapshots"]');
+  await vi.waitFor(() => expect(reads).toBe(2));
+  expect.soft(document.getElementById('history-preview')!.textContent).toBe('');
+  expect.soft(document.querySelector<HTMLButtonElement>('#restore-history')!.disabled).toBe(true);
+  click('#close-history');
+  reject();
+  await new Promise(resolve => setTimeout(resolve,0));
+  expect(document.getElementById('error-banner')!.hidden).toBe(true);
+});
+
+test('从归档搜索预览立即返回，列表仍显示没有命中关键词的其他归档', async () => {
+  let reads = 0;
+  const entries = ['周报','采购'].map(title => ({id:title,title,date:'2026-12-01T00:00:00Z',
+    snapshot:{pageID:'page-1',document:{type:'doc',content:[{type:'paragraph'}]}}}));
+  await openNote(null,message => {
+    if (message.type !== 'listFiledPages') return false;
+    if (++reads === 1) queueMicrotask(() => window.totNotes.receive({type:'result',requestID:message.requestID,ok:true,payload:entries}));
+    return true;
+  });
+  document.getElementById('search-button')!.click();
+  document.querySelector<HTMLInputElement>('#search-input')!.value = '周报';
+  document.querySelector<HTMLButtonElement>('[data-search-scope="filed"]')!.click();
+  await vi.waitFor(() => expect(document.querySelector('#search-results mark')?.textContent).toBe('周报'));
+  document.querySelector<HTMLButtonElement>('#search-results button')!.click();
+  document.getElementById('close-history')!.click();
+  expect(document.getElementById('filed-list')!.textContent).toContain('采购');
+  expect(reads).toBe(1);
 });
