@@ -63,4 +63,34 @@ final class WorkspaceArchiveTests: XCTestCase {
         }
     }
 
+    func testArchiveIncludesAndAtomicallyRestoresFiledPagesWhileKeepingLegacyCompat() async throws {
+        let sourceDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let targetDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            try? FileManager.default.removeItem(at: sourceDir)
+            try? FileManager.default.removeItem(at: targetDir)
+        }
+        let source = NoteRepository(directory: sourceDir)
+        let note = NoteSnapshot(schemaVersion: 1, pageID: "page-1", revision: 1, updatedAt: Date(),
+            document: .object(["type": .string("doc"), "content": .array([.object(["type": .string("paragraph"), "content": .array([.object(["type": .string("text"), "text": .string("第一张归档")])])])])]),
+            selection: EditorSelection(anchor: 1, head: 1))
+        _ = try await source.save(note)
+        let turn = try await source.turnPage(pageID: "page-1", expectedRevision: 1, title: "九月复盘")
+        let exported = try await source.archive(pageNames: ["page-1": "日常"])
+        XCTAssertEqual(exported.filedPages?.map(\.id), [turn.id])
+
+        let target = NoteRepository(directory: targetDir)
+        _ = try await target.importArchive(exported, currentNames: [:])
+        let restoredFiled = try await target.filedPages()
+        XCTAssertEqual(restoredFiled.map(\.id), [turn.id])
+        XCTAssertEqual(restoredFiled.first?.title, "九月复盘")
+
+        // 旧版不含 filedPages 字段的备份不会清空现有归档。
+        var legacy = exported
+        legacy.filedPages = nil
+        _ = try await target.importArchive(legacy, currentNames: ["page-1": "日常"])
+        let legacyFiled = try await target.filedPages()
+        XCTAssertEqual(legacyFiled.map(\.id), [turn.id])
+    }
+
 }

@@ -1,6 +1,8 @@
-import { defaultSettings, pages, type AppSettings } from '../Web/src/pages';
+import { defaultSettings, pages, pageName, type AppSettings } from '../Web/src/pages';
+import type { JSONContent } from '@tiptap/core';
 import type { NoteSnapshot } from '../Web/src/types';
 import { parseMarkdown } from '../Web/src/markdown';
+import { describeNote } from '../Web/src/notePresentation';
 
 const englishSamples = [
  '# A little project\n\nA pocket guide to the quietest spots in the city.\n\n> Start with the riverside bookshop.',
@@ -20,6 +22,37 @@ const samples = [
  '# 不急着整理的想法\n\n窗外的光，刚好落在书页上。\n\n> 留一页，给没有名字的念头。',
  '# 把周末留给自己\n\n- [ ] 去附近的新咖啡店\n- [ ] 找条没走过的散步路线\n- [ ] 给家里打个电话',
 ];
+// 对齐 Mac 的 PageDigest，标题不包含待办，待办序号按原文顺序计数。
+function digest(snapshot:NoteSnapshot) {
+ const lines:string[] = [];
+ const tasks:{index:number;text:string;done:boolean}[] = [];
+ let remaining = 0, index = 0;
+ const text = (node:JSONContent):string => node.text ?? node.content?.map(text).join('') ?? '';
+ function visit(node:JSONContent, inTask = false) {
+  if (node.type === 'taskItem') {
+   const done = node.attrs?.checked === true;
+   if (!done) remaining++;
+   const item = {index:index++,done,text:Array.from(text(node.content?.[0] ?? {})).slice(0,96).join('') || '未命名待办'};
+   if (tasks.length === 8 && !done) {
+    const completed = tasks.map(task => task.done).lastIndexOf(true);
+    if (completed >= 0) tasks.splice(completed,1);
+   }
+   if (tasks.length < 8) tasks.push(item);
+   inTask = true;
+  }
+  if (['paragraph','heading','codeBlock'].includes(node.type ?? '')) {
+   if (!inTask && lines.length < 3) {
+    const line = text(node).trim();
+    if (line) lines.push(Array.from(line).slice(0,100).join(''));
+   }
+   return;
+  }
+  node.content?.forEach(child => visit(child,inTask));
+ }
+ visit(snapshot.document);
+ return {lines,tasks,remaining,revision:snapshot.revision};
+}
+
 // 网页沿用应用的编辑与保存协议，数据只存内存，不访问本机便签。
 export function createDemoStore(skin: AppSettings['skin'] = 'default', english = false) {
  let settings: AppSettings = structuredClone({ ...defaultSettings, theme: 'system', skin, fontSize:18 });
@@ -28,11 +61,21 @@ export function createDemoStore(skin: AppSettings['skin'] = 'default', english =
   document:parseMarkdown((english ? englishSamples : samples)[index]), selection:{anchor:1,head:1,scrollTop:0},
  } as NoteSnapshot]));
  const history = new Map<string, NoteSnapshot[]>();
+ const filed = new Map<string, {id:string; title:string; date:string; snapshot:NoteSnapshot}>();
+ let nextID = 0;
+ function preserve(snapshot:NoteSnapshot, title:string) {
+  const id = String(++nextID);
+  filed.set(id,{id,title,date:new Date().toISOString(),snapshot});
+  return id;
+ }
  return {
   get settings() { return structuredClone(settings); },
   configure(value: AppSettings) { settings = structuredClone(value); return this.settings; },
   load(id: string) { if (!notes.has(id)) throw Error('无效演示页'); return {snapshot:structuredClone(notes.get(id)!),recovered:false}; },
   list() { return pages.map(page => ({pageID:page.id,...this.load(page.id)})); },
+  digests() {
+   return pages.map(({id,color}) => ({id,color,name:pageName(settings,id),...digest(notes.get(id)!)}));
+  },
   save(snapshot: NoteSnapshot) {
    const previous = this.load(snapshot.pageID).snapshot;
    if (snapshot.revision < previous.revision) return {pageID:snapshot.pageID,revision:previous.revision,ignored:true};
@@ -43,6 +86,29 @@ export function createDemoStore(skin: AppSettings['skin'] = 'default', english =
    return {pageID:snapshot.pageID,revision:snapshot.revision,ignored:false};
   },
   history(id: string) { return structuredClone((history.get(id) ?? []).map((snapshot,index) => ({id:String(index),snapshot}))); },
+  listFiledPages() { return structuredClone([...filed.values()].reverse()); },
+  deleteFiledPage(id: string) { if (!filed.delete(id)) throw Error('找不到该归档'); },
+  turnPage(pageID:string, revision:number, title:string) {
+   const current = this.load(pageID).snapshot;
+   if (current.revision !== revision || !describeNote(current.document).hasContent ||
+       !title.trim() || title.trim().length > 80) throw Error('无法归档此页');
+   const id = preserve(current,title.trim());
+   const snapshot = {...current,revision:revision+1,updatedAt:new Date().toISOString(),
+    document:{type:'doc',content:[{type:'paragraph'}]},selection:{anchor:1,head:1,scrollTop:0}};
+   this.save(snapshot);
+   return {id,snapshot};
+  },
+  restoreFiledPage(pageID:string, id:string, revision:number, undo:boolean) {
+   const entry = filed.get(id);
+   const current = this.load(pageID).snapshot;
+   if (entry?.snapshot.pageID !== pageID || current.revision !== revision) throw Error('归档或原页已变化');
+   // 撤销时也要保留刚在空白页写下的内容，只移除本次撤销的归档。
+   if (describeNote(current.document).hasContent) preserve(current,'恢复前 · ' + entry.title.slice(0,60));
+   const snapshot = {...structuredClone(entry.snapshot),revision:revision+1,updatedAt:new Date().toISOString()};
+   this.save(snapshot);
+   if (undo) filed.delete(id);
+   return snapshot;
+  },
   restore(id: string, backupID: string, revision: number) {
    const snapshot = this.history(id).find(entry => entry.id === backupID)?.snapshot;
    if (!snapshot) throw Error('演示历史已失效');

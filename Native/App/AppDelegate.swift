@@ -50,6 +50,10 @@ import Carbon
                 self?.showNote()
                 self?.controller.selectPage(index)
             }
+            quickPanels.toggleTask = { [weak self] page, taskIndex in
+                self?.controller.bridge.toggleTaskFromQuickPanel(pageID: page.id, revision: page.revision, index: taskIndex)
+            }
+            controller.bridge.onQuickPanelRefresh = { [weak self] in self?.quickPanels.refreshDigests() }
             controller.bridge.onCollapse = { [weak self] in self?.quickPanels.fold() }
             button.image = StatusIcon.make()
             button.setAccessibilityLabel("Jot")

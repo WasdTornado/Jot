@@ -72,7 +72,8 @@ struct PageView: View {
             if large || page.tasks.isEmpty {
                 Text(page.lines.dropFirst().joined(separator:"\n")).lineLimit(large ? 4 : 2).privacySensitive()
             }
-            ForEach(page.tasks.prefix(large ? 5 : 3),id:\.index) { task in
+            let orderedTasks = page.tasks.filter { !$0.done } + page.tasks.filter(\.done)
+            ForEach(orderedTasks.prefix(large ? 5 : 3),id:\.index) { task in
                 HStack(spacing:6) {
                     if let url = entry.link(String(task.index)) {
                         Link(destination:url) {

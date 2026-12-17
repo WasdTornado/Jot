@@ -20,7 +20,7 @@
     <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></symbol>
-    <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 7h16v13H4ZM3 3h18v4H3ZM9 11h6"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="4.5" rx="1.5"/><path d="M4.5 8v10.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8M9.5 12.5h5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 3 3 5-6"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
@@ -42,7 +42,10 @@
   </header>
   <div class="page-context">
     <button id="rename-page" class="page-name" type="button" aria-label="重命名当前页" aria-expanded="false" aria-controls="rename-dialog"><span id="page-index"></span><span id="current-page-name"></span><svg><use href="#i-down"/></svg></button>
-    <button id="completed-summary" class="completed-summary" type="button" hidden aria-expanded="false" aria-controls="completed-panel"></button>
+    <div class="page-context-actions">
+      <button id="completed-summary" class="completed-summary" type="button" hidden aria-expanded="false" aria-controls="completed-panel"></button>
+      <button id="turn-page" class="icon-button page-turn-button" type="button" hidden aria-label="归档并换页"><svg aria-hidden="true"><use href="#i-archive"/></svg></button>
+    </div>
   </div>
   <div class="writing-area">
     <main class="editor-shell" id="editor" aria-label="便签编辑区"></main>
@@ -72,24 +75,16 @@
   <div id="notes" class="popover notes-panel" hidden aria-label="便签操作">
     <h2 id="notes-title">当前页</h2>
     <button id="export" class="menu-action" type="button" disabled><svg><use href="#i-export"/></svg>导出当前页<span>⌘⇧E</span></button>
-    <button id="turn-page" class="menu-action" type="button"><svg><use href="#i-turn"/></svg>归档并换页</button>
-    <button id="filed-button" class="menu-action" type="button"><svg><use href="#i-archive"/></svg>查看归档</button>
-    <button id="history-button" class="menu-action" type="button"><svg><use href="#i-history"/></svg>历史版本</button>
+    <button id="history-button" class="menu-action" type="button"><svg><use href="#i-history"/></svg>历史与归档</button>
     <div class="format-separator"></div>
     <button id="settings-button" class="menu-action" type="button"><svg><use href="#i-settings"/></svg>设置</button>
     <div class="format-separator"></div><button id="quit" class="menu-action" type="button">退出 Jot<span>⌘Q</span></button>
   </div>
   <section id="search-panel" class="content-pane" aria-label="查找便签" hidden>
-    <header class="search-head"><button id="search-close" class="icon-button" type="button" aria-label="返回便签" aria-keyshortcuts="Escape"><svg aria-hidden="true"><use href="#i-back"/></svg></button><div class="searchbox"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" type="search" placeholder="查找文字或待办" aria-label="查找文字或待办"></div></header>
-    <div class="search-scope-row"><div class="segmented" role="group" aria-label="搜索范围"><button data-search-scope="all" type="button" aria-pressed="true">全部七页</button><button data-search-scope="current" type="button" aria-pressed="false">当前页</button></div><select id="search-scope" hidden aria-label="搜索范围"><option value="all">全部七页</option><option value="current">当前页</option></select><p id="search-status" role="status" aria-atomic="true"></p></div>
+    <header class="search-head"><button id="search-close" class="icon-button" type="button" aria-label="返回便签" aria-keyshortcuts="Escape"><svg aria-hidden="true"><use href="#i-back"/></svg></button><div class="searchbox"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" type="search" placeholder="查找文字、待办或归档" aria-label="查找文字、待办或归档"></div></header>
+    <div class="search-scope-row"><div class="segmented" role="group" aria-label="搜索范围"><button data-search-scope="all" type="button" aria-pressed="true">全部七页</button><button data-search-scope="current" type="button" aria-pressed="false">当前页</button><button data-search-scope="filed" type="button" aria-pressed="false">已归档</button></div><select id="search-scope" hidden aria-label="搜索范围"><option value="all">全部七页</option><option value="current">当前页</option><option value="filed">已归档</option></select><p id="search-status" role="status" aria-atomic="true"></p></div>
     <div class="pane-body search-body"><div id="search-results"></div></div>
     <footer class="pane-foot"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 返回</span></footer>
-  </section>
-  <section id="filed-panel" class="content-pane" aria-label="归档" hidden>
-    <header class="pane-head"><button type="button" class="icon-button" data-back aria-label="返回便签操作"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>归档</h2></header>
-    <div class="pane-body"><input type="search" id="filed-search" placeholder="搜索归档标题、正文或页名" aria-label="搜索归档"><div id="filed-list"></div>
-    <div id="filed-preview" class="document-preview" hidden></div></div>
-    <footer class="pane-foot"><span id="filed-count"></span><button type="button" id="filed-restore" class="primary" hidden>恢复到原页</button></footer>
   </section>
   <dialog id="turn-dialog" aria-labelledby="turn-heading"><form id="turn-form">
     <h2 id="turn-heading">归档并换页</h2><p>保留页名和颜色，归档后从空白页接着写。</p>
@@ -115,6 +110,11 @@
     <div class="format-separator"></div>
     <button type="button" id="guide-replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2.2 6.6"/><path d="m11 9 4.5 3-4.5 3Z" fill="currentColor" stroke="none"/></svg>重新体验使用引导</button>
     <div class="setting-row update-row"><span>Jot __APP_VERSION__</span><button id="check-updates" type="button" aria-description="发现新版本后，可在应用内下载并安装">检查更新</button></div>
+    <div class="format-separator"></div>
+    <div class="backup-section">
+      <div class="setting-row"><span>数据与备份</span><div class="backup-actions"><button id="backup-export" type="button">导出备份</button><button id="backup-import" type="button">从备份恢复</button></div></div>
+      <p id="backup-message" class="settings-hint" role="status">导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。</p>
+    </div>
     </div>
   </section>
   <section id="help-panel" class="content-pane" aria-label="快捷键" hidden>
@@ -129,9 +129,26 @@
       <details class="shortcut-details"><summary>书写技巧<span>待办与换行</span></summary><ul class="writing-tips"><li><kbd>[] 空格</kbd><span>在行首创建待办</span></li><li><kbd>Enter</kbd><span>续写待办，空项再按一次退出列表</span></li><li><kbd>Esc</kbd><span>先返回上一级，再收起便签</span></li></ul></details>
     </div>
   </section>
-  <section id="backup-panel" class="content-pane" aria-label="备份与恢复" hidden><header class="pane-head"><button type="button" class="icon-button" data-back aria-label="返回便签操作"><svg><use href="#i-back"/></svg></button><h2>备份与恢复</h2></header><div class="pane-body"><h3>导出</h3><button id="backup-export" class="menu-action" type="button"><svg><use href="#i-archive"/></svg>导出完整备份</button><p class="settings-hint">包含七页正文、格式和页名。</p><button id="export-all" class="menu-action" type="button"><svg><use href="#i-export"/></svg>导出七页 Markdown</button><p class="settings-hint">每页一个文件，适合阅读和分享。</p><div class="format-separator"></div><h3>恢复</h3><button id="backup-import" class="menu-action" type="button"><svg><use href="#i-history"/></svg>选择备份文件</button><p class="settings-hint">先预览内容，再决定是否替换。</p><button id="backup-undo" class="menu-action" type="button"><svg><use href="#i-history"/></svg>找回上次恢复前的内容</button><p id="backup-message" class="settings-hint" role="status">使用上次恢复时自动保留的完整备份。</p></div><footer class="pane-foot"><span>内容只保存在这台 Mac</span></footer></section>
-  <section id="history-panel" class="content-pane" aria-labelledby="history-title" hidden><header class="pane-head"><button id="close-history" class="icon-button" type="button" aria-label="返回便签操作"><svg><use href="#i-back"/></svg></button><h2 id="history-title">历史版本</h2></header><div class="pane-body"><div class="history-summary"><span>当前页 · 最近 10 个版本</span><span>只读预览</span></div><div id="history-list" class="history-navigation"><button id="history-previous" class="icon-button" aria-label="上一个版本" type="button"><svg><use href="#i-back"/></svg></button><span id="history-date"></span><button id="history-next" class="icon-button" aria-label="下一个版本" type="button"><svg><use href="#i-next"/></svg></button></div><div id="history-preview" class="document-preview" aria-label="历史内容预览" tabindex="0"></div><p id="history-message" class="small-note" role="status"></p></div><footer class="pane-foot"><span>恢复只影响当前页</span><button id="restore-history" class="primary" type="button">恢复此版本</button></footer></section>
-  <section id="archive-panel" class="content-pane" aria-labelledby="archive-title" hidden><header class="pane-head"><button id="archive-cancel" class="icon-button" type="button" aria-label="返回上一级"><svg><use href="#i-back"/></svg></button><h2 id="archive-title">预览完整备份</h2></header><div class="pane-body"><p id="archive-description" class="file-description"></p><div id="archive-pages"></div><div id="archive-document" class="document-preview" hidden tabindex="0" aria-label="备份单页预览"></div><p id="archive-message" class="small-note" role="status"></p></div><footer class="pane-foot"><button id="archive-reselect" class="text-button" type="button">返回备份与恢复</button><button id="archive-confirm" class="primary" type="button">恢复这份备份</button></footer></section>
+  <section id="history-panel" class="content-pane" aria-labelledby="history-title" hidden>
+    <header class="pane-head">
+      <button id="close-history" class="icon-button" type="button" aria-label="返回"><svg><use href="#i-back"/></svg></button>
+      <h2 id="history-title">历史与归档</h2>
+      <div class="segmented history-tabs" role="group" aria-label="查看类型">
+        <button type="button" data-history-tab="filed" aria-pressed="true">已归档</button>
+        <button type="button" data-history-tab="snapshots" aria-pressed="false">本页历史</button>
+      </div>
+    </header>
+    <div id="history-tab-filed" class="history-tab-pane">
+      <div class="pane-body"><input type="search" id="filed-search" placeholder="搜索归档标题、正文或页名" aria-label="搜索归档"><div id="filed-list"></div>
+      <div id="filed-preview" class="document-preview" hidden></div></div>
+      <footer class="pane-foot"><span id="filed-count"></span><div class="pane-foot-actions"><button type="button" id="filed-delete" class="danger-button" hidden>删除</button><button type="button" id="filed-restore" class="primary" hidden>恢复到原页</button></div></footer>
+    </div>
+    <div id="history-tab-snapshots" class="history-tab-pane" hidden>
+      <div class="pane-body"><div class="history-summary"><span id="history-page-label">当前页 · 最近 10 个版本</span><span>只读预览</span></div><div id="history-list" class="history-navigation"><button id="history-previous" class="icon-button" aria-label="上一个版本" type="button"><svg><use href="#i-back"/></svg></button><span id="history-date"></span><button id="history-next" class="icon-button" aria-label="下一个版本" type="button"><svg><use href="#i-next"/></svg></button></div><div id="history-preview" class="document-preview" aria-label="历史内容预览" tabindex="0"></div><p id="history-message" class="small-note" role="status"></p></div>
+      <footer class="pane-foot"><span>恢复只影响当前页</span><button id="restore-history" class="primary" type="button">恢复此版本</button></footer>
+    </div>
+  </section>
+  <section id="archive-panel" class="content-pane" aria-labelledby="archive-title" hidden><header class="pane-head"><button id="archive-cancel" class="icon-button" type="button" aria-label="返回上一级"><svg><use href="#i-back"/></svg></button><h2 id="archive-title">预览完整备份</h2></header><div class="pane-body"><p id="archive-description" class="file-description"></p><div id="archive-pages"></div><div id="archive-document" class="document-preview" hidden tabindex="0" aria-label="备份单页预览"></div><p id="archive-message" class="small-note" role="status"></p></div><footer class="pane-foot"><button id="archive-reselect" class="text-button" type="button">返回设置</button><button id="archive-confirm" class="primary" type="button">恢复这份备份</button></footer></section>
   <section id="error-banner" class="error-banner" hidden aria-label="操作反馈"><strong id="error-heading">这次修改还没有保存</strong><p id="error-summary"></p><div class="error-actions"><button id="retry" type="button" hidden>重试保存</button><button id="banner-export" type="button">导出当前页</button><button id="error-details-button" type="button" hidden>查看原因</button></div></section>
   <div id="undo-toast" class="undo-toast" hidden role="status"><span id="undo-message"></span><button id="undo-clear" type="button">撤销</button></div>
   <dialog id="error-dialog" aria-labelledby="error-title"><h2 id="error-title">操作需要处理</h2><p id="error-description"></p><p id="error-guidance"></p><div class="dialog-actions"><button id="error-close" type="button">关闭详情</button><button id="error-export" type="button">导出当前页</button><button id="error-retry" type="button">重试</button></div></dialog>

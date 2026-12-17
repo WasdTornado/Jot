@@ -270,4 +270,20 @@ extension NoteRepositoryTests {
         XCTAssertTrue(hidden[2].lines.isEmpty)
         XCTAssertFalse(String(decoding:try JSONEncoder().encode(hidden),as:UTF8.self).contains("会议"))
     }
+
+    func testFiledPagesSkipDamagedEntryAndSupportDelete() async throws {
+        let dir = try temporaryDirectory()
+        let repo = NoteRepository(directory: dir)
+        _ = try await repo.save(note(1, text: "保留归档"))
+        let turn = try await repo.turnPage(pageID: "page-1", expectedRevision: 1, title: "有效归档")
+        let damagedURL = dir.appendingPathComponent("filed-pages/\(UUID().uuidString).json")
+        try Data("{坏掉的json".utf8).write(to: damagedURL)
+        let list = try await repo.filedPages()
+        XCTAssertEqual(list.map(\.id), [turn.id])
+        try await repo.deleteFiledPage(id: turn.id)
+        let afterDelete = try await repo.filedPages()
+        XCTAssertTrue(afterDelete.isEmpty)
+        do { try await repo.deleteFiledPage(id: turn.id); XCTFail("不存在的归档应抛错") }
+        catch NoteError.invalidDocument {}
+    }
 }

@@ -28,7 +28,7 @@ test('备份逐页预览和返回不写入，最终确认才恢复；失败保�
   await vi.waitFor(()=>expect(document.querySelector('#confirm-error')?.textContent).toBe('写入未成功'));
   expect(document.querySelector('#confirm-dialog')?.hasAttribute('open')).toBe(true);
   expect(surfaces.current).toBe('archive-panel'); click('#confirm-cancel'); await Promise.resolve();
-  click('#archive-cancel'); await finished; expect(surfaces.current).toBe('backup-panel');
+  click('#archive-cancel'); await finished; expect(surfaces.current).toBe('settings');
 });
 test('历史只读预览保留格式，确认框说明单页范围并支持取消', async () => {
   const surfaces = new NoteSurfaces(()=>{}), restore = vi.fn(async()=>{}), close = vi.fn();
@@ -36,7 +36,10 @@ test('历史只读预览保留格式，确认框说明单页范围并支持取�
   expect(document.querySelector('#history-preview strong')?.textContent).toBe('备份正文 <script>');
   click('#restore-history'); expect(document.querySelector('#confirm-description')?.textContent).toContain('其他六页保持不变');
   click('#confirm-cancel'); await Promise.resolve(); expect(restore).not.toHaveBeenCalled();
-  surfaces.back(); expect(close).toHaveBeenCalledOnce(); expect(surfaces.current).toBe('notes');
+  expect(close).not.toHaveBeenCalled();
+  click('#restore-history'); click('#confirm-accept');
+  await vi.waitFor(() => expect(restore).toHaveBeenCalledWith('backup-1'));
+  await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
 });
 
 test('备份比较忽略 JSON 对象字段顺序但识别正文差异', async () => {

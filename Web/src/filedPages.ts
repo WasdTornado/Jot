@@ -6,16 +6,17 @@ import { renderDocumentPreview } from './documentPreview';
 import { confirmRestore, type NoteSurfaces } from './surfaces';
 import type { JSONContent } from '@tiptap/core';
 
-interface Entry { id:string; title:string; date:string; snapshot:NoteSnapshot }
+export interface FiledEntry { id:string; title:string; date:string; snapshot:NoteSnapshot }
 interface Turn { id:string; snapshot:NoteSnapshot }
 
-function plain(node:JSONContent):string {
-  return node.text ?? node.content?.map(plain).join(node.type === 'paragraph' ? '' : '\n') ?? '';
+export function plainFiledText(node:JSONContent):string {
+  return node.text ?? node.content?.map(plainFiledText).join(node.type === 'paragraph' ? '' : '\n') ?? '';
 }
 
 export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, surfaces:NoteSurfaces,
   name:(id:string)=>string, switched:(id:string)=>void, busy:()=>boolean, report:(error:unknown)=>void) {
   const get = (id:string) => document.getElementById(id)!;
+  const turnButton = get('turn-page');
   const dialog = get('turn-dialog') as HTMLDialogElement;
   const title = get('turn-title') as HTMLInputElement;
   const form = get('turn-form') as HTMLFormElement;
@@ -25,27 +26,50 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
   const search = get('filed-search') as HTMLInputElement;
   const preview = get('filed-preview');
   const restoreButton = get('filed-restore');
-  let entries: Entry[] = [];
-  let selection: Entry | undefined;
+  const deleteButton = get('filed-delete');
+  let entries: FiledEntry[] = [];
+  let selection: FiledEntry | undefined;
   let pending = false;
   let undo: { pageID:string; id:string } | undefined;
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let toastDeadline = 0;
+  let toastRemaining = 0;
   function hideToast() {
-    clearTimeout(timer);
+    clearTimeout(timer); timer = undefined;
+    toastRemaining = 0; toastDeadline = 0;
     undo = undefined;
+    toast.classList.remove('is-paused');
     toast.hidden = emptyToast.hidden = true;
+  }
+  function scheduleToastHide(target: HTMLElement, duration: number) {
+    clearTimeout(timer);
+    toastDeadline = Date.now() + duration;
+    toastRemaining = duration;
+    timer = setTimeout(hideToast, duration);
+    if (target === toast) toast.classList.remove('is-paused');
   }
   function showToast(entry?: Turn) {
     hideToast();
     if (entry) undo = { pageID: entry.snapshot.pageID, id: entry.id };
     const target = entry ? toast : emptyToast;
+    const duration = entry ? 5000 : 2000;
     target.hidden = false;
     // 连续触发同一条提示时，淡出动画也要重新计时。
     target.getAnimations?.().forEach(animation => { animation.currentTime = 0; });
-    timer = setTimeout(hideToast, 2000);
+    scheduleToastHide(target, duration);
   }
+  toast.addEventListener('pointerenter', () => {
+    if (toast.hidden || timer === undefined) return;
+    toastRemaining = Math.max(1200, toastDeadline - Date.now());
+    clearTimeout(timer); timer = undefined;
+    toast.classList.add('is-paused');
+  });
+  toast.addEventListener('pointerleave', () => {
+    if (toast.hidden || timer !== undefined) return;
+    scheduleToastHide(toast, toastRemaining || 1500);
+  });
 
-  get('turn-page').onclick = () => {
+  turnButton.onclick = () => {
     const session = workspace.active;
     if (busy() || workspace.changingPage || !session || session.editor.view.composing) return;
     surfaces.close(false);
@@ -99,44 +123,78 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
     void restore(undo.pageID,undo.id,true).catch(report);
   };
 
+  function openPreview(entry: FiledEntry) {
+    try { renderDocumentPreview(preview, entry.snapshot.document); } catch (error) { report(error); return; }
+    selection = entry;
+    list.hidden = search.hidden = true;
+    preview.hidden = restoreButton.hidden = deleteButton.hidden = false;
+    get('filed-count').textContent = entry.title;
+    surfaces.onBack = renderList;
+    restoreButton.focus();
+  }
+
   function renderList() {
     selection = undefined; surfaces.onBack = undefined;
     list.hidden = search.hidden = false;
-    preview.hidden = restoreButton.hidden = true;
+    preview.hidden = restoreButton.hidden = deleteButton.hidden = true;
     preview.replaceChildren(); list.replaceChildren();
     const query = search.value.trim().toLowerCase();
-    const visible = entries.filter(e => [e.title,name(e.snapshot.pageID),plain(e.snapshot.document)].join('\n').toLowerCase().includes(query));
+    const visible = entries.filter(e => [e.title,name(e.snapshot.pageID),plainFiledText(e.snapshot.document)].join('\n').toLowerCase().includes(query));
     get('filed-count').textContent = `${visible.length} 份归档`;
-    if (!visible.length) list.textContent = query ? '没有匹配的归档' : '还没有归档。使用「归档并换页」收好一页。';
+    if (!visible.length) list.textContent = query ? '没有匹配的归档' : '还没有归档。点右上角归档按钮即可收好一页。';
     for (const entry of visible) {
       const button = document.createElement('button'); button.className = 'menu-action';
       const label = document.createElement('strong'); label.textContent = entry.title;
       const date = document.createElement('small');
       date.textContent = `${name(entry.snapshot.pageID)} · ${new Date(entry.date).toLocaleDateString()}`;
       button.append(label,date); list.append(button);
-      button.onclick = () => {
-        try { renderDocumentPreview(preview,entry.snapshot.document); } catch (error) { report(error); return; }
-        selection = entry; list.hidden = search.hidden = true; preview.hidden = restoreButton.hidden = false;
-        get('filed-count').textContent = entry.title; surfaces.onBack = renderList; restoreButton.focus();
-      };
+      button.onclick = () => openPreview(entry);
     }
   }
   search.oninput = renderList;
-  get('filed-button').onclick = () => {
-    if (busy()) return;
-    hideToast(); surfaces.show('filed-panel','notes');
-    search.value = ''; entries = []; renderList(); list.textContent = '正在读取…'; search.focus();
-    void bridge.request<Entry[]>('listFiledPages').then(items => {
-      if (surfaces.current === 'filed-panel') { entries = items; renderList(); }
+
+  function openList(focusSearch = true) {
+    hideToast();
+    search.value = ''; entries = []; renderList(); list.textContent = '正在读取…';
+    if (focusSearch) search.focus();
+    void bridge.request<FiledEntry[]>('listFiledPages').then(items => {
+      if (surfaces.current === 'history-panel') { entries = items; renderList(); }
     }).catch(error => { list.textContent = error.message; });
-  };
+  }
+
+  function openEntry(entry: FiledEntry) {
+    hideToast();
+    entries = [entry];
+    openPreview(entry);
+    void bridge.request<FiledEntry[]>('listFiledPages').then(items => {
+      if (surfaces.current === 'history-panel') entries = items;
+    }).catch(() => {});
+  }
+
   restoreButton.onclick = () => {
     if (!selection || busy()) return;
     const { id,snapshot } = selection;
     void confirmRestore('恢复到「'+name(snapshot.pageID)+'」？','如果原页已有内容，会先将它另存到归档。','恢复到原页',
       () => restore(snapshot.pageID,id,false)).then(ok => { if (ok) surfaces.close(); });
   };
-  return { changed() {
-    if (!emptyToast.hidden || (undo && workspace.active?.pageID !== undo.pageID)) hideToast();
-  } };
+
+  deleteButton.onclick = () => {
+    if (!selection || busy()) return;
+    const target = selection;
+    void confirmRestore('删除这份归档？', `「${target.title}」删除后无法恢复，当前七页内容不受影响。`, '删除归档',
+      async () => {
+        await bridge.request('deleteFiledPage', { id: target.id });
+        entries = entries.filter(item => item.id !== target.id);
+      }, '正在删除…').then(ok => { if (ok) renderList(); });
+  };
+
+  return {
+    openList,
+    openEntry,
+    changed() {
+      const session = workspace.active;
+      turnButton.hidden = !session || !describeNote(session.editor.getJSON()).hasContent;
+      if (!emptyToast.hidden || (undo && workspace.active?.pageID !== undo.pageID)) hideToast();
+    }
+  };
 }

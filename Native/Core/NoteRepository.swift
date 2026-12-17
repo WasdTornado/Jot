@@ -102,7 +102,8 @@ actor NoteRepository {
             return try load(pageID: pageID)?.snapshot ?? NoteSnapshot(schemaVersion: 1, pageID: pageID, revision: 0, updatedAt: now(),
                 document: .object(["type": .string("doc"), "content": .array([.object(["type": .string("paragraph")])])]), selection: EditorSelection(anchor: 1, head: 1))
         }
-        let result = WorkspaceArchive(createdAt: now(), pageNames: pageNames, notes: notes)
+        let filed = try filedPages()
+        let result = WorkspaceArchive(createdAt: now(), pageNames: pageNames, notes: notes, filedPages: filed)
         try result.validate(); return result
     }
     func importArchive(_ incoming: WorkspaceArchive, currentNames: [String: String]) throws -> WorkspaceArchive {
@@ -123,6 +124,14 @@ actor NoteRepository {
             next.updatedAt = now(); try next.validate()
             try files.atomicWrite(NoteSnapshot.encoder().encode(next), staging.appendingPathComponent(next.pageID + ".json"))
             return next
+        }
+        if let incomingFiled = incoming.filedPages {
+            let stagedShelf = staging.appendingPathComponent("filed-pages")
+            if files.exists(stagedShelf) { try files.remove(stagedShelf) }
+            try files.createDirectory(stagedShelf)
+            for entry in incomingFiled {
+                try files.atomicWrite(NoteSnapshot.encoder().encode(entry), stagedShelf.appendingPathComponent(entry.id.uuidString + ".json"))
+            }
         }
         try files.atomicWrite(JSONEncoder().encode(incoming.pageNames), staging.appendingPathComponent("page-names.json"))
         // 七页和恢复前备份全部准备成功后，才在同一磁盘上原子交换目录。
@@ -184,10 +193,17 @@ extension NoteRepository {
 
     func filedPages() throws -> [FiledPage] {
         guard files.exists(shelf) else { return [] }
+        // 单个损坏归档文件跳过读取，避免阻断其余正常归档。
         return try files.list(shelf).compactMap { url -> FiledPage? in
             guard url.pathExtension == "json", let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else { return nil }
-            return try readEntry(id)
+            return try? readEntry(id)
         }.sorted { $0.date > $1.date }
+    }
+
+    func deleteFiledPage(id: UUID) throws {
+        let url = entryURL(id)
+        guard files.exists(url) else { throw NoteError.invalidDocument }
+        try files.remove(url)
     }
 
     private func file(_ note: NoteSnapshot, title: String) throws -> UUID {

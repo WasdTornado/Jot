@@ -21,7 +21,24 @@ export function searchDocument(content: JSONContent, query: string): SearchMatch
   return matches;
 }
 export interface SearchPage { id: string; name: string; document?: JSONContent; error?: string }
-export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump: (pageID: string, match: SearchMatch) => Promise<void>, onError: (error: unknown) => void, onClose: (jumped: boolean) => void = () => {}) {
+export interface FiledSearchItem { id: string; title: string; date: string; pageName: string; snapshot: { pageID: string; document: JSONContent } }
+function snippetAround(text: string, query: string): { text: string; snippet: string } | undefined {
+  const index = text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  if (index < 0) return undefined;
+  const matched = text.slice(index, index + query.length);
+  return {
+    text: matched,
+    snippet: Array.from(text.slice(0, index)).slice(-16).join('') + matched + Array.from(text.slice(index + matched.length)).slice(0, 24).join(''),
+  };
+}
+export function setupSearch<T extends FiledSearchItem = FiledSearchItem>(
+  load: (all: boolean) => Promise<SearchPage[]>,
+  jump: (pageID: string, match: SearchMatch) => Promise<void>,
+  onError: (error: unknown) => void,
+  onClose: (jumped: boolean) => void = () => {},
+  loadFiled: () => Promise<T[]> = async () => [],
+  openFiled: (entry: T) => void = () => {}
+) {
   const panel = document.querySelector<HTMLElement>('#search-panel')!;
   const input = document.querySelector<HTMLInputElement>('#search-input')!;
   const scope = document.querySelector<HTMLSelectElement>('#search-scope')!;
@@ -42,6 +59,23 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
     rows[selected]?.scrollIntoView?.({ block:'nearest' });
   };
   const openSelected = (): void => results.querySelectorAll<HTMLButtonElement>('button')[selected]?.click();
+  const appendRow = (index: number, label: string, snippetText: string, matchedText: string, onClick: () => void): void => {
+    const button = document.createElement('button'); button.type = 'button';
+    const name = document.createElement('small'); name.textContent = label;
+    const snippet = document.createElement('p');
+    // 原文以文本节点加入，搜索内容不能作为 HTML 执行。
+    const offset = snippetText.toLocaleLowerCase().indexOf(matchedText.toLocaleLowerCase());
+    if (offset >= 0) {
+      snippet.append(document.createTextNode(snippetText.slice(0, offset)));
+      const mark = document.createElement('mark'); mark.textContent = snippetText.slice(offset, offset + matchedText.length);
+      snippet.append(mark, document.createTextNode(snippetText.slice(offset + matchedText.length)));
+    } else {
+      snippet.textContent = snippetText;
+    }
+    button.append(name, snippet); button.onfocus = () => select(index);
+    button.onclick = onClick;
+    results.append(button);
+  };
   const refresh = async (openFirst = false): Promise<void> => {
     clearTimeout(timer); timer = undefined;
     enterPending = openFirst; loading = false;
@@ -50,29 +84,49 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
     if (!query.trim()) { status.textContent = '输入想找的文字'; return; }
     loading = true; status.textContent = '正在查找…';
     try {
-      const pages = await load(scope.value === 'all');
-      if (current !== generation || panel.hidden) return;
       let count = 0; const unavailable: string[] = [];
-      for (const page of pages) {
-        if (page.error) { unavailable.push(page.name); continue; }
-        if (!page.document) continue;
-        for (const match of searchDocument(page.document, query)) {
-          if (count >= 100) break; const index = count++;
-          const button = document.createElement('button'); button.type = 'button';
-          const name = document.createElement('small'); name.textContent = page.name;
-          const snippet = document.createElement('p');
-          // 原文以文本节点加入，搜索内容不能作为 HTML 执行。
-          const offset = match.snippet.toLocaleLowerCase().indexOf(match.text.toLocaleLowerCase());
-          snippet.append(document.createTextNode(match.snippet.slice(0, offset)));
-          const mark = document.createElement('mark'); mark.textContent = match.snippet.slice(offset, offset + match.text.length); snippet.append(mark, document.createTextNode(match.snippet.slice(offset + match.text.length)));
-          button.append(name, snippet); button.onfocus = () => select(index);
-          button.onclick = () => {
-            if (jumping || current !== generation || panel.hidden) return; jumping = true; results.inert = true;
-            void jump(page.id, match).then(() => { if (current === generation) close(true); })
-              .catch(error => { if (current === generation && !panel.hidden) { onError(error); void refresh(); } })
-              .finally(() => { jumping = false; results.inert = false; });
-          };
-          results.append(button);
+      if (scope.value === 'filed') {
+        const filed = await loadFiled();
+        if (current !== generation || panel.hidden) return;
+        for (const entry of filed) {
+          if (count >= 100) break;
+          const docMatches = searchDocument(entry.snapshot.document, query);
+          if (docMatches.length) {
+            for (const match of docMatches) {
+              if (count >= 100) break; const index = count++;
+              appendRow(index, entry.title, match.snippet, match.text, () => {
+                if (jumping || current !== generation || panel.hidden) return;
+                close(false); openFiled(entry);
+              });
+            }
+          } else {
+            const titleMatch = snippetAround(entry.title, query);
+            const pageMatch = snippetAround(entry.pageName, query);
+            if (titleMatch || pageMatch) {
+              const index = count++;
+              const hit = titleMatch ?? pageMatch!;
+              appendRow(index, entry.pageName, titleMatch ? hit.snippet : entry.title, hit.text, () => {
+                if (jumping || current !== generation || panel.hidden) return;
+                close(false); openFiled(entry);
+              });
+            }
+          }
+        }
+      } else {
+        const pages = await load(scope.value === 'all');
+        if (current !== generation || panel.hidden) return;
+        for (const page of pages) {
+          if (page.error) { unavailable.push(page.name); continue; }
+          if (!page.document) continue;
+          for (const match of searchDocument(page.document, query)) {
+            if (count >= 100) break; const index = count++;
+            appendRow(index, page.name, match.snippet, match.text, () => {
+              if (jumping || current !== generation || panel.hidden) return; jumping = true; results.inert = true;
+              void jump(page.id, match).then(() => { if (current === generation) close(true); })
+                .catch(error => { if (current === generation && !panel.hidden) { onError(error); void refresh(); } })
+                .finally(() => { jumping = false; results.inert = false; });
+            });
+          }
         }
       }
       select(0);

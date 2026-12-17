@@ -44,6 +44,11 @@ import ServiceManagement
         Bundle.main.object(forInfoDictionaryKey:"JotGroup") != nil
     }
     var onWidgetOpen: (() -> Void)?
+    var onQuickPanelRefresh: (() -> Void)?
+    func toggleTaskFromQuickPanel(pageID: String, revision: Int64, index: Int) {
+        guard editorInitialized else { return }
+        send(["type": "widgetToggle", "pageID": pageID, "index": index, "revision": revision])
+    }
     func widgetLink(_ url: URL) {
         guard widgetAvailable, settings.widgetEnabled else { return }
         guard editorInitialized else { pendingWidgetURL = url; return }
@@ -254,7 +259,7 @@ import ServiceManagement
             do {
                 switch type {
                 case "refreshWidget":
-                    syncWidget(); reply(type,id:id)
+                    syncWidget(); onQuickPanelRefresh?(); reply(type,id:id)
                 case "usageActivity":
                     if editorInitialized, window?.isVisible == true { recordUsage() }
                     reply(type, id: id)
@@ -343,6 +348,11 @@ import ServiceManagement
                         let result = try await repository.restoreFiledPage(id: entryID, pageID: page, expectedRevision: revision.int64Value, undo: payload["undo"] as? Bool == true)
                         reply(type, id: id, payload: try json(result))
                     } else { throw NoteError.invalidDocument }
+                case "deleteFiledPage":
+                    guard let payload = body["payload"] as? [String: Any], let key = payload["id"] as? String,
+                          let entryID = UUID(uuidString: key) else { throw NoteError.invalidDocument }
+                    try await repository.deleteFiledPage(id: entryID)
+                    reply(type, id: id)
                 case "listHistory":
                     let entries = try await repository.history(pageID: pageID(body["payload"]))
                     reply("historyResult", id: id, payload: try json(entries))

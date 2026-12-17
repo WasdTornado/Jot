@@ -226,25 +226,22 @@ test('初始损坏页后切到健康页，仍启用导出并通知原生等待�
   expect(sent.find(message => message.type === 'save')?.payload).toMatchObject({ pageID: 'page-2' });
 });
 
-test('立即保存不弹导出面板，全部导出保留七页顺序和当前最新内容', async () => {
+test('立即保存不弹导出面板，设置中的完整备份触发原生导出', async () => {
   const sent: Record<string, unknown>[] = [];
   const editor = await openNote(null, message => {
     sent.push(message);
-    if (message.type !== 'listPages') return false;
-    queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true,
-      payload: Array.from({ length: 7 }, (_, index) => ({ pageID: `page-${index + 1}`, snapshot: null })) }));
+    if (message.type !== 'exportArchive') return false;
+    queueMicrotask(() => window.totNotes.receive({ type: 'archiveExportResult', requestID: message.requestID, ok: true }));
     return true;
   });
   editor.commands.insertContent('项目/会议记录');
   window.totNotes.receive({ type: 'requestSave' });
   await vi.waitFor(() => expect(sent.some(message => message.type === 'save')).toBe(true));
   expect(sent.some(message => message.type === 'exportMarkdown')).toBe(false);
-  document.querySelector<HTMLButtonElement>('#export-all')!.click();
-  await vi.waitFor(() => expect(sent.some(message => message.type === 'exportAll')).toBe(true));
-  const payload = sent.find(message => message.type === 'exportAll')!.payload as { files: { name: string; text: string }[] };
-  expect(payload.files).toHaveLength(7);
-  expect(payload.files[0]).toEqual({ name: '01-灵感.md', text: '' });
-  expect(payload.files[2]).toMatchObject({ name: '03-项目-会议记录.md', text: expect.stringContaining('项目/会议记录') });
+  document.querySelector<HTMLButtonElement>('#notes-button')!.click();
+  document.querySelector<HTMLButtonElement>('#settings-button')!.click();
+  document.querySelector<HTMLButtonElement>('#backup-export')!.click();
+  await vi.waitFor(() => expect(sent.some(message => message.type === 'exportArchive')).toBe(true));
 });
 
 test('标题快捷键不触发切页，页面内容标记与选中状态独立', async () => {
@@ -388,14 +385,16 @@ test('空白页插入入口在同一行开始待办并隐藏提示', async () =>
   expect(document.querySelector<HTMLElement>('#hint')!.hidden).toBe(true);
 });
 
-test('取消备份文件选择后结束等待提示并保留备份页', async () => {
+test('取消备份文件选择后结束等待提示并保留设置页', async () => {
   await openNote(null, message => {
     if (message.type !== 'chooseArchive') return false;
     queueMicrotask(() => window.totNotes.receive({type:'result',requestID:message.requestID,ok:true,payload:null})); return true;
   });
+  document.querySelector<HTMLButtonElement>('#notes-button')!.click();
+  document.querySelector<HTMLButtonElement>('#settings-button')!.click();
   document.querySelector<HTMLButtonElement>('#backup-import')!.click();
-  await vi.waitFor(() => expect(document.querySelector('#backup-message')?.textContent).toBe(''));
-  expect(document.querySelector<HTMLElement>('#backup-panel')!.hidden).toBe(false);
+  await vi.waitFor(() => expect(document.querySelector('#backup-message')?.textContent).toContain('恢复前可先预览'));
+  expect(document.querySelector<HTMLElement>('#settings')!.hidden).toBe(false);
 });
 
 test('原生新建正文命令在当前块后插入而非跳到整页末尾', async () => {
@@ -692,9 +691,9 @@ test('新手提示可重播、跳过，提示不写进正文', async () => {
   const guide = document.querySelector<HTMLElement>('#guide')!;
   document.querySelector<HTMLButtonElement>('#guide-replay')!.click();
   expect(guide.hidden).toBe(false);
-  expect(guide.textContent).toContain('鼠标停在菜单栏的图标上');
+  expect(guide.textContent).toContain('七颗圆点');
   document.querySelector<HTMLButtonElement>('#guide-next')!.click();
-  expect(guide.textContent).toContain('圆点');
+  expect(guide.textContent).toContain('拖拽悬浮');
   document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
   expect(guide.hidden).toBe(true);
   expect(editor.getJSON()).toEqual(doc);
@@ -703,14 +702,14 @@ test('新手提示可重播、跳过，提示不写进正文', async () => {
 function reachGuideTask() {
   document.querySelector<HTMLButtonElement>('#guide-replay')!.click();
   const next = document.querySelector<HTMLButtonElement>('#guide-next')!;
-  for (let i = 0; i < 7; i++) next.click();
+  for (let i = 0; i < 3; i++) next.click();
   expect(next.textContent).toBe('插入待办');
   return next;
 }
 
-const congratulations = '恭喜你, 你已完成全部教程, 现在开始愉快使用吧!';
+const congratulations = '恭喜你，你已完成全部教程，现在开始愉快使用吧！';
 
-test('引导仅在明确完成或插入成功时庆祝，跳过、退出和普通待办不触发', async () => {
+test('引导仅在明确完成或插入成功时庆祝，点击编辑区、跳过与退出不触发', async () => {
   const editor = await openNote();
   const effects = await import('../src/guideFireworks');
   const fireworks = vi.spyOn(effects, 'showFireworks').mockImplementation(() => {});
@@ -718,6 +717,10 @@ test('引导仅在明确完成或插入成功时庆祝，跳过、退出和普�
   document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
   reachGuideTask();
   document.querySelector('#editor')!.dispatchEvent(new Event('pointerdown'));
+  expect(document.querySelector<HTMLElement>('#guide')!.hidden).toBe(false);
+  expect(fireworks).not.toHaveBeenCalled();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  expect(document.querySelector<HTMLElement>('#guide')!.hidden).toBe(true);
   expect(fireworks).not.toHaveBeenCalled();
   reachGuideTask();
   document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
@@ -817,7 +820,7 @@ test('折叠只在顶部提供图标入口，触发一次原生折叠', async ()
   expect(sent.filter(type => type === 'collapseNote')).toHaveLength(1);
 });
 
-test('新手提示可实操主题、悬浮和折叠，返回后继续且不写正文', async () => {
+test('新手提示可实操切页、悬浮、折叠和主题，返回后继续且不写正文', async () => {
   const editor = await openNote();
   const doc = editor.getJSON();
   function press(selector: string) {
@@ -831,33 +834,21 @@ test('新手提示可实操主题、悬浮和折叠，返回后继续且不写�
     expect(guide.textContent).toContain(label);
   };
   press('#guide-replay');
-  step('悬停预览');
+  step('圆点');
   window.totNotes.receive({ type: 'focusEditor' });
-  step('悬停预览');
-  window.totNotes.receive({ type: 'quickPanel', mode: 'menu' });
   step('圆点');
   press('#guide-next');
-  step('主题');
-  press('#skins-button');
-  press('[data-preview-skin=sea]');
   step('拖拽悬浮');
   window.totNotes.receive({ type: 'windowMode', floating: false, busy: true });
   step('拖拽悬浮');
   window.totNotes.receive({ type: 'windowMode', floating: true, busy: false });
-  step('极简折叠');
-  press('#collapse-note');
-  window.totNotes.receive({ type: 'requestFlush', requestID: 'fold' });
-  step('极简折叠');
-  window.totNotes.receive({ type: 'quickPanel', mode: 'strip' });
-  window.totNotes.receive({ type: 'focusEditor' });
-  step('归档');
+  step('主题');
   press('#guide-prev');
-  step('极简折叠');
-  press('#guide-next');
-  press('#guide-next');
-  step('小组件');
-  expect(document.querySelector('#guide')!.textContent).not.toContain('设置里');
-  press('#guide-next');
+  step('拖拽悬浮');
+  window.totNotes.receive({ type: 'quickPanel', mode: 'strip' });
+  step('主题');
+  press('#skins-button');
+  press('[data-preview-skin=sea]');
   step('待办');
   press('#guide-skip');
   expect(editor.getJSON()).toEqual(doc);
@@ -965,7 +956,7 @@ test('归档后切换页的过程中，旧页的撤销按钮不能把用户拉�
   expect(document.querySelector<HTMLElement>('#error-banner')!.hidden).toBe(true);
 });
 
-test('归档成功提示在两秒后关闭，连续操作不会叠加空白页提示', async () => {
+test('归档成功提示在五秒后关闭，悬停可暂停且连续操作不叠加空白页提示', async () => {
   const { toast, empty, archive, turnPage } = await setupArchive();
   vi.useFakeTimers();
   try {
@@ -973,17 +964,60 @@ test('归档成功提示在两秒后关闭，连续操作不会叠加空白页�
       turnPage();
       await vi.advanceTimersByTimeAsync(0);
       expect(toast.hidden).toBe(false);
-      vi.advanceTimersByTime(1999);
+      vi.advanceTimersByTime(4999);
       expect(toast.hidden).toBe(false);
       if (repeat) {
+        toast.dispatchEvent(new MouseEvent('pointerenter'));
+        vi.advanceTimersByTime(3000);
+        expect(toast.hidden).toBe(false);
+        toast.dispatchEvent(new MouseEvent('pointerleave'));
+        vi.advanceTimersByTime(1199);
+        expect(toast.hidden).toBe(false);
         archive.click();
         expect(empty.hidden).toBe(false);
+        vi.advanceTimersByTime(2000);
+        expect(empty.hidden).toBe(true);
+      } else {
+        vi.advanceTimersByTime(1);
+        expect(toast.hidden).toBe(true);
+        expect(empty.hidden).toBe(true);
       }
-      vi.advanceTimersByTime(1);
-      expect(toast.hidden).toBe(true);
-      expect(empty.hidden).toBe(!repeat);
     }
   } finally { vi.useRealTimers(); }
+});
+
+test('历史与归档面板支持双页签切换及删除归档', async () => {
+  const deleted: string[] = [];
+  const archived = {
+    id: '00000000-0000-0000-0000-000000000001',
+    title: '旧的周报',
+    date: '2026-12-01T00:00:00Z',
+    snapshot: { schemaVersion: 1, pageID: 'page-1', revision: 2, updatedAt: '2026-12-01T00:00:00Z',
+      document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '归档内容' }] }] }, selection: { anchor: 1, head: 1 } }
+  };
+  await openNote(null, message => {
+    const reply = (payload: unknown) => queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true, payload }));
+    if (message.type === 'listFiledPages') { reply([archived]); return true; }
+    if (message.type === 'listHistory') { reply([]); return true; }
+    if (message.type === 'deleteFiledPage') { deleted.push((message.payload as { id: string }).id); reply(null); return true; }
+    return false;
+  });
+  const dialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
+  dialog.showModal = () => dialog.setAttribute('open', '');
+  dialog.close = () => { dialog.removeAttribute('open'); dialog.dispatchEvent(new Event('close')); };
+  document.querySelector<HTMLButtonElement>('#notes-button')!.click();
+  document.querySelector<HTMLButtonElement>('#history-button')!.click();
+  await vi.waitFor(() => expect(document.querySelector('#filed-list')?.textContent).toContain('旧的周报'));
+  document.querySelector<HTMLButtonElement>('[data-history-tab="snapshots"]')!.click();
+  await vi.waitFor(() => expect(document.querySelector<HTMLElement>('#history-tab-snapshots')!.hidden).toBe(false));
+  document.querySelector<HTMLButtonElement>('[data-history-tab="filed"]')!.click();
+  await vi.waitFor(() => expect(document.querySelector('#filed-list button')).not.toBeNull());
+  document.querySelector<HTMLButtonElement>('#filed-list button')!.click();
+  expect(document.querySelector<HTMLElement>('#filed-delete')!.hidden).toBe(false);
+  document.querySelector<HTMLButtonElement>('#filed-delete')!.click();
+  document.querySelector<HTMLButtonElement>('#confirm-accept')!.click();
+  await vi.waitFor(() => expect(deleted).toEqual([archived.id]));
+  await vi.waitFor(() => expect(document.querySelector('#filed-count')?.textContent).toBe('0 份归档'));
 });
 
 test('空白页归档只显示限时提示，保留正常保存状态', async () => {

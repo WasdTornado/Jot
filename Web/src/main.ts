@@ -1,5 +1,5 @@
 import { defaultShortcuts, matchesShortcut, shortcutActions, type ShortcutAction } from './shortcuts';
-import { setupFiledPages } from './filedPages';
+import { setupFiledPages, type FiledEntry } from './filedPages';
 import { setupGuide } from './guide';
 import { isSkinArrow, setupSkinPicker, skins, type Skin } from './skinPicker';
 import { selectAllNoteText } from './editorInput';
@@ -241,7 +241,7 @@ function recordUsage(): void {
   lastUsageAttempt = Date.now();
   void bridge.request('usageActivity').catch(() => {});
 }
-workspace.onEdit = () => { guide.finish(); recordUsage(); };
+workspace.onEdit = () => { recordUsage(); };
 document.querySelector('#editor')!.addEventListener('pointerdown', recordUsage);
 function renderSaveStatus(): void {
   const session = workspace.active;
@@ -312,7 +312,7 @@ function closePanels(): void { surfaces.close(false); }
 function togglePanel(id: string): void {
   if (busy() || workspace.active?.editor.view.composing) return;
   if (surfaces.current === id) { surfaces.close(); return; }
-  surfaces.show(id, id === 'settings' || id === 'backup-panel' ? 'notes' : undefined);
+  surfaces.show(id, id === 'settings' ? 'notes' : undefined);
   if (id === 'skins') revealSelectedSkin();
 }
 for (const id of ['settings','format','notes','skins']) document.querySelector(`#${id}-button`)!.addEventListener('click', () => togglePanel(id));
@@ -367,7 +367,10 @@ const revealSelectedSkin = setupSkinPicker(previewAppearance, skin => {
   if (busy()) return;
   saveSettings({ skin }); surfaces.close(); guide.advance('theme');
 });
-surfaces.onClose = id => { if (id === 'skins') previewAppearance(); };
+surfaces.onClose = id => {
+  if (id === 'skins') previewAppearance();
+  if (id === 'history-panel') historyOpen = false;
+};
 window.addEventListener('blur', () => { if (surfaces.current === 'skins') surfaces.close(false); });
 document.querySelector('#font-family')!.addEventListener('change', event => {
   if (busy()) { renderAppearance(); return; }
@@ -388,18 +391,55 @@ function insertCurrentTask(text?: string): boolean {
 for (const id of ['insert-task','empty-insert-task']) document.getElementById(id)!.addEventListener('click', () => {
   if (!guide.tryInsertExample()) insertCurrentTask();
 });
-document.querySelector('#history-button')!.addEventListener('click', () => {
-  if (busy() || !workspace.active) return;
-  closePanels(); historyOpen = true;
-  document.querySelector('#history-message')!.textContent = '正在读取历史版本…'; surfaces.show('history-panel','notes');
+let historyTab: 'filed' | 'snapshots' = 'filed';
+let historyTabGeneration = 0;
+function switchHistoryTab(tab: 'filed' | 'snapshots', entry?: FiledEntry): void {
+  if (tab === 'snapshots' && !workspace.active) return;
+  historyTab = tab;
+  const generation = ++historyTabGeneration;
+  document.querySelectorAll<HTMLButtonElement>('[data-history-tab]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.historyTab === tab));
+  });
+  document.querySelector<HTMLElement>('#history-tab-filed')!.hidden = tab !== 'filed';
+  document.querySelector<HTMLElement>('#history-tab-snapshots')!.hidden = tab !== 'snapshots';
+  surfaces.onBack = undefined;
+  if (tab === 'filed') {
+    historyOpen = false;
+    if (entry) filed.openEntry(entry); else filed.openList();
+    return;
+  }
+  const session = workspace.active!;
+  historyOpen = true;
+  document.querySelector('#history-message')!.textContent = '正在读取历史版本…';
   void (async () => {
     await workspace.flush();
-    const entries = await bridge.request<HistoryEntry[]>('listHistory', { pageID: workspace.active!.pageID });
+    const entries = await bridge.request<HistoryEntry[]>('listHistory', { pageID: session.pageID });
+    if (generation !== historyTabGeneration || surfaces.current !== 'history-panel' || historyTab !== 'snapshots') return;
     showHistory(entries, async backupID => {
       await workspace.restoreActive((pageID, expectedRevision) => bridge.request<NoteSnapshot>('restoreHistory', { pageID, backupID, expectedRevision }));
       void refreshPageOverview().catch(showError);
-    }, () => { historyOpen = false; if (!surfaces.current) workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }, surfaces, pageName(settings,workspace.active!.pageID));
-  })().catch(error => { historyOpen = false; surfaces.show('notes'); showError(error); });
+    }, () => { historyOpen = false; if (!surfaces.current) workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }, surfaces, pageName(settings, session.pageID));
+  })().catch(error => {
+    if (generation !== historyTabGeneration) return;
+    historyOpen = false;
+    if (surfaces.current === 'history-panel') document.querySelector('#history-message')!.textContent = error instanceof Error ? error.message : '无法读取历史版本';
+    showError(error);
+  });
+}
+function openHistoryPanel(tab: 'filed' | 'snapshots' = 'filed', entry?: FiledEntry): void {
+  if (busy() || !workspace.active) return;
+  closePanels();
+  surfaces.show('history-panel', 'notes');
+  switchHistoryTab(tab, entry);
+}
+document.querySelector('#history-button')!.addEventListener('click', () => openHistoryPanel('filed'));
+document.querySelector('#close-history')!.addEventListener('click', () => { if (!busy() || historyOpen) surfaces.back(); });
+document.querySelectorAll<HTMLButtonElement>('[data-history-tab]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (archiveBusy || exportInProgress || hotKeyRecording) return;
+    const next = button.dataset.historyTab as 'filed' | 'snapshots';
+    if (next !== historyTab) switchHistoryTab(next);
+  });
 });
 async function exportNote(all = false): Promise<void> {
   if (busy()) return;
@@ -430,7 +470,6 @@ async function exportNote(all = false): Promise<void> {
     }
   }
 }
-document.querySelector('#export-all')!.addEventListener('click', () => { void exportNote(true).catch(showError); });
 const editableShortcuts = document.querySelector('#editable-shortcuts')!;
 for (const action of [{ id: 'global', label: '打开 / 收起便签' }, ...shortcutActions]) {
   const row = document.createElement('div'); row.className = 'shortcut-row';
@@ -516,7 +555,7 @@ document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
   if (document.querySelector('dialog[open]') || hotKeyRecording) return;
   if (event.isComposing || event.keyCode === 229 || workspace.active?.editor.view.composing) return;
-  if (historyOpen || archiveBusy) { if (event.key === 'Escape' && surfaces.onBack) { event.preventDefault(); surfaces.back(); } return; }
+  if (historyOpen || archiveBusy) { if (event.key === 'Escape') { event.preventDefault(); if (surfaces.onBack || historyOpen) surfaces.back(); } return; }
   const shortcut = shortcutActions.find(action => matchesShortcut(event, settings.shortcuts[action.id]));
   if (shortcut) { event.preventDefault(); runShortcut(shortcut.id); return; }
   if (event.key === 'Escape' && search.isOpen) { event.preventDefault(); search.close(); workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); return; }
@@ -559,7 +598,6 @@ bridge.onCommand = message => {
     const native = message.settings as AppSettings;
     settings.pinned = native.pinned; settings.windowWidth = native.windowWidth; settings.windowHeight = native.windowHeight; settings.hotKey = native.hotKey; renderAppearance();
   } else if (message.type === 'quickPanel') {
-    if (message.mode === 'menu') guide.advance('preview');
     if (message.mode === 'strip') guide.advance('fold');
   } else if (message.type === 'requestWindowMode') {
     windowMode.click();
@@ -620,6 +658,11 @@ const search = setupSearch(async all => {
   const editor = workspace.active?.editor;
   editor?.view.focus();
   if (jumped) editor?.commands.scrollIntoView();
+}, async () => {
+  const entries = await bridge.request<FiledEntry[]>('listFiledPages');
+  return entries.map(entry => ({ ...entry, pageName: pageName(settings, entry.snapshot.pageID) }));
+}, entry => {
+  openHistoryPanel('filed', entry);
 });
 function openSearch(): void { if (busy() || workspace.active?.editor.view.composing) return; surfaces.show('search-panel'); search.open(); }
 function quickAppend(): void {
@@ -689,17 +732,20 @@ document.querySelector('#undo-clear')!.addEventListener('click', () => {
   undoCleanup = undefined; document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; active.editor.commands.focus(undefined,{scrollIntoView:false});
 });
 document.querySelector('#banner-export')!.addEventListener('click', () => { void exportNote().catch(showError); });
-async function manageArchive(mode: 'export' | 'import' | 'recovery'): Promise<void> {
+async function manageArchive(mode: 'export' | 'import'): Promise<void> {
   if (busy() || !workspace.active) return;
-  search.close(); surfaces.show('backup-panel','notes'); archiveBusy = true;
-  document.querySelector('#backup-message')!.textContent = mode === 'export' ? '正在准备导出…' : '正在选择并校验备份…';
+  search.close(); surfaces.show('settings', 'notes'); archiveBusy = true;
+  const message = document.querySelector('#backup-message')!;
+  message.textContent = mode === 'export' ? '正在准备导出完整备份…' : '正在选择并校验备份…';
   try {
     await workspace.flush(); await preferenceQueue;
     if (preferenceError) throw Error('页名或设置尚未保存，请先重试设置');
-    if (mode === 'export') await bridge.request('exportArchive', undefined, null);
-    else {
-      const preview = await bridge.request<ArchivePreview | null>(mode === 'recovery' ? 'chooseRecoveryArchive' : 'chooseArchive', undefined, null);
-      if (!preview) { document.querySelector('#backup-message')!.textContent = ''; return; }
+    if (mode === 'export') {
+      await bridge.request('exportArchive', undefined, null);
+      message.textContent = '导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。';
+    } else {
+      const preview = await bridge.request<ArchivePreview | null>('chooseArchive', undefined, null);
+      if (!preview) { message.textContent = '导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。'; return; }
       validateArchiveDocuments(preview.archive);
       const current = await bridge.request<PageOverview[]>('listPages');
       await previewArchive(preview, async () => {
@@ -710,12 +756,12 @@ async function manageArchive(mode: 'export' | 'import' | 'recovery'): Promise<vo
         operationError = undefined; renderSaveStatus(); void refreshPageOverview().catch(showError);
       }, surfaces, current, settings.pageNames);
       await bridge.request('discardArchive');
+      message.textContent = '导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。';
     }
-    document.querySelector('#backup-message')!.textContent = '';
-  } catch (error) { document.querySelector('#backup-message')!.textContent = error instanceof Error ? error.message : '备份操作失败'; throw error; }
+  } catch (error) { message.textContent = error instanceof Error ? error.message : '备份操作失败'; throw error; }
   finally { archiveBusy = false; if (!surfaces.current) workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }
 }
-for (const [id, mode] of [['backup-export', 'export'], ['backup-import', 'import'], ['backup-undo', 'recovery']] as const) {
+for (const [id, mode] of [['backup-export', 'export'], ['backup-import', 'import']] as const) {
   document.querySelector(`#${id}`)!.addEventListener('click', () => { void manageArchive(mode).catch(error => showError(error, () => manageArchive(mode))); });
 }
 interface LoginStatus { enabled: boolean; qa?: boolean; message: string }

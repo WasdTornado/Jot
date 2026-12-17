@@ -55,7 +55,7 @@ import WebKit
             document.head.append(fixed)
             """)
     }
-    try await until("document.querySelector('#guide p').textContent.includes('鼠标停在菜单栏的图标上')")
+    try await until("document.querySelector('#guide p').textContent.includes('滑过圆点试读')")
     try await capture("guide-first")
     // 点击区域必须落在真正的按钮上，并为标题栏拖动留下独立空白。
     for width in [360, 386, 387, 420, 456, 457, 480] {
@@ -114,8 +114,9 @@ import WebKit
     guard toggles == 1, dragged == -15 else { print("FAIL：拖拽小手误切换模式"); exit(1) }
     handle.onModeClick = modeClick; handle.onDragStart = begin; handle.onDrag = move; handle.onDragEnd = end
     try await click("#guide-next")
-    try await until("document.body.dataset.guide === 'pages'")
+    try await until("document.body.dataset.guide === 'float'")
     try await click("#guide-next")
+    try await until("document.body.dataset.guide === 'theme'")
     for width in [360, 420, 480] {
         view.setFrameSize(NSSize(width:width,height:468))
         try await until("innerWidth === \(width)")
@@ -168,9 +169,9 @@ import WebKit
     print("PASS：调色板原位开关、十一款纸样无遮挡、长列表滚轮双向横移")
     try await click("#skins-button")
     try await click("[data-preview-skin=sea]")
-    try await until("document.body.dataset.skin === 'sea' && document.body.dataset.guide === 'float'")
-    try await click("#guide-next")
-    try await until("document.body.dataset.guide === 'fold'")
+    try await until("document.body.dataset.skin === 'sea' && document.body.dataset.guide === 'task'")
+    try await click("#guide-prev")
+    try await until("document.body.dataset.guide === 'theme'")
     try await click("#guide-skip")
     try await click("#skins-button")
     guard try await evaluate("""
@@ -197,7 +198,8 @@ import WebKit
     try await click("[data-preview-skin=moon]")
     try await click("#notes-button")
     try await capture("notes-menu")
-    try await click("#turn-page")
+    try await until("document.querySelector('#turn-page').hidden")
+    _ = try await evaluate("document.querySelector('#turn-page').click()")
     try await until("!document.querySelector('#empty-page-toast').hidden && document.querySelector('#error-banner').hidden")
     try await capture("empty-toast")
     try await until("document.querySelector('#empty-page-toast').hidden")
@@ -208,11 +210,11 @@ import WebKit
         if pane == "settings" {
             try await until("""
                 (() => {
-                    const body = document.querySelector('.settings-body')
                     const guide = document.querySelector('#guide-replay')
+                    guide.scrollIntoView({ block: 'nearest' })
                     const replay = guide.getBoundingClientRect()
                     return !document.querySelector('#login-message,#usage-toggle,#hover-delay,#widget-private') &&
-                        body.scrollHeight <= body.clientHeight + 1 &&
+                        !!document.querySelector('#backup-export') && !!document.querySelector('#backup-import') &&
                         document.elementFromPoint(replay.x+12,replay.y+12)?.closest('button') === guide
                 })()
             """)
@@ -277,7 +279,6 @@ import WebKit
     try await until("document.querySelector('[data-page=page-1]').getAttribute('aria-current') === 'page'")
     let pages = await bridge.digests()
     guard pages[2].title == "海边的灯塔" else { print("FAIL：原生写入", pages[2].title); exit(1) }
-    try await click("#notes-button")
     try await click("#turn-page")
     try await until("document.querySelector('#turn-dialog').open")
     try await click("#turn-form .primary")
@@ -296,23 +297,23 @@ import WebKit
     guard after[2].lines.isEmpty else { print("FAIL：归档后未清空"); exit(1) }
     _ = try await evaluate("const undo = document.querySelector('#turn-undo'); undo.click(); undo.click()")
     try await until("document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('海边') && document.querySelector('#error-banner').hidden")
-    try await click("#notes-button")
     try await click("#turn-page")
     try await click("#turn-form .primary")
     try await until("!document.querySelector('#turn-toast').hidden")
     let shown = ContinuousClock.now
     try await until("document.querySelector('#turn-toast').hidden")
     let duration = shown.duration(to: .now)
-    guard duration >= .milliseconds(1800), duration < .milliseconds(2500) else {
+    guard duration >= .milliseconds(4700), duration < .milliseconds(5800) else {
         print("FAIL：归档轻提示显示时长", duration); exit(1)
     }
     print("PASS：归档轻提示顶部居中，撤销可点击，显示时长", duration)
-    try await click("#filed-button")
+    try await click("#notes-button")
+    try await click("#history-button")
     try await until("document.querySelector('#filed-list button')")
     try await click("#filed-list button")
     try await click("#filed-restore")
     try await click("#confirm-accept")
-    try await until("document.querySelector('#filed-panel').hidden && document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('灯塔')")
+    try await until("document.querySelector('#history-panel').hidden && document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('灯塔')")
     try await bridge.flush()
     let saved = try await NoteRepository(directory:URL(fileURLWithPath:path)).filedPages()
     guard saved.count == 1, saved[0].title == "海边的灯塔" else { print("FAIL：归档丢失"); exit(1) }
@@ -321,8 +322,8 @@ import WebKit
     try await click("#settings-button")
     try await capture("settings-light")
     try await click("#guide-replay")
-    try await until("document.body.dataset.guide === 'preview' && document.querySelector('#settings').hidden")
-    for _ in 0..<7 { try await click("#guide-next") }
+    try await until("document.body.dataset.guide === 'pages' && document.querySelector('#settings').hidden")
+    for _ in 0..<3 { try await click("#guide-next") }
     try await until("document.body.dataset.guide === 'task'")
     try await capture("guide-last")
     guard try await evaluate("""
@@ -337,7 +338,7 @@ import WebKit
     let guided = await bridge.digests()
     guard guided[2].title == "海边的灯塔", guided[2].tasks.count == 1,
           let example = guided[2].tasks.first, !example.done,
-          example.text == "恭喜你, 你已完成全部教程, 现在开始愉快使用吧!" else {
+          example.text == "恭喜你，你已完成全部教程，现在开始愉快使用吧！" else {
         print("FAIL：引导待办未正确保存或原文丢失"); exit(1)
     }
     try await capture("guide-task")
@@ -345,12 +346,12 @@ import WebKit
     try await click("#notes-button")
     try await click("#settings-button")
     try await click("#guide-replay")
-    for _ in 0..<4 { try await click("#guide-next") }
-    try await until("document.body.dataset.guide === 'fold'")
+    try await click("#guide-next")
+    try await until("document.body.dataset.guide === 'float'")
     try await checkStrip(controller) {
         try await click("#collapse-note")
     }
-    try await until("document.body.dataset.guide === 'archive'")
+    try await until("document.body.dataset.guide === 'theme'")
     try await click("#guide-skip")
     withExtendedLifetime(controller) {}
 }

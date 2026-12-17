@@ -47,3 +47,23 @@ test('改词立即回车只打开新查询，关闭搜索后不再跳转', async
   await Promise.resolve(); await Promise.resolve();
   expect(jump).toHaveBeenCalledTimes(1);
 });
+
+test('搜索支持在已归档中匹配正文与标题，点击结果直接打开对应归档', async () => {
+  const { setupSearch } = await import('../src/search');
+  const { vi } = await import('vitest');
+  document.body.innerHTML = '<section id="search-panel" hidden><input id="search-input"><div role="group"><button data-search-scope="all" aria-pressed="true"></button><button data-search-scope="current" aria-pressed="false"></button><button data-search-scope="filed" aria-pressed="false"></button></div><select id="search-scope"><option value="all"></option><option value="current"></option><option value="filed"></option></select><p id="search-status"></p><div id="search-results"></div><button id="search-close"></button></section>';
+  const openFiled = vi.fn();
+  const filedEntry = {
+    id: 'f-1', title: '九月复盘', date: '2026-10-01T00:00:00Z', pageName: '工作',
+    snapshot: { pageID: 'page-3', document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '复盘里的关键决定' }] }] } }
+  };
+  const search = setupSearch(async () => [], async () => {}, () => {}, () => {}, async () => [filedEntry], openFiled);
+  search.open();
+  document.querySelector<HTMLButtonElement>('[data-search-scope="filed"]')!.click();
+  const input = document.querySelector<HTMLInputElement>('#search-input')!;
+  input.value = '关键决定'; input.dispatchEvent(new Event('input'));
+  await vi.waitFor(() => expect(document.querySelector('#search-results mark')?.textContent).toBe('关键决定'));
+  document.querySelector<HTMLButtonElement>('#search-results button')!.click();
+  expect(openFiled).toHaveBeenCalledWith(filedEntry);
+  expect(document.querySelector<HTMLElement>('#search-panel')!.hidden).toBe(true);
+});

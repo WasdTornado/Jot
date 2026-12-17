@@ -17,9 +17,9 @@ Press **Control + Option + Space** to open Jot over the app you're using. Write 
 
 - **Keep your place.** Give each coloured dot a name. Switch from your shopping list to a draft and back. Each page remembers its cursor, scroll position and undo history.
 - **Keep a note in sight.** Drag the window away from the menu bar to keep a checklist beside your work. Click the mode button to dock it again.
-- **Find a line you remember.** Search all seven pages, including completed tasks. Export a single page or all seven as Markdown.
+- **Find a line you remember.** Search all seven pages or filed notes, including completed tasks. Export the current page as Markdown when you want to share or archive it elsewhere.
 
-[Try the eight themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. In 0.3.0, look for the handwritten J and green spark in your menu bar. Already using Jot? Right-click its icon and choose **Check for Updates** (检查更新).
+[Try the eleven themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. In 0.3.0, look for the handwritten J and green spark in your menu bar. Already using Jot? Right-click its icon and choose **Check for Updates** (检查更新).
 
 ## Get started
 
@@ -39,7 +39,7 @@ This preview hasn't been notarized by Apple. Check the [SHA-256 checksum](https:
 
 ## Your notes and backups
 
-Jot works offline without an account. There is no cloud sync. It keeps up to ten recent snapshots per page. Use the **•••** menu to restore a revision or export a full JSON backup with formatting and page names. Markdown exports are for reading and sharing.
+Jot works offline without an account. There is no cloud sync. It keeps up to ten recent snapshots per page, and lets you file full pages from the page header (with a 5-second undo). Use **••• → 历史与归档** to browse, restore, or delete filed pages and page snapshots, or scroll to the bottom of **Settings** to export and restore a full JSON backup covering all seven pages, page names, and filed notes. Markdown exports are for reading and sharing.
 
 Release builds report usage automatically and do not offer an in-app opt-out. Local preview builds do not send usage events. Events contain a random installation ID, date, version and event type. Note text, titles, searches and file paths stay on your Mac. [Analytics details](Analytics/README.md)
 

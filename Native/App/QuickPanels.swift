@@ -32,7 +32,7 @@ import SwiftUI
 @MainActor private final class PreviewState: ObservableObject {
     var moving = false
     @Published var index: Int
-    let pages: [PageDigest]
+    @Published var pages: [PageDigest]
     let image: NSImage?
     let dark: Bool
     init(_ pages: [PageDigest], settings: AppSettings) {
@@ -44,6 +44,16 @@ import SwiftUI
            let url = Bundle.main.url(forResource:settings.skin,withExtension:"webp",subdirectory:"assets/skins") {
             image = NSImage(contentsOf:url)
         } else { image = nil }
+    }
+
+    func toggle(pageID: String, taskIndex: Int) {
+        guard let pageIdx = pages.firstIndex(where: { $0.id == pageID }),
+              let taskIdx = pages[pageIdx].tasks.firstIndex(where: { $0.index == taskIndex }) else { return }
+        let old = pages[pageIdx].tasks[taskIdx]
+        let nextDone = !old.done
+        pages[pageIdx].tasks[taskIdx] = PageDigest.Item(index: old.index, text: old.text, done: nextDone)
+        pages[pageIdx].remaining = max(0, pages[pageIdx].remaining + (nextDone ? -1 : 1))
+        pages[pageIdx].revision += 1
     }
 }
 
@@ -75,6 +85,7 @@ private struct QuickView: View {
     @ObservedObject var state: PreviewState
     let mode: Mode
     let open: (Int) -> Void
+    let toggleTask: ((PageDigest, Int) -> Void)?
     private var page: PageDigest { state.pages[state.index] }
     private var strip: Bool { mode == .strip }
 
@@ -118,7 +129,20 @@ private struct QuickView: View {
                     }
                 } else {
                     ForEach(todo.prefix(mode == .menu ? 1 : 3), id:\.index) { task in
-                        Label(task.text,systemImage:"circle")
+                        if mode == .summary, let toggleTask {
+                            Button {
+                                let snapshot = page
+                                state.toggle(pageID: snapshot.id, taskIndex: task.index)
+                                toggleTask(snapshot, task.index)
+                            } label: {
+                                Label(task.text, systemImage: task.done ? "checkmark.circle.fill" : "circle")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel(task.done ? "取消完成：\(task.text)" : "标记完成：\(task.text)")
+                        } else {
+                            Label(task.text,systemImage:"circle")
+                        }
                     }
                 }
             }
@@ -182,7 +206,17 @@ private struct QuickView: View {
     private var origin: NSPoint = .zero
     private var folding = false
     var open: ((Int)->Void)?
+    var toggleTask: ((PageDigest, Int) -> Void)?
     var isFolded: Bool { strip.isVisible }
+
+    func refreshDigests() {
+        guard isFolded, let controller else { return }
+        Task { [weak self] in
+            let pages = await controller.bridge.digests()
+            guard let self, self.isFolded, let state = self.state, pages.count == state.pages.count else { return }
+            state.pages = pages
+        }
+    }
 
     func bind(_ button: NSStatusBarButton, to controller: WindowController) {
         self.button = button; self.controller = controller
@@ -288,7 +322,7 @@ private struct QuickView: View {
         let frame = NSRect(x:x,y:max(y,area.minY+5),width:size.width,height:size.height)
         if mode == .strip { origin = frame.origin }
         panel.setFrame(frame,display:false)
-        let view = QuickView(state:state,mode:mode) { [weak self] i in self?.open?(i) }
+        let view = QuickView(state:state,mode:mode,open:{ [weak self] i in self?.open?(i) },toggleTask:toggleTask)
         let host = NSHostingView(rootView:view)
         host.sizingOptions = []
         panel.contentView = host
