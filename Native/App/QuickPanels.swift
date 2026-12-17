@@ -205,15 +205,17 @@ private struct QuickView: View {
     private var waitForExit = false
     private var origin: NSPoint = .zero
     private var folding = false
+    private var inFlightToggles = 0
     var open: ((Int)->Void)?
     var toggleTask: ((PageDigest, Int) -> Void)?
     var isFolded: Bool { strip.isVisible }
 
     func refreshDigests() {
-        guard isFolded, let controller else { return }
+        if inFlightToggles > 0 { inFlightToggles -= 1 }
+        guard inFlightToggles == 0, isFolded, let controller else { return }
         Task { [weak self] in
             let pages = await controller.bridge.digests()
-            guard let self, self.isFolded, let state = self.state, pages.count == state.pages.count else { return }
+            guard let self, self.inFlightToggles == 0, self.isFolded, let state = self.state, pages.count == state.pages.count else { return }
             state.pages = pages
         }
     }
@@ -308,7 +310,7 @@ private struct QuickView: View {
         }
         strip.orderOut(nil); peek.orderOut(nil)
         strip.contentView = nil; peek.contentView = nil
-        gesture = nil; waitForExit = false
+        gesture = nil; waitForExit = false; inFlightToggles = 0
         state = nil; awaySince = nil; overSince = nil
     }
 
@@ -322,7 +324,11 @@ private struct QuickView: View {
         let frame = NSRect(x:x,y:max(y,area.minY+5),width:size.width,height:size.height)
         if mode == .strip { origin = frame.origin }
         panel.setFrame(frame,display:false)
-        let view = QuickView(state:state,mode:mode,open:{ [weak self] i in self?.open?(i) },toggleTask:toggleTask)
+        let view = QuickView(state:state,mode:mode,open:{ [weak self] i in self?.open?(i) },toggleTask:{ [weak self] page, index in
+            guard let self, let toggleTask = self.toggleTask else { return }
+            self.inFlightToggles += 1
+            toggleTask(page, index)
+        })
         let host = NSHostingView(rootView:view)
         host.sizingOptions = []
         panel.contentView = host

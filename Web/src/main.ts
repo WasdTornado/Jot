@@ -426,14 +426,16 @@ function switchHistoryTab(tab: 'filed' | 'snapshots', entry?: FiledEntry): void 
     showError(error);
   });
 }
-function openHistoryPanel(tab: 'filed' | 'snapshots' = 'filed', entry?: FiledEntry): void {
+function openHistoryPanel(tab: 'filed' | 'snapshots' = 'filed', entry?: FiledEntry, parent: string | null = 'notes'): void {
   if (busy() || !workspace.active) return;
   closePanels();
-  surfaces.show('history-panel', 'notes');
+  surfaces.show('history-panel', parent ?? undefined);
   switchHistoryTab(tab, entry);
 }
 document.querySelector('#history-button')!.addEventListener('click', () => openHistoryPanel('filed'));
-document.querySelector('#close-history')!.addEventListener('click', () => { if (!busy() || historyOpen) surfaces.back(); });
+document.querySelector('#close-history')!.addEventListener('click', () => {
+  if (!initialLoading && !hotKeyRecording && !archiveBusy && !exportInProgress && !document.querySelector('dialog[open]')) surfaces.back();
+});
 document.querySelectorAll<HTMLButtonElement>('[data-history-tab]').forEach(button => {
   button.addEventListener('click', () => {
     if (archiveBusy || exportInProgress || hotKeyRecording) return;
@@ -662,7 +664,7 @@ const search = setupSearch(async all => {
   const entries = await bridge.request<FiledEntry[]>('listFiledPages');
   return entries.map(entry => ({ ...entry, pageName: pageName(settings, entry.snapshot.pageID) }));
 }, entry => {
-  openHistoryPanel('filed', entry);
+  openHistoryPanel('filed', entry, null);
 });
 function openSearch(): void { if (busy() || workspace.active?.editor.view.composing) return; surfaces.show('search-panel'); search.open(); }
 function quickAppend(): void {
@@ -789,7 +791,8 @@ renderAppearance(); void loadNote();
 
 function renderWindowMode(floating: boolean, busy = false): void {
   windowMode.setAttribute('aria-pressed', String(floating)); windowMode.disabled = busy;
-  windowMode.setAttribute('aria-label', floating ? '自由移动 · 拖动小手移动，点击回到菜单栏' : '跟随菜单栏 · 拖动小手或点击悬浮');
+  windowMode.querySelector('use')!.setAttribute('href', floating ? '#i-floating' : '#i-docked');
+  windowMode.setAttribute('aria-label', floating ? '自由移动 · 点击回到菜单栏，拖动可移动便签' : '跟随菜单栏 · 点击悬浮，拖动可移动便签');
 }
 windowMode.addEventListener('click', () => {
   if (busy()) return;

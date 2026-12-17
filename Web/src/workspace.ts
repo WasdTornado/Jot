@@ -15,6 +15,7 @@ export class NoteWorkspace {
   onStatus: (status: SaveStatus, error?: string) => void = () => {};
   private sessions = new Map<string, NoteSession>();
   private widgetWrites = new Set<Promise<void>>();
+  private widgetQueue: Promise<void> = Promise.resolve();
   get failedSession(): NoteSession | undefined {
     if (this.active?.coordinator.status === 'error') return this.active;
     return [...this.sessions.values()].find(session => session.coordinator.status === 'error');
@@ -149,11 +150,12 @@ export class NoteWorkspace {
     })().finally(() => { this.restoration = undefined; });
     return this.restoration;
   }
-  // 小组件按文档顺序定位待办。过期的快照不能勾选后来移到同一位置的另一项。
+  // 小组件或折叠面板按文档顺序定位待办，串行排队避免并发勾选引起版本号竞态。
   async toggleFromWidget(pageID: string, revision: number, index: number): Promise<void> {
-    const write = this.applyWidgetToggle(pageID, revision, index);
-    this.widgetWrites.add(write);
-    try { await write; } finally { this.widgetWrites.delete(write); }
+    const run = this.widgetQueue.catch(() => {}).then(() => this.applyWidgetToggle(pageID, revision, index));
+    this.widgetQueue = run;
+    this.widgetWrites.add(run);
+    try { await run; } finally { this.widgetWrites.delete(run); }
   }
   private async applyWidgetToggle(pageID: string, revision: number, index: number): Promise<void> {
     if (!/^page-[1-7]$/.test(pageID) || this.changingPage) throw Error('便签正在切换');

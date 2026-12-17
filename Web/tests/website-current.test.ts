@@ -52,8 +52,18 @@ test('桌面预览按七页顺序同步页名、正文和未完成数，保留�
  expect(digest.map(page=>page.id)).toEqual(pages.map(page=>page.id));
  expect(digest[2]).toMatchObject({name:'采购',revision:1,lines:['明天'],remaining:1,
   tasks:[{index:0,text:'纸',done:true},{index:1,text:'笔',done:false}]});
+ expect(digest[2].widgetTasks).toEqual([{index:1,text:'笔',done:false},{index:0,text:'纸',done:true}]);
  store.turnPage(id,1,'采购单');
  expect(store.digests()[2]).toMatchObject({lines:[],tasks:[],remaining:0});
+});
+
+test('中号小组件先选未完成的三项，保留任务原序号和正文顺序', () => {
+ const store = createDemoStore(), id = pages[2].id;
+ store.save({...store.load(id).snapshot,revision:1,
+  document:parseMarkdown('- [x] 纸\n- [ ] 笔\n- [x] 卡片\n- [ ] 墨水\n- [ ] 颜料')});
+ const page = store.digests()[2];
+ expect(page.widgetTasks.map(task => task.index)).toEqual([1,3,4]);
+ expect(page.tasks.map(task => task.index)).toEqual([0,1,2,3,4]);
 });
 
 const editors=vi.hoisted(()=>({all:[] as import('@tiptap/core').Editor[]}));

@@ -23,9 +23,11 @@ export function searchDocument(content: JSONContent, query: string): SearchMatch
 export interface SearchPage { id: string; name: string; document?: JSONContent; error?: string }
 export interface FiledSearchItem { id: string; title: string; date: string; pageName: string; snapshot: { pageID: string; document: JSONContent } }
 function snippetAround(text: string, query: string): { text: string; snippet: string } | undefined {
-  const index = text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  const needle = query.trim();
+  if (!needle) return undefined;
+  const index = text.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase());
   if (index < 0) return undefined;
-  const matched = text.slice(index, index + query.length);
+  const matched = text.slice(index, index + needle.length);
   return {
     text: matched,
     snippet: Array.from(text.slice(0, index)).slice(-16).join('') + matched + Array.from(text.slice(index + matched.length)).slice(0, 24).join(''),

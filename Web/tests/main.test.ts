@@ -580,6 +580,8 @@ test('模式切换独立于置顶和正文，忙碌状态阻止重复点击且�
   const editor = await openNote(null, message => { requests.push(String(message.type)); return false; });
   editor.commands.insertContent('模式切换保留正文'); const content = editor.getJSON();
   const mode = document.querySelector<HTMLButtonElement>('#window-mode')!;
+  const symbol = () => mode.querySelector('use')!.getAttribute('href');
+  expect(symbol()).toBe('#i-docked');
   expect(mode.getAttribute('aria-label')).toContain('跟随菜单栏'); window.totNotes.receive({ type: 'requestWindowMode' });
   await vi.waitFor(() => expect(requests.filter(type => type === 'toggleWindowMode')).toHaveLength(1));
   window.totNotes.receive({ type: 'windowMode', floating: true, busy: true });
@@ -587,6 +589,10 @@ test('模式切换独立于置顶和正文，忙碌状态阻止重复点击且�
   expect(requests.filter(type => type === 'toggleWindowMode')).toHaveLength(1);
   window.totNotes.receive({ type: 'windowMode', floating: true, busy: false });
   expect(mode.getAttribute('aria-label')).toContain('自由移动'); expect(mode.disabled).toBe(false);
+  expect(symbol()).toBe('#i-floating');
+  window.totNotes.receive({ type: 'windowMode', floating: false });
+  expect(symbol()).toBe('#i-docked');
+  expect(mode.getAttribute('aria-pressed')).toBe('false');
   expect(document.querySelector('#pin-button')!.getAttribute('aria-pressed')).toBe('false');
   document.querySelector<HTMLButtonElement>('#close')!.click();
   await vi.waitFor(() => expect(requests).toContain('hide'));
@@ -1018,6 +1024,51 @@ test('历史与归档面板支持双页签切换及删除归档', async () => {
   document.querySelector<HTMLButtonElement>('#confirm-accept')!.click();
   await vi.waitFor(() => expect(deleted).toEqual([archived.id]));
   await vi.waitFor(() => expect(document.querySelector('#filed-count')?.textContent).toBe('0 份归档'));
+});
+
+test('搜索已归档进入预览后返回正文不误弹菜单，迟到的归档列表不写回已删除项', async () => {
+  const archived = {
+    id: '00000000-0000-0000-0000-000000000002',
+    title: '九月复盘',
+    date: '2026-12-01T00:00:00Z',
+    snapshot: { schemaVersion: 1, pageID: 'page-1', revision: 2, updatedAt: '2026-12-01T00:00:00Z',
+      document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '复盘正文' }] }] }, selection: { anchor: 1, head: 1 } }
+  };
+  let listCount = 0;
+  let delayedReply!: () => void;
+  await openNote(null, message => {
+    const reply = (payload: unknown) => queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true, payload }));
+    if (message.type === 'listFiledPages') {
+      listCount++;
+      if (listCount === 1) { reply([archived]); return true; }
+      delayedReply = () => reply([archived]);
+      return true;
+    }
+    if (message.type === 'deleteFiledPage') { reply(null); return true; }
+    return false;
+  });
+  const dialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
+  dialog.showModal = () => dialog.setAttribute('open', '');
+  dialog.close = () => { dialog.removeAttribute('open'); dialog.dispatchEvent(new Event('close')); };
+  document.querySelector<HTMLInputElement>('#filed-search')!.value = '旧筛选词';
+  document.querySelector<HTMLButtonElement>('#search-button')!.click();
+  document.querySelector<HTMLButtonElement>('[data-search-scope="filed"]')!.click();
+  const input = document.querySelector<HTMLInputElement>('#search-input')!;
+  input.value = ' 九月 '; input.dispatchEvent(new Event('input'));
+  await vi.waitFor(() => expect(document.querySelector('#search-results mark')?.textContent).toBe('九月'));
+  document.querySelector<HTMLButtonElement>('#search-results button')!.click();
+  expect(document.querySelector<HTMLInputElement>('#filed-search')!.value).toBe('');
+  expect(document.querySelector<HTMLElement>('#history-panel')!.hidden).toBe(false);
+  expect(document.querySelector<HTMLElement>('#filed-preview')!.hidden).toBe(false);
+  document.querySelector<HTMLButtonElement>('#filed-delete')!.click();
+  document.querySelector<HTMLButtonElement>('#confirm-accept')!.click();
+  await vi.waitFor(() => expect(document.querySelector('#filed-count')?.textContent).toBe('0 份归档'));
+  delayedReply();
+  await Promise.resolve();
+  expect(document.querySelector('#filed-list button')).toBeNull();
+  document.querySelector<HTMLButtonElement>('#close-history')!.click();
+  expect(document.querySelector<HTMLElement>('#history-panel')!.hidden).toBe(true);
+  expect(document.querySelector<HTMLElement>('#notes')!.hidden).toBe(true);
 });
 
 test('空白页归档只显示限时提示，保留正常保存状态', async () => {

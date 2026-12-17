@@ -1,6 +1,6 @@
 import AppKit
 
-// 透明热区接收顶部空白和手形按钮的拖动，其他控件交给网页。
+// 透明热区接收顶部空白和窗口模式按钮的拖动，其他控件交给网页。
 @MainActor final class WindowDragHandle: NSView {
     var areas: [CGRect] = []
     var modeArea: CGRect = .zero

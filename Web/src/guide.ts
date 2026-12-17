@@ -5,7 +5,7 @@ export function setupGuide(save: (patch:Partial<AppSettings>)=>void, close:()=>v
   const card = document.querySelector<HTMLElement>('#guide')!;
   const steps = [
     ['pages', '七颗圆点，七页便签', '滑过圆点试读，移开就回到原页。点击圆点留在这一页，点击页名可改名。'],
-    ['float', '拖拽悬浮与极简折叠', '按住右上角小手或顶部空白往下拖可悬浮在桌面；双击顶部空白或点左上角图标折叠成小条，悬停小条还能直接勾选待办。'],
+    ['float', '拖拽悬浮与极简折叠', '往下拖动顶部，让便签悬浮。点图钉左侧的按钮可切换悬浮和吸顶。双击顶部空白处折成小条，悬停就能勾选待办。'],
     ['theme', '挑一款喜欢的主题', '点右下角的调色板，向左滑过纸样预览。点击选定，再点调色板或按 Esc 取消。'],
     ['task', '写下第一件待办', '在行首输入 [] 和空格，或点「插入待办」。只想随手记点什么，点「完成」就好。'],
   ] as const;

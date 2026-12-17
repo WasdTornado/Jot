@@ -198,3 +198,28 @@ test('退出要等小组件读完后台页，写盘失败后能重试且只勾�
   expect(writes[0].pageID).toBe('page-2');
   expect(writes[0].document.content![0].content![0].attrs!.checked).toBe(true);
 });
+
+test('连续两次小组件勾选串行落盘，不触发版本冲突且二次勾选正常生效', async () => {
+  const host = document.createElement('div');
+  const note: NoteSnapshot = {
+    schemaVersion: 1, pageID: 'page-2', revision: 3, updatedAt: new Date().toISOString(),
+    selection: { anchor: 3, head: 3 }, document: { type: 'doc', content: [{ type: 'taskList', content: [
+      { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: '第一项' }] }] },
+      { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: '第二项' }] }] }
+    ] }] }
+  };
+  const writes: NoteSnapshot[] = [];
+  workspace = new NoteWorkspace(host, async id => ({ snapshot: id === 'page-2' ? note : null, recovered: false }), async snapshot => {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    writes.push(snapshot);
+    return { pageID: snapshot.pageID, revision: snapshot.revision, ignored: false };
+  });
+  await workspace.activate('page-1');
+  await Promise.all([
+    workspace.toggleFromWidget('page-2', 3, 0),
+    workspace.toggleFromWidget('page-2', 4, 1),
+  ]);
+  expect(writes).toHaveLength(2);
+  expect(writes[1].revision).toBe(5);
+  expect(writes[1].document.content![0].content!.map(item => item.attrs?.checked)).toEqual([true, true]);
+});

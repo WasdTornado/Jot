@@ -30,6 +30,7 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
   let entries: FiledEntry[] = [];
   let selection: FiledEntry | undefined;
   let pending = false;
+  let loadGeneration = 0;
   let undo: { pageID:string; id:string } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let toastDeadline = 0;
@@ -153,21 +154,26 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
   }
   search.oninput = renderList;
 
+  const isFiledTabVisible = () => surfaces.current === 'history-panel' && !get('history-tab-filed').hidden;
+
   function openList(focusSearch = true) {
     hideToast();
+    const generation = ++loadGeneration;
     search.value = ''; entries = []; renderList(); list.textContent = '正在读取…';
     if (focusSearch) search.focus();
     void bridge.request<FiledEntry[]>('listFiledPages').then(items => {
-      if (surfaces.current === 'history-panel') { entries = items; renderList(); }
-    }).catch(error => { list.textContent = error.message; });
+      if (generation === loadGeneration && isFiledTabVisible()) { entries = items; renderList(); }
+    }).catch(error => { if (generation === loadGeneration && isFiledTabVisible()) list.textContent = error.message; });
   }
 
   function openEntry(entry: FiledEntry) {
     hideToast();
+    const generation = ++loadGeneration;
+    search.value = '';
     entries = [entry];
     openPreview(entry);
     void bridge.request<FiledEntry[]>('listFiledPages').then(items => {
-      if (surfaces.current === 'history-panel') entries = items;
+      if (generation === loadGeneration && isFiledTabVisible()) entries = items;
     }).catch(() => {});
   }
 
@@ -184,6 +190,7 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
     void confirmRestore('删除这份归档？', `「${target.title}」删除后无法恢复，当前七页内容不受影响。`, '删除归档',
       async () => {
         await bridge.request('deleteFiledPage', { id: target.id });
+        loadGeneration++;
         entries = entries.filter(item => item.id !== target.id);
       }, '正在删除…').then(ok => { if (ok) renderList(); });
   };
