@@ -69,7 +69,8 @@ enum NotePointer {
     func setSolid(_ solid: Bool, dark: Bool, skin: String = "default", pageID: String = "page-1") {
         appearanceSettings = (solid, dark, skin, pageID)
         // 所有皮肤共用系统毛玻璃，只改变纸张染色；纯色模式仍保留可读性兜底。
-        let colors: [String: (Int, Int)] = ["grid": (0xfafbf6, 0x252e32), "cream": (0xfff8e9, 0x322d25), "marker": (0xfdfcf8, 0x292d29), "mint": (0xf0f7ee, 0x25342d), "sakura": (0xfff3f4, 0x392a34), "manuscript": (0xf6eddb, 0x332e25), "sea": (0xf0f7fb, 0x202e3c)]
+        let colors: [String: (Int, Int)] = ["grid": (0xfafbf6, 0x252e32), "cream": (0xfff8e9, 0x322d25), "marker": (0xfdfcf8, 0x292d29), "mint": (0xf0f7ee, 0x25342d), "sakura": (0xfff3f4, 0x392a34), "manuscript": (0xf6eddb, 0x332e25), "sea": (0xf8fcff, 0x202e3c),
+            "moon": (0x151d35, 0x151d35), "ink": (0xf7f6ef, 0x1e302f), "citrus": (0xfffaf0, 0x392c20)]
         let pair = colors[skin] ?? (0xf9f5f3, 0x2c282b)
         let value = dark ? pair.1 : pair.0
         paperColor = NSColor(calibratedRed: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)

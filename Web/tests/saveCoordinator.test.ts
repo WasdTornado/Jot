@@ -91,3 +91,32 @@ test('浏览位置静默保存，正文修改仍提示进度，保存失败不�
   await vi.advanceTimersByTimeAsync(300);expect(coordinator.status).toBe('error');
   fail=false;await coordinator.flush();expect(coordinator.status).toBe('saved');
 });
+
+test('被拒绝的保存不能冒充成功，也不能跳过后续写入', async () => {
+  const persist = vi.fn(async (s: NoteSnapshot) => receipt(s.revision))
+    .mockResolvedValueOnce({ ...receipt(9), ignored: true })
+    .mockResolvedValueOnce({ ...receipt(2), ignored: true });
+  coordinator = new SaveCoordinator(snapshot, persist);
+  revision++; coordinator.changed();
+  await expect(coordinator.flush()).rejects.toThrow();
+  expect(coordinator.status).toBe('error');
+  revision++; coordinator.changed();
+  await expect(coordinator.flush()).rejects.toThrow();
+  await coordinator.flush();
+  expect(persist.mock.calls.map(([s]) => s.revision)).toEqual([1, 2, 2]);
+  expect(coordinator.status).toBe('saved');
+});
+
+test('旧请求被忽略时等待在途新版的独立确认', async () => {
+  const pending = new Map<number, (s: SaveReceipt) => void>();
+  coordinator = new SaveCoordinator(snapshot, s => new Promise(resolve => pending.set(s.revision, resolve)));
+  revision++; coordinator.changed();
+  let finished = false;
+  const flush = coordinator.flush().then(() => { finished = true; });
+  await vi.advanceTimersByTimeAsync(0);
+  revision++; coordinator.changed(); await vi.advanceTimersByTimeAsync(300);
+  pending.get(1)!({ ...receipt(2), ignored: true });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(finished).toBe(false);
+  pending.get(2)!(receipt(2)); await flush; expect(finished).toBe(true);
+});

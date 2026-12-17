@@ -1,3 +1,4 @@
+import { buildWidget } from './build-widget.mjs';
 import { analyticsEndpoint } from './analytics-config.mjs';
 const statisticsEndpoint = analyticsEndpoint();
 import { ensureSparkle } from './sparkle.mjs';
@@ -9,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const app = path.join(root, 'dist/Build.noindex/Jot.app');
+const preview = process.argv.includes('--preview');
+const app = path.join(root, preview ? 'dist/Build.noindex/Jot Preview.app' : 'dist/Build.noindex/Jot.app');
 await rm(app, {recursive:true, force:true});
 const sparkle = await ensureSparkle();
 const contents = path.join(app, 'Contents');
@@ -44,7 +46,15 @@ await copyFile(path.join(root, 'Web/src/appearance.css'), path.join(resources, '
 // 字体与许可随应用离线打包，使用时不下载资源，也不注册系统字体。
 await cp(path.join(root, 'Web/assets'), path.join(resources, 'assets'), { recursive: true });
 await copyFile(path.join(root, 'Native/App/Info.plist'), path.join(contents, 'Info.plist'));
-if (statisticsEndpoint) execFileSync('plutil', ['-insert', 'JotAnalyticsURL', '-string', statisticsEndpoint, path.join(contents, 'Info.plist')]);
+if (preview) {
+ const info = path.join(contents,'Info.plist');
+ execFileSync('plutil',['-replace','LSUIElement','-bool','NO',info]);
+ for (const [key,value] of Object.entries({ CFBundleIdentifier:'local.totnotes.preview', CFBundleName:'Jot Preview', CFBundleDisplayName:'Jot 体验版',
+   'CFBundleURLTypes.0.CFBundleURLSchemes.0':'jot-preview', 'CFBundleURLTypes.0.CFBundleURLName':'local.totnotes.preview.widget'})) {
+   execFileSync('plutil',['-replace',key,'-string',value,info]);
+ }
+}
+if (!preview && statisticsEndpoint) execFileSync('plutil', ['-insert', 'JotAnalyticsURL', '-string', statisticsEndpoint, path.join(contents, 'Info.plist')]);
 await buildAppIcon(path.join(root, 'Assets/AppIcon/Jot.svg'), path.join(resources, 'JotSpark.icns'));
 const sources = [];
 for (const dir of ['Native/Core', 'Native/App']) for (const name of await readdir(path.join(root, dir))) {
@@ -63,14 +73,17 @@ for(const architecture of architectures) {
 execFileSync('lipo',['-create',...binaries,'-output',path.join(contents,'MacOS/TotNotes')]);
 await copyFile(path.join(sparkle,'LICENSE'),path.join(resources,'Sparkle-LICENSE.txt'));
 // 公开发行需要 Developer ID；本机预览保留临时签名，不伪装为已公证发行版。
-const identity=process.env.JOTLET_SIGN_IDENTITY || '-';
-if(identity !== '-') {
+const identity=process.env.JOTLET_SIGN_IDENTITY || process.env.JOT_LOCAL_SIGN_IDENTITY || '-';
+const release = !!process.env.JOTLET_SIGN_IDENTITY && identity !== '-';
+const timestamp = release ? ['--options','runtime','--timestamp'] : [];
+const appEntitlements = await buildWidget({root,contents,sdk,env,architectures,identity,preview,team:process.env.JOT_WIDGET_TEAM,timestamp});
+if(release) {
  const framework=path.join(contents,'Frameworks/Sparkle.framework/Versions/B');
  for(const target of ['XPCServices/Downloader.xpc','XPCServices/Installer.xpc','Autoupdate','Updater.app']) {
   execFileSync('codesign',['--force','--sign',identity,'--options','runtime','--timestamp',path.join(framework,target)],{stdio:'inherit'});
  }
  execFileSync('codesign',['--force','--sign',identity,'--options','runtime','--timestamp',path.join(contents,'Frameworks/Sparkle.framework')],{stdio:'inherit'});
 }
-execFileSync('codesign',['--force','--sign',identity,...(identity==='-'?[]:['--options','runtime','--timestamp']),app],{stdio:'inherit'});
+execFileSync('codesign',['--force','--sign',identity,...timestamp,...appEntitlements,app],{stdio:'inherit'});
 execFileSync('codesign',['--verify','--deep','--strict',app],{stdio:'inherit'});
 console.log(`已构建：${app}`);

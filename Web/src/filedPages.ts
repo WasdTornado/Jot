@@ -1,0 +1,130 @@
+import type { NativeBridge } from './bridge';
+import type { NoteWorkspace } from './workspace';
+import type { NoteSnapshot } from './types';
+import { describeNote } from './notePresentation';
+import { renderDocumentPreview } from './documentPreview';
+import { confirmRestore, type NoteSurfaces } from './surfaces';
+import type { JSONContent } from '@tiptap/core';
+
+interface Entry { id:string; title:string; date:string; snapshot:NoteSnapshot }
+interface Turn { id:string; snapshot:NoteSnapshot }
+
+function plain(node:JSONContent):string {
+  return node.text ?? node.content?.map(plain).join(node.type === 'paragraph' ? '' : '\n') ?? '';
+}
+
+export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, surfaces:NoteSurfaces,
+  name:(id:string)=>string, switched:(id:string)=>void, busy:()=>boolean, report:(error:unknown)=>void) {
+  const get = (id:string) => document.getElementById(id)!;
+  const dialog = get('turn-dialog') as HTMLDialogElement;
+  const title = get('turn-title') as HTMLInputElement;
+  const form = get('turn-form') as HTMLFormElement;
+  const toast = get('turn-toast');
+  const emptyToast = get('empty-page-toast');
+  let emptyTimer: ReturnType<typeof setTimeout>;
+  const list = get('filed-list');
+  const search = get('filed-search') as HTMLInputElement;
+  const preview = get('filed-preview');
+  const restoreButton = get('filed-restore');
+  let entries: Entry[] = [];
+  let selection: Entry | undefined;
+  let pending = false;
+  let undo: { pageID:string; id:string } | undefined;
+  let timer: ReturnType<typeof setTimeout>;
+  function clearUndo() { undo = undefined; toast.hidden = true; clearTimeout(timer); }
+
+  get('turn-page').onclick = () => {
+    const session = workspace.active;
+    if (busy() || workspace.changingPage || !session || session.editor.view.composing) return;
+    surfaces.close(false);
+    const summary = describeNote(session.editor.getJSON());
+    if (!summary.hasContent) {
+      clearTimeout(emptyTimer);
+      emptyToast.hidden = false;
+      emptyTimer = setTimeout(() => { emptyToast.hidden = true; }, 2000);
+      return;
+    }
+    title.value = summary.title || name(session.pageID);
+    get('turn-error').textContent = '';
+    dialog.showModal(); title.select();
+  };
+  dialog.oncancel = event => { if (pending) event.preventDefault(); };
+  get('turn-cancel').onclick = () => { if (!pending) dialog.close(); };
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (pending || !workspace.active) return;
+    const label = title.value.trim();
+    if (!label) { get('turn-error').textContent = '请填写归档名称'; return; }
+    pending = true;
+    form.querySelectorAll('button').forEach(el => el.disabled = true);
+    let entry: Turn;
+    void workspace.restoreActive(async (pageID, expectedRevision) => {
+      entry = await bridge.request<Turn>('turnPage', {pageID,expectedRevision,title:label}, null);
+      return entry.snapshot;
+    }).then(() => {
+      dialog.close(); clearUndo();
+      undo = { pageID:entry.snapshot.pageID,id:entry.id };
+      toast.hidden = false; timer = setTimeout(clearUndo,8500);
+      workspace.active?.editor.commands.focus();
+    }).catch(error => { get('turn-error').textContent = error.message; }).finally(() => {
+      pending = false; form.querySelectorAll('button').forEach(el => el.disabled = false);
+    });
+  };
+  async function restore(pageID:string, id:string, revert:boolean) {
+    if (pending) throw Error('正在处理其他操作');
+    pending = true;
+    try {
+      await workspace.activate(pageID);
+      if (workspace.active?.pageID !== pageID) throw Error('目标便签已切换，请重新选择');
+      switched(pageID);
+      await workspace.restoreActive((page,expectedRevision) => {
+        if (page !== pageID) throw Error('目标便签已切换，请重新选择');
+        return bridge.request<NoteSnapshot>('restoreFiledPage', {pageID,id,expectedRevision,undo:revert},null);
+      });
+      clearUndo();
+    } finally { pending = false; }
+  }
+  get('turn-undo').onclick = () => {
+    if (busy() || !undo) return;
+    void restore(undo.pageID,undo.id,true).catch(report);
+  };
+
+  function renderList() {
+    selection = undefined; surfaces.onBack = undefined;
+    list.hidden = search.hidden = false;
+    preview.hidden = restoreButton.hidden = true;
+    preview.replaceChildren(); list.replaceChildren();
+    const query = search.value.trim().toLowerCase();
+    const visible = entries.filter(e => [e.title,name(e.snapshot.pageID),plain(e.snapshot.document)].join('\n').toLowerCase().includes(query));
+    get('filed-count').textContent = `${visible.length} 份归档`;
+    if (!visible.length) list.textContent = query ? '没有匹配的归档' : '还没有归档。使用「归档并换页」收好一页。';
+    for (const entry of visible) {
+      const button = document.createElement('button'); button.className = 'menu-action';
+      const label = document.createElement('strong'); label.textContent = entry.title;
+      const date = document.createElement('small');
+      date.textContent = `${name(entry.snapshot.pageID)} · ${new Date(entry.date).toLocaleDateString()}`;
+      button.append(label,date); list.append(button);
+      button.onclick = () => {
+        try { renderDocumentPreview(preview,entry.snapshot.document); } catch (error) { report(error); return; }
+        selection = entry; list.hidden = search.hidden = true; preview.hidden = restoreButton.hidden = false;
+        get('filed-count').textContent = entry.title; surfaces.onBack = renderList; restoreButton.focus();
+      };
+    }
+  }
+  search.oninput = renderList;
+  get('filed-button').onclick = () => {
+    if (busy()) return;
+    clearUndo(); surfaces.show('filed-panel','notes');
+    search.value = ''; entries = []; renderList(); list.textContent = '正在读取…'; search.focus();
+    void bridge.request<Entry[]>('listFiledPages').then(items => {
+      if (surfaces.current === 'filed-panel') { entries = items; renderList(); }
+    }).catch(error => { list.textContent = error.message; });
+  };
+  restoreButton.onclick = () => {
+    if (!selection || busy()) return;
+    const { id,snapshot } = selection;
+    void confirmRestore('恢复到「'+name(snapshot.pageID)+'」？','如果原页已有内容，会先将它另存到归档。','恢复到原页',
+      () => restore(snapshot.pageID,id,false)).then(ok => { if (ok) surfaces.close(); });
+  };
+  return { changed() { emptyToast.hidden = true; if (undo && workspace.active?.pageID !== undo.pageID) clearUndo(); },clearUndo };
+}

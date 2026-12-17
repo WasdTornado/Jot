@@ -18,6 +18,12 @@
 	<string>0.3.0</string>
 	<key>CFBundleVersion</key>
 	<string>8</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict>
+		<key>CFBundleURLName</key><string>local.totnotes.core.widget</string>
+		<key>CFBundleURLSchemes</key><array><string>jot-local</string></array>
+		<key>CFBundleTypeRole</key><string>Viewer</string>
+	</dict></array>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>

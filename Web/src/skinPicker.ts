@@ -10,16 +10,22 @@ export const skins: { id: Skin; name: string; font: 'system' | 'hand' | 'serif' 
   { id: 'sakura', name: '樱花信笺', font: 'hand' },
   { id: 'manuscript', name: '复古稿纸', font: 'serif' },
   { id: 'sea', name: '海盐蓝调', font: 'system' },
+  { id: 'moon', name: '月相手册', font: 'serif' },
+  { id: 'ink', name: '远山水墨', font: 'hand' },
+  { id: 'citrus', name: '橘子汽水', font: 'system' },
 ];
 
 /** 预览和选定分开：鼠标与键盘都能试穿，只有点击/Enter 才保存。 */
 export function setupSkinPicker(preview: (skin?: Skin) => void, choose: (skin: Skin) => void): void {
   const picker = document.querySelector<HTMLElement>('#skins')!;
-  const list = picker.querySelector<HTMLElement>('.skin-fan')!;
-  for (const [index, skin] of skins.entries()) {
+  const list = picker.querySelector<HTMLElement>('.skin-samples')!;
+  for (const skin of skins) {
     const card = document.createElement('button'); card.type = 'button'; card.className = 'skin-card'; card.dataset.previewSkin = skin.id;
-    card.setAttribute('aria-pressed', 'false'); card.style.setProperty('--fan-index', String(index));
-    card.innerHTML = `<span>${skin.name}</span><span class="skin-check" aria-hidden="true">✓</span><i class="skin-swatch swatch-${skin.id}" aria-hidden="true"></i>`;
+    card.setAttribute('aria-pressed', 'false');
+    card.setAttribute('aria-label', skin.name);
+    const sample = document.createElement('i');
+    sample.className = 'skin-swatch swatch-' + skin.id;
+    card.append(sample);
     card.addEventListener('pointerenter', () => preview(skin.id));
     card.addEventListener('focus', () => preview(skin.id));
     card.addEventListener('mousedown', event => event.preventDefault());
@@ -31,9 +37,9 @@ export function setupSkinPicker(preview: (skin?: Skin) => void, choose: (skin: S
   picker.addEventListener('keydown', event => {
     const cards = Array.from(list.querySelectorAll<HTMLButtonElement>('button'));
     const index = cards.indexOf(document.activeElement as HTMLButtonElement);
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : (index + (event.key === 'ArrowUp' ? -1 : 1) + cards.length) % cards.length;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : (index + (event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1) + cards.length) % cards.length;
     cards[next].focus({ preventScroll: true }); cards[next].scrollIntoView?.({ block: 'nearest' });
   });
 }

@@ -48,9 +48,13 @@ actor NoteRepository {
     func save(_ snapshot: NoteSnapshot) throws -> SaveReceipt {
         try snapshot.validate()
         let url = try path(snapshot.pageID)
-        let old = try load(pageID: snapshot.pageID)?.snapshot
+        let existing = try load(pageID: snapshot.pageID)
+        let old = existing?.snapshot
         if let old, old.revision >= snapshot.revision {
-            return SaveReceipt(pageID: snapshot.pageID, revision: old.revision, ignored: true)
+            // 重试时生成时间可能不同，只有磁盘上的同一份正文和选区才算已保存。
+            let confirmed = existing?.recovered == false && old.revision == snapshot.revision &&
+                old.document == snapshot.document && old.selection == snapshot.selection
+            return SaveReceipt(pageID: snapshot.pageID, revision: old.revision, ignored: !confirmed)
         }
         try files.createDirectory(directory)
         if let old, old.document != snapshot.document { try backup(old) }
@@ -148,3 +152,83 @@ actor NoteRepository {
     }
 }
 struct HistoryEntry: Codable { let id: String; let snapshot: NoteSnapshot }
+
+// 单页归档独立于滚动历史，保留原始富文本与选择范围。
+struct FiledPage: Codable {
+    let id: UUID
+    let title: String
+    let date: Date
+    let snapshot: NoteSnapshot
+}
+struct PageTurn: Codable { let id: UUID; let snapshot: NoteSnapshot }
+
+extension NoteSnapshot {
+    static let blank: JSONValue = .object(["type": .string("doc"), "content": .array([.object(["type": .string("paragraph")])])])
+    var isEmptyPage: Bool {
+        guard case .array(let blocks) = document["content"], blocks.count == 1,
+              let only = blocks.first, only["type"] == .string("paragraph") else { return false }
+        return only["content"] == nil || only["content"] == .array([])
+    }
+}
+
+extension NoteRepository {
+    private var shelf: URL { directory.appendingPathComponent("filed-pages") }
+    private func entryURL(_ id: UUID) -> URL { shelf.appendingPathComponent(id.uuidString + ".json") }
+
+    private func readEntry(_ id: UUID) throws -> FiledPage {
+        let entry = try NoteSnapshot.decoder().decode(FiledPage.self, from: files.read(entryURL(id)))
+        guard entry.id == id else { throw NoteError.invalidDocument }
+        try entry.snapshot.validate()
+        return entry
+    }
+
+    func filedPages() throws -> [FiledPage] {
+        guard files.exists(shelf) else { return [] }
+        return try files.list(shelf).compactMap { url -> FiledPage? in
+            guard url.pathExtension == "json", let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else { return nil }
+            return try readEntry(id)
+        }.sorted { $0.date > $1.date }
+    }
+
+    private func file(_ note: NoteSnapshot, title: String) throws -> UUID {
+        let entry = FiledPage(id: UUID(), title: title, date: now(), snapshot: note)
+        try files.createDirectory(shelf)
+        try files.atomicWrite(NoteSnapshot.encoder().encode(entry), entryURL(entry.id))
+        return entry.id
+    }
+
+    // 先归档，后写新页。即便写入中途退出，旧内容也一直有副本。
+    private func replacePage(_ next: NoteSnapshot, preserving previous: NoteSnapshot?, title: String) throws -> UUID? {
+        let id = try previous.map { try file($0, title: title) }
+        do {
+            guard try !save(next).ignored else { throw NoteError.invalidDocument }
+            return id
+        } catch {
+            if let id { try? files.remove(entryURL(id)) }
+            throw error
+        }
+    }
+
+    func turnPage(pageID: String, expectedRevision: Int64, title: String) throws -> PageTurn {
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let note = try load(pageID: pageID)?.snapshot, expectedRevision == note.revision,
+              !note.isEmptyPage, !name.isEmpty, name.count <= 80 else { throw NoteError.invalidDocument }
+        let next = NoteSnapshot(schemaVersion: 1, pageID: pageID, revision: note.revision + 1,
+                                updatedAt: now(), document: NoteSnapshot.blank, selection: EditorSelection(anchor: 1, head: 1))
+        guard let id = try replacePage(next, preserving: note, title: name) else { throw NoteError.invalidDocument }
+        return PageTurn(id: id, snapshot: next)
+    }
+
+    func restoreFiledPage(id: UUID, pageID: String, expectedRevision: Int64, undo: Bool) throws -> NoteSnapshot {
+        let entry = try readEntry(id)
+        let current = try load(pageID: pageID)?.snapshot
+        guard entry.snapshot.pageID == pageID, (current?.revision ?? 0) == expectedRevision else { throw NoteError.invalidDocument }
+        var restored = entry.snapshot
+        restored.revision = expectedRevision + 1
+        restored.updatedAt = now()
+        let occupied = current.flatMap { $0.isEmptyPage ? nil : $0 }
+        _ = try replacePage(restored, preserving: occupied, title: "恢复前 · " + String(entry.title.prefix(60)))
+        if undo { try? files.remove(entryURL(id)) }
+        return restored
+    }
+}

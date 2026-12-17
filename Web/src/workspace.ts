@@ -14,7 +14,14 @@ export class NoteWorkspace {
   onChange: () => void = () => {};
   onStatus: (status: SaveStatus, error?: string) => void = () => {};
   private sessions = new Map<string, NoteSession>();
+  private widgetWrites = new Set<Promise<void>>();
+  get failedSession(): NoteSession | undefined {
+    if (this.active?.coordinator.status === 'error') return this.active;
+    return [...this.sessions.values()].find(session => session.coordinator.status === 'error');
+  }
   private switching?: Promise<void>;
+  get changingPage(): boolean { return !!(this.switching || this.restoration); }
+  scrollPosition(pageID: string): number | undefined { return this.sessions.get(pageID)?.scrollTop; }
   private restoration?: Promise<void>;
   private requestedPage?: { pageID: string; initial?: LoadedPage };
   private readonly onScroll = (): void => {
@@ -46,7 +53,7 @@ export class NoteWorkspace {
     try {
       if (previous) {
         await this.flushSession(previous);
-        previous.editor.setEditable(false);
+        previous.editor.setEditable(false,false);
         previous.scrollTop = this.container.scrollTop;
       }
       let session = this.sessions.get(pageID);
@@ -55,12 +62,12 @@ export class NoteWorkspace {
         this.sessions.set(pageID, session);
       }
       if (previous) previous.host.hidden = true;
-      this.active = session; session.host.hidden = false; session.editor.setEditable(true);
+      this.active = session; session.host.hidden = false; session.editor.setEditable(true,false);
       this.container.scrollTop = session.scrollTop;
       this.onChange(); this.onStatus(session.coordinator.status, session.coordinator.error);
       session.editor.commands.focus(undefined, { scrollIntoView: false });
     } catch (error) {
-      previous?.editor.setEditable(true);
+      previous?.editor.setEditable(true,false);
       previous?.editor.commands.focus(undefined, { scrollIntoView: false });
       throw error;
     }
@@ -74,7 +81,7 @@ export class NoteWorkspace {
       if (this.active === session) { this.onChange(); this.onEdit(); }
     };
     const editor = createNoteEditor(host, changed);
-    editor.setEditable(false);
+    editor.setEditable(false,false);
     try {
       if (loaded.snapshot) {
         if (loaded.snapshot.pageID !== pageID) throw Error('载入内容与便签页不一致');
@@ -90,7 +97,7 @@ export class NoteWorkspace {
         coordinator: undefined as unknown as SaveCoordinator };
       const current = session;
       current.coordinator = new SaveCoordinator(snapshot, this.persist, (state, error) => {
-        if (this.active === current) this.onStatus(state, error);
+        if (this.active === current || state === 'error' || state === 'saved') this.onStatus(state, error);
       });
       editor.on('selectionUpdate', () => {
         if (this.active === current && !editor.view.composing) { current.revision++; current.coordinator.changed(true); }
@@ -115,6 +122,11 @@ export class NoteWorkspace {
     if (this.restoration) await this.restoration;
     if (this.switching) await this.switching;
     if (this.active) await this.flushSession(this.active);
+    // 小组件可能还在读取后台页。过期链接无需阻止退出，未保存的修改则必须重试。
+    while (this.widgetWrites.size) await Promise.allSettled(this.widgetWrites);
+    for (const session of this.sessions.values()) {
+      if (session.coordinator.status !== 'saved') await session.coordinator.flush();
+    }
   }
   restoreActive(restore: (pageID: string, revision: number) => Promise<NoteSnapshot>): Promise<void> {
     if (this.restoration || this.switching || !this.active) return Promise.reject(Error('便签正在处理其他操作'));
@@ -136,6 +148,32 @@ export class NoteWorkspace {
       }
     })().finally(() => { this.restoration = undefined; });
     return this.restoration;
+  }
+  // 小组件按文档顺序定位待办。过期的快照不能勾选后来移到同一位置的另一项。
+  async toggleFromWidget(pageID: string, revision: number, index: number): Promise<void> {
+    const write = this.applyWidgetToggle(pageID, revision, index);
+    this.widgetWrites.add(write);
+    try { await write; } finally { this.widgetWrites.delete(write); }
+  }
+  private async applyWidgetToggle(pageID: string, revision: number, index: number): Promise<void> {
+    if (!/^page-[1-7]$/.test(pageID) || this.changingPage) throw Error('便签正在切换');
+    let session = this.sessions.get(pageID);
+    if (!session) {
+      const loaded = await this.load(pageID);
+      if (this.switching || this.restoration) throw Error('便签正在切换');
+      session = this.sessions.get(pageID) ?? this.createSession(pageID,loaded);
+      this.sessions.set(pageID,session);
+    }
+    const {editor} = session;
+    if (editor.view.composing || revision !== session.revision) throw Error('便签已更新，请刷新小组件后重试');
+    let position = -1, number = 0;
+    editor.state.doc.descendants((node,pos) => {
+      if (node.type.name === 'taskItem' && number++ === index) position = pos;
+    });
+    const item = position >= 0 ? editor.state.doc.nodeAt(position) : null;
+    if (!item) throw Error('找不到这项待办');
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(position,undefined,{ ...item.attrs,checked:!item.attrs.checked }));
+    await session.coordinator.flush();
   }
   replaceAll(restore: () => Promise<NoteSnapshot[]>): Promise<void> {
     if (this.restoration || this.switching || !this.active) return Promise.reject(Error('便签正在处理其他操作'));

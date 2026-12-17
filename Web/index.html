@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Jot</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="appearance.css"></head><body>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="i-docked" viewBox="0 0 24 24"><path d="M3 4h18M12 4v4"/><rect x="6" y="8" width="12" height="12" rx="2"/><path d="M9 12h6"/></symbol>
-    <symbol id="i-floating" viewBox="0 0 24 24"><path d="M12 2v4m-2-2 2-2 2 2M12 18v4m-2-2 2 2 2-2M2 12h4m-2-2-2 2 2 2m14-2h4m-2-2 2 2-2 2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 13V5.8a1.5 1.5 0 0 1 3 0V11 3.8a1.5 1.5 0 0 1 3 0V11 5a1.5 1.5 0 0 1 3 0v6.5V7.6a1.5 1.5 0 0 1 3 0V14c0 4.5-2.7 7.5-7 7.5-3.3 0-5-1.6-6.5-4l-3.1-5a1.6 1.6 0 0 1 2.5-1.9L7 13Z"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><rect x="3" y="9.5" width="18" height="5" rx="2.5"/><path d="m9 3 3 3 3-3M9 21l3-3 3 3"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M5 3h14v11l-6 7H5zM13 21v-7h6M9 8h6M9 11h3"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 3-.7 2.4-2 .9L5 5.7 3 9l1.7 1.8v2.4L3 15l2 3.3 2.3-.6 2 .9.7 2.4h4l.7-2.4 2-.9 2.3.6 2-3.3-1.7-1.8v-2.4L21 9l-2-3.3-2.3.6-2-.9L14 3Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="m8 3 8 0-1 5 3 4v2H6v-2l3-4-1-5Zm4 11v7"/></symbol>
@@ -29,18 +30,24 @@
 <section class="note-window" aria-label="Jot 便签窗口">
   <header class="window-toolbar" id="window-drag-region">
     <div class="toolbar-leading">
-    <button class="icon-button" id="close" type="button" aria-label="收起便签" title="收起便签 · Esc"><svg><use href="#i-close"/></svg></button>
-    <button class="icon-button" id="window-mode" type="button" aria-label="跟随菜单栏 · 点击切换为自由移动" title="跟随菜单栏 · 点击切换为自由移动" aria-pressed="false"><svg><use href="#i-docked"/></svg></button>
+      <button class="icon-button" id="close" type="button" aria-label="收起便签" title="收起便签 · Esc"><svg><use href="#i-close"/></svg></button>
+      <button class="icon-button" id="collapse-note" type="button" aria-label="极简折叠" title="极简折叠 · 也可双击顶部空白处"><svg aria-hidden="true"><use href="#i-collapse"/></svg></button>
+      <button class="icon-button" id="search-button" type="button" aria-label="查找便签" title="查找便签 · ⌘F" aria-expanded="false" aria-controls="search-panel"><svg><use href="#i-search"/></svg></button>
     </div>
     <nav class="page-tabs" aria-label="七页便签"></nav>
-    <div class="toolbar-actions"><button class="icon-button" id="pin-button" type="button" aria-label="置顶便签" aria-pressed="false" title="置顶便签"><svg><use href="#i-pin"/></svg></button>
-    <button class="icon-button" id="search-button" type="button" aria-label="查找便签" title="查找便签 · ⌘F" aria-expanded="false" aria-controls="search-panel"><svg><use href="#i-search"/></svg></button></div>
+    <div class="toolbar-actions">
+      <button class="icon-button" id="window-mode" type="button" aria-label="跟随菜单栏 · 点击切换为自由移动" title="跟随菜单栏 · 点击切换为自由移动" aria-pressed="false"><svg><use href="#i-hand"/></svg></button>
+      <button class="icon-button" id="pin-button" type="button" aria-label="置顶便签" aria-pressed="false" title="置顶便签"><svg><use href="#i-pin"/></svg></button>
+    </div>
   </header>
   <div class="page-context">
     <button id="rename-page" class="page-name" type="button" aria-label="重命名当前页" aria-expanded="false" aria-controls="rename-dialog"><span id="page-index"></span><span id="current-page-name"></span><svg><use href="#i-down"/></svg></button>
     <button id="completed-summary" class="completed-summary" type="button" hidden aria-expanded="false" aria-controls="completed-panel"></button>
   </div>
-  <main class="editor-shell" id="editor" aria-label="便签编辑区"></main>
+  <div class="writing-area">
+    <main class="editor-shell" id="editor" aria-label="便签编辑区"></main>
+    <div class="editor-shell" id="page-preview" hidden inert></div>
+  </div>
   <div id="hint" class="empty-state" hidden><p>随手记点什么…</p><span>输入 <kbd>[]</kbd> 空格创建待办，或 <kbd>/</kbd> 选择格式</span><button id="empty-insert-task" class="text-button" type="button">插入待办</button></div>
   <footer class="window-footer">
     <div class="save-status" role="status" aria-live="polite"><span class="status-dot"></span><span id="status">正在读取…</span></div>
@@ -52,7 +59,11 @@
       <button class="icon-button" id="notes-button" type="button" aria-label="便签操作" title="便签操作" aria-expanded="false" aria-controls="notes"><svg><use href="#i-more"/></svg></button>
     </div>
   </footer>
-  <div id="skins" class="popover skin-picker" hidden aria-label="选择便签皮肤"><div class="skin-picker-title">换张纸，换个心情</div><div class="skin-fan" role="group" aria-label="皮肤列表"></div><p id="skin-preview-status" role="status">悬停预览 · 点击选定</p></div>
+  <div id="skins" class="popover skin-picker" hidden aria-label="选择便签皮肤">
+    <span id="skin-preview-status" role="status"></span>
+    <div class="skin-samples" role="group" aria-label="纸张主题"></div>
+    <button type="button" class="icon-button" id="close-skins" aria-label="取消预览" title="关闭 · Esc"><svg><use href="#i-close"/></svg></button>
+  </div>
   <div id="format" class="popover format-panel" hidden aria-label="文字格式">
     <h2>文字样式</h2><div id="mark-actions" aria-label="文字样式" class="mark-actions"></div>
     <div class="format-separator"></div><h2>段落类型</h2><div id="format-actions" class="block-actions" aria-label="段落类型"><button id="insert-task" class="menu-action" type="button" title="插入待办 · 行首 [] 空格">插入待办</button></div><div class="format-separator"></div><div id="extra-formats"></div>
@@ -62,6 +73,8 @@
   <div id="notes" class="popover notes-panel" hidden aria-label="便签操作">
     <h2 id="notes-title">当前页</h2>
     <button id="export" class="menu-action" type="button" disabled><svg><use href="#i-export"/></svg>导出当前页…<span>⌘⇧E</span></button>
+    <button id="turn-page" class="menu-action" type="button"><svg><use href="#i-turn"/></svg>归档并换页…</button>
+    <button id="filed-button" class="menu-action" type="button"><svg><use href="#i-archive"/></svg>查看归档</button>
     <button id="history-button" class="menu-action" type="button"><svg><use href="#i-history"/></svg>历史版本</button>
     <div class="format-separator"></div>
     <button id="settings-button" class="menu-action" type="button"><svg><use href="#i-settings"/></svg>设置</button>
@@ -73,12 +86,40 @@
     <div class="pane-body search-body"><div id="search-results"></div></div>
     <footer class="pane-foot"><span>↑ ↓ 选择 · Enter 打开</span><span>Esc 返回</span></footer>
   </section>
+  <section id="filed-panel" class="content-pane" aria-label="归档" hidden>
+    <header class="pane-head"><button type="button" class="icon-button" data-back aria-label="返回便签操作"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>归档</h2></header>
+    <div class="pane-body"><input type="search" id="filed-search" placeholder="搜索归档标题、正文或页名" aria-label="搜索归档"><div id="filed-list"></div>
+    <div id="filed-preview" class="document-preview" hidden></div></div>
+    <footer class="pane-foot"><span id="filed-count"></span><button type="button" id="filed-restore" class="primary" hidden>恢复到原页…</button></footer>
+  </section>
+  <dialog id="turn-dialog" aria-labelledby="turn-heading"><form id="turn-form">
+    <h2 id="turn-heading">归档并换页</h2><p>保留页名和颜色，归档后从空白页接着写。</p>
+    <input id="turn-title" required maxlength="80" aria-label="归档名称" placeholder="归档名称">
+    <p id="turn-error" role="alert"></p><div class="dialog-actions"><button id="turn-cancel" type="button">取消</button><button class="primary">确认归档</button></div>
+  </form></dialog>
+  <div id="empty-page-toast" role="status" hidden>空白页无需归档</div>
+  <div id="turn-toast" hidden class="undo-toast" role="status">已归档，换好一张空白便签<button id="turn-undo" type="button">撤销</button></div>
+  <aside id="guide" hidden aria-label="首次使用引导">
+    <section aria-live="polite" aria-atomic="true"><span id="guide-progress"></span><strong></strong><p></p></section>
+    <div><button type="button" id="guide-skip">跳过</button><button type="button" id="guide-prev">上一步</button><button type="button" class="primary" id="guide-next">下一步</button></div>
+  </aside>
   <section id="settings" class="content-pane" aria-label="设置" hidden>
     <header class="pane-head"><button type="button" class="icon-button" data-back aria-label="返回上一级"><svg><use href="#i-back"/></svg></button><h2>设置</h2></header>
     <div class="pane-body settings-body"><h3>显示</h3><div class="setting-row"><span>外观</span><div class="appearance-options segmented"><button type="button" data-theme="system">跟随系统</button><button type="button" data-theme="light">浅色</button><button type="button" data-theme="dark">深色</button></div></div>
     <label class="setting-row" for="font-family"><span>正文字体</span><select id="font-family"><option value="auto">跟随皮肤</option><option value="system">系统字体</option><option value="hand">霞鹜文楷 · 手写</option><option value="serif">宋体 · 书卷</option></select></label>
     <div class="setting-row"><span>文字大小</span><div class="font-options segmented"><button type="button" data-font="15">小</button><button type="button" data-font="16">标准</button><button type="button" data-font="18">大</button></div></div>
     <label class="setting-row" for="solid-toggle"><span>减少透明效果</span><input id="solid-toggle" type="checkbox" role="switch"></label><p id="preference-message" class="settings-hint" role="status"></p>
+    <label class="setting-row"><span>显示纸面装饰</span><input id="show-art" type="checkbox" role="switch"></label>
+    <div class="format-separator"></div><h3>菜单栏与折叠</h3>
+    <label class="setting-row"><span>悬停预览</span><input id="hover-preview" type="checkbox" role="switch"></label>
+    <label class="setting-row"><span>唤出延迟</span><select id="hover-delay"><option value="240">240 毫秒</option><option value="500">500 毫秒</option></select></label>
+    <label class="setting-row"><span>预览时隐藏正文和待办</span><input id="preview-private" type="checkbox" role="switch"></label>
+    <label class="setting-row"><span>折叠时悬停查看待办</span><input id="fold-preview" type="checkbox" role="switch"></label>
+    <div class="format-separator"></div><h3>桌面小组件</h3>
+    <label class="setting-row"><span>允许小组件读取便签摘要</span><input id="widget-enabled" type="checkbox" role="switch"></label>
+    <label class="setting-row"><span>隐藏小组件正文和待办</span><input id="widget-private" type="checkbox" role="switch"></label>
+    <p class="settings-hint" id="widget-info">右键桌面，选「编辑小组件」，搜索 Jot 并拖到桌面。右键小组件可编辑要显示的便签。</p>
+    <button type="button" class="menu-action" id="guide-replay">重新体验使用引导</button>
     <div class="format-separator"></div><h3>启动</h3>
     <label class="setting-row"><span>登录后自动启动</span><input id="login-toggle" type="checkbox" role="switch"></label><p id="login-message" class="settings-hint" role="status"></p><div class="format-separator"></div><h3>隐私</h3><label class="setting-row"><span>匿名使用统计</span><input id="usage-toggle" type="checkbox" role="switch" aria-describedby="usage-hint"></label><p id="usage-hint" class="settings-hint">仅发送随机安装标识、日期、版本和活跃事件，不包含便签内容。可随时关闭。</p><div class="format-separator"></div><h3>关于 Jot</h3><div class="setting-row update-row"><span>版本 __APP_VERSION__</span><button id="check-updates" type="button" title="发现新版本后，可在应用内下载并安装">检查更新…</button></div></div>
   </section>

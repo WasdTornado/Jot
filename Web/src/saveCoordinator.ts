@@ -53,8 +53,15 @@ export class SaveCoordinator {
     if (existing) return existing;
     if (this.contentRevision > this.savedRevision) this.state('saving');
     const promise = this.persist(next).then(receipt => {
-      if (receipt.pageID !== next.pageID || receipt.revision < next.revision) throw Error('保存确认与便签不一致');
-      this.savedRevision = Math.max(this.savedRevision, receipt.revision);
+      if (next.revision <= this.savedRevision) return;
+      if (receipt.pageID !== next.pageID) throw Error('保存确认与便签不一致');
+      if (receipt.ignored || receipt.revision !== next.revision) {
+        // 旧请求可能晚于新版到达，只有新版自己的确认才能推进保存进度。
+        const newer = receipt.revision > next.revision && this.pending.get(receipt.revision);
+        if (newer) return newer;
+        throw Error('便签版本冲突，当前修改尚未保存');
+      }
+      this.savedRevision = next.revision;
       if (!this.disposed && (this.snapshot().revision <= this.savedRevision || this.status !== 'error')) {
         this.state(this.contentRevision <= this.savedRevision ? 'saved' : 'dirty');
       }

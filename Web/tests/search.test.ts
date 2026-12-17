@@ -28,3 +28,22 @@ test('查找支持方向键选择下一条并 Enter 打开，内容含特殊字�
   await vi.waitFor(() => expect(jump).toHaveBeenCalledWith('b',expect.objectContaining({text:'会议'})));
   expect(document.querySelector('#search-results script')).toBeNull();
 });
+
+test('改词立即回车只打开新查询，关闭搜索后不再跳转', async () => {
+  const { setupSearch } = await import('../src/search');
+  const { vi } = await import('vitest');
+  document.body.innerHTML = '<section id="search-panel" hidden><input id="search-input"><select id="search-scope"></select><p id="search-status"></p><div id="search-results"></div><button id="search-close"></button></section>';
+  const input = document.querySelector<HTMLInputElement>('#search-input')!;
+  const jump = vi.fn(async () => {});
+  const search = setupSearch(async () => [{ id:'a',name:'日常',document:{type:'doc',content:[
+    {type:'paragraph',content:[{type:'text',text:'会议纪要'}]}]} }], jump, () => {});
+  const enter = () => input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  input.value = '会议'; search.open();
+  await vi.waitFor(() => expect(document.querySelector('#search-results mark')?.textContent).toBe('会议'));
+  input.value = '纪要'; input.dispatchEvent(new Event('input')); enter();
+  await vi.waitFor(() => expect(jump).toHaveBeenCalledTimes(1));
+  expect(jump).toHaveBeenCalledWith('a',expect.objectContaining({text:'纪要'}));
+  search.open(); enter(); search.close();
+  await Promise.resolve(); await Promise.resolve();
+  expect(jump).toHaveBeenCalledTimes(1);
+});

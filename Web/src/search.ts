@@ -29,8 +29,10 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
   const status = document.querySelector<HTMLElement>('#search-status')!;
   let generation = 0, selected = 0, jumping = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let loading = false, enterPending = false;
   const close = (jumped = false): void => {
-    generation++; clearTimeout(timer); const wasOpen = !panel.hidden; panel.hidden = true;
+    generation++; clearTimeout(timer); timer = undefined; enterPending = false; loading = false;
+    const wasOpen = !panel.hidden; panel.hidden = true;
     if (wasOpen) onClose(jumped);
   };
   const select = (index: number): void => {
@@ -39,11 +41,14 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
     rows.forEach((row, i) => { row.classList.toggle('selected', i === selected); row.setAttribute('aria-pressed', String(i === selected)); });
     rows[selected]?.scrollIntoView?.({ block:'nearest' });
   };
-  const refresh = async (): Promise<void> => {
+  const openSelected = (): void => results.querySelectorAll<HTMLButtonElement>('button')[selected]?.click();
+  const refresh = async (openFirst = false): Promise<void> => {
+    clearTimeout(timer); timer = undefined;
+    enterPending = openFirst; loading = false;
     const current = ++generation, query = input.value;
     results.replaceChildren(); selected = 0;
     if (!query.trim()) { status.textContent = '输入想找的文字'; return; }
-    status.textContent = '正在查找…';
+    loading = true; status.textContent = '正在查找…';
     try {
       const pages = await load(scope.value === 'all');
       if (current !== generation || panel.hidden) return;
@@ -62,8 +67,9 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
           const mark = document.createElement('mark'); mark.textContent = match.snippet.slice(offset, offset + match.text.length); snippet.append(mark, document.createTextNode(match.snippet.slice(offset + match.text.length)));
           button.append(name, snippet); button.onfocus = () => select(index);
           button.onclick = () => {
-            if (jumping) return; jumping = true; results.inert = true;
-            void jump(page.id, match).then(() => close(true)).catch(error => { onError(error); void refresh(); })
+            if (jumping || current !== generation || panel.hidden) return; jumping = true; results.inert = true;
+            void jump(page.id, match).then(() => { if (current === generation) close(true); })
+              .catch(error => { if (current === generation && !panel.hidden) { onError(error); void refresh(); } })
               .finally(() => { jumping = false; results.inert = false; });
           };
           results.append(button);
@@ -72,9 +78,16 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
       select(0);
       status.textContent = `${count >= 100 ? '前 100' : count} 处匹配${unavailable.length ? '；无法读取：' + unavailable.join('、') : ''}`;
       if (!count) { const empty = document.createElement('p'); empty.className = 'small-note'; empty.textContent = `没有找到“${query}”，换个关键词试试。`; results.append(empty); }
-    } catch (error) { if (current === generation) { status.textContent = '查找失败，请重新输入重试'; onError(error); } }
+      if (enterPending) openSelected();
+    } catch (error) { if (current === generation && !panel.hidden) { status.textContent = '查找失败，请重新输入重试'; onError(error); } }
+    finally { if (current === generation) loading = enterPending = false; }
   };
-  input.addEventListener('input', () => { generation++; clearTimeout(timer); timer = setTimeout(() => { void refresh(); }, 120); });
+  input.addEventListener('input', () => {
+    generation++; clearTimeout(timer); loading = enterPending = false;
+    results.replaceChildren(); selected = 0;
+    status.textContent = input.value.trim() ? '正在查找…' : '输入想找的文字';
+    timer = setTimeout(() => { void refresh(); }, 120);
+  });
   scope.addEventListener('change', () => { void refresh(); });
   document.querySelectorAll<HTMLButtonElement>('[data-search-scope]').forEach(button => button.addEventListener('click', () => {
     scope.value = button.dataset.searchScope!;
@@ -85,7 +98,13 @@ export function setupSearch(load: (all: boolean) => Promise<SearchPage[]>, jump:
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!jumping) close(); }
     if (['ArrowDown','ArrowUp'].includes(event.key)) { event.preventDefault(); select(selected + (event.key === 'ArrowDown' ? 1 : -1)); }
-    if (event.key === 'Enter' && event.target === input) { event.preventDefault(); results.querySelectorAll<HTMLButtonElement>('button')[selected]?.click(); }
+    if (event.key === 'Enter' && event.target === input) {
+      event.preventDefault();
+      if (jumping) return;
+      if (timer !== undefined) void refresh(true);
+      else if (loading) enterPending = true;
+      else openSelected();
+    }
   });
   document.querySelector('#search-close')!.addEventListener('click', () => { if (!jumping) close(); });
   return { close, get isOpen() { return !panel.hidden; }, open() { panel.hidden = false; input.focus(); input.select(); void refresh(); } };

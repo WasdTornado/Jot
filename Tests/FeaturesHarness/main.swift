@@ -1,0 +1,317 @@
+import AppKit
+import WebKit
+
+// 使用真实 WKWebView 与临时仓库，测试代码不进入应用资源。
+@MainActor func runFeatures() async throws {
+    guard let path = ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"], path.contains("jot-features-") else { exit(2) }
+    // 在隔离仓库预置一条后台待办，验证主程序收到小组件操作后能在退出前写完。
+    let directory = URL(fileURLWithPath: path)
+    let taskData = Data("""
+        {"type":"doc","content":[{"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[{"type":"text","text":"取快递"}]}]}]}]}
+        """.utf8)
+    let task = NoteSnapshot(schemaVersion: 1, pageID: "page-7", revision: 1, updatedAt: Date(),
+                            document: try JSONDecoder().decode(JSONValue.self, from: taskData),
+                            selection: EditorSelection(anchor: 3, head: 3))
+    _ = try await NoteRepository(directory:directory).save(task)
+    let controller = WindowController()
+    let bridge = controller.bridge
+    let view = bridge.webView
+    func evaluate(_ code:String) async throws -> Any? {
+        try await withCheckedThrowingContinuation { continuation in
+            view.callAsyncJavaScript(code, arguments:[:], in:nil, in:.page) { result in
+                continuation.resume(with:result)
+            }
+        }
+    }
+    func until(_ condition:String) async throws {
+        for _ in 0..<120 {
+            if (try? await evaluate("return Boolean(" + condition + ")")) as? Bool == true { return }
+            try await Task.sleep(for:.milliseconds(40))
+        }
+        let status = try? await evaluate("return document.querySelector('#status')?.textContent + ' ' + document.querySelector('#turn-error')?.textContent")
+        print("FAIL", condition, status ?? "", bridge.loadFailure ?? ""); exit(1)
+    }
+    func click(_ selector:String) async throws {
+        _ = try await evaluate("document.querySelector('" + selector + "').click()")
+    }
+    func capture(_ name: String) async throws {
+        guard let output = ProcessInfo.processInfo.environment["JOT_TEST_SNAPSHOT_DIR"] else { return }
+        try await Task.sleep(for: .milliseconds(200))
+        let image: NSImage = try await withCheckedThrowingContinuation { continuation in
+            view.takeSnapshot(with:nil) { image,error in
+                if let image { continuation.resume(returning:image) }
+                else { continuation.resume(throwing:error ?? CocoaError(.fileReadUnknown)) }
+            }
+        }
+        let file = URL(fileURLWithPath:output).appendingPathComponent(name+".png")
+        try NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:file)
+    }
+    try await until("document.querySelector('#editor .tiptap[contenteditable=true]') && !document.querySelector('#guide').hidden")
+    // 离屏 WebView 不保证动画帧推进，截图时固定到最终状态。
+    if ProcessInfo.processInfo.environment["JOT_TEST_SNAPSHOT_DIR"] != nil {
+        _ = try await evaluate("""
+            const fixed = document.createElement('style')
+            fixed.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'
+            document.head.append(fixed)
+            """)
+    }
+    // 点击区域必须落在真正的按钮上，并为标题栏拖动留下独立空白。
+    for width in [360, 386, 387, 420, 456, 457, 480] {
+        view.setFrameSize(NSSize(width: width, height: 468))
+        try await until("""
+            innerWidth === \(width) && (() => {
+                const box = id => document.querySelector(id).getBoundingClientRect()
+                const icons = box('.toolbar-leading'), pages = box('.page-tabs'), actions = box('.toolbar-actions')
+                return icons.right < pages.left && actions.left - pages.right >= 20 &&
+                    Math.abs(pages.x + pages.width / 2 - innerWidth / 2) < 1 &&
+                    [...document.querySelectorAll('.window-toolbar button')].every(button => {
+                        const r = button.getBoundingClientRect()
+                        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button') === button
+                    })
+            })()
+        """)
+    }
+    try await until("""
+        [...document.querySelectorAll('.window-toolbar .icon-button')].map(b=>b.id).join(',') ===
+            'close,collapse-note,search-button,window-mode,pin-button'
+        """)
+    guard let handle = controller.window.contentView?.subviews.compactMap({ $0 as? WindowDragHandle }).first else {
+        print("FAIL：缺少拖动热区"); exit(1)
+    }
+    // 第一个右侧图标可直接拖动，图钉仍由网页处理。
+    // WebKit 异步报告控件边界，等最后一次调整宽度的消息到达。
+    controller.bridge.send(["type":"focusEditor"])
+    for _ in 0..<50 {
+        if !handle.isHidden && handle.modeArea.contains(NSPoint(x:421, y:handle.bounds.midY)) { break }
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    let hand = NSPoint(x:421, y:handle.frame.midY)
+    let pin = NSPoint(x:450, y:handle.frame.midY)
+    guard handle.hitTest(hand) === handle, handle.hitTest(pin) == nil else {
+        print("FAIL：拖拽图标与置顶按钮的原生热区错误", handle.frame, handle.modeArea); exit(1)
+    }
+    let modeClick = handle.onModeClick
+    var toggles = 0
+    handle.onModeClick = { toggles += 1 }
+    func handEvent(_ type: NSEvent.EventType, _ offset: CGFloat = 0) -> NSEvent {
+        NSEvent.mouseEvent(with: type, location: NSPoint(x:hand.x + offset,y:hand.y),
+            modifierFlags: [], timestamp:ProcessInfo.processInfo.systemUptime, windowNumber:controller.window.windowNumber,
+            context:nil, eventNumber:1, clickCount:1, pressure:1)!
+    }
+    handle.mouseDown(with: handEvent(.leftMouseDown))
+    handle.mouseUp(with: handEvent(.leftMouseUp))
+    guard toggles == 1 else { print("FAIL：小手单击没有切换模式"); exit(1) }
+    let (begin, move, end) = (handle.onDragStart, handle.onDrag, handle.onDragEnd)
+    var dragged: CGFloat = 0
+    handle.onDragStart = nil; handle.onDragEnd = nil; handle.onDrag = { dragged = $0.x }
+    handle.mouseDown(with: handEvent(.leftMouseDown))
+    handle.mouseDragged(with: handEvent(.leftMouseDragged, -15))
+    handle.mouseUp(with: handEvent(.leftMouseUp, -15))
+    guard toggles == 1, dragged == -15 else { print("FAIL：拖拽小手误切换模式"); exit(1) }
+    handle.onModeClick = modeClick; handle.onDragStart = begin; handle.onDrag = move; handle.onDragEnd = end
+    try await click("#guide-next")
+    try await until("document.body.dataset.guide === 'pages'")
+    try await click("#guide-next")
+    try await click("#skins-button")
+    for width in [360, 480] {
+        view.setFrameSize(NSSize(width:width,height:468))
+        try await until("""
+            innerWidth === \(width) && (() => {
+                const bar = document.querySelector('#skins').getBoundingClientRect()
+                const tiles = [...document.querySelectorAll('#skins [data-preview-skin]')]
+                return bar.top >= document.querySelector('#editor').getBoundingClientRect().bottom &&
+                    tiles.length === 11 && tiles.every(tile => {
+                        const r = tile.getBoundingClientRect()
+                        return r.width > 20 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button') === tile
+                    })
+            })()
+        """)
+        _ = try await evaluate("document.querySelector('[data-preview-skin=manuscript]').dispatchEvent(new MouseEvent('pointerenter'))")
+        try await capture("skin-bar-\(width)")
+    }
+    try await click("[data-preview-skin=sea]")
+    try await until("document.body.dataset.skin === 'sea' && document.body.dataset.guide === 'float'")
+    try await click("#guide-next")
+    try await until("document.body.dataset.guide === 'fold'")
+    try await click("#guide-skip")
+    try await click("#skins-button")
+    try await click("[data-preview-skin=moon]")
+    try await click("#notes-button")
+    try await click("#turn-page")
+    try await until("!document.querySelector('#empty-page-toast').hidden && document.querySelector('#error-banner').hidden")
+    try await capture("empty-toast")
+    try await until("document.querySelector('#empty-page-toast').hidden")
+    for (button, pane) in [("settings","settings"),("help","help-panel"),("search","search-panel")] {
+        if button == "settings" { try await click("#notes-button") }
+        try await click("#" + button + "-button")
+        try await until("!document.querySelector('#" + pane + "').hidden && getComputedStyle(document.querySelector('.note-window'),'::before').display === 'none'")
+        try await capture(pane)
+    }
+    try await click("#skins-button")
+    try await click("[data-preview-skin=sea]")
+    try await until("!document.querySelector('.note-window').classList.contains('has-pane')")
+    _ = try await evaluate("""
+        const editor=document.querySelector('#editor .tiptap')
+        editor.focus()
+        document.execCommand('insertText',false,'海边的灯塔')
+        """)
+    try await bridge.flush()
+    try await click("#search-button")
+    _ = try await evaluate("""
+        const input = document.querySelector('#search-input')
+        input.value = '海边'
+        input.dispatchEvent(new Event('input'))
+        """)
+    try await until("document.querySelector('#search-results mark')?.textContent === '海边'")
+    _ = try await evaluate("""
+        const input = document.querySelector('#search-input')
+        input.value = '灯塔'
+        input.dispatchEvent(new Event('input'))
+        input.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter',bubbles:true}))
+        """)
+    try await until("document.querySelector('#search-panel').hidden")
+    try await until("getSelection().toString() === '灯塔' && document.activeElement.matches('#editor .tiptap')")
+    bridge.send(["type":"widgetToggle", "pageID":task.pageID, "revision":task.revision, "index":0])
+    try await bridge.flush()
+    let diskPages = await NoteRepository(directory:directory).digests(names:[:], redact:false)
+    guard diskPages.first(where:{ $0.id == task.pageID })?.tasks.first?.done == true else {
+        print("FAIL：小组件勾选没有在退出确认前保存"); exit(1)
+    }
+    try await until("document.querySelector('[data-page=page-1]').getAttribute('aria-current') === 'page'")
+    print("PASS：临时仓库快速改词回车、后台勾选待办与退出前磁盘复读")
+    if ProcessInfo.processInfo.environment["JOT_TEST_SNAPSHOT_DIR"] != nil {
+        for skin in ["sea","sakura","manuscript","moon","ink","citrus"] {
+            try await click("#skins-button")
+            try await click("[data-preview-skin=\(skin)]")
+            try await until("document.body.dataset.skin === '\(skin)'")
+            _ = try await evaluate("""
+                const img = new Image()
+                img.src = 'assets/skins/\(skin).webp'
+                await img.decode()
+                await document.fonts.ready
+                await new Promise(resolve => setTimeout(resolve,100))
+                """)
+            try await capture(skin)
+        }
+    }
+    try await click("[data-page=page-3]")
+    try await until("document.querySelector('[data-page=page-3]').getAttribute('aria-current') === 'page'")
+    _ = try await evaluate("document.querySelector('[data-page=page-1]').dispatchEvent(new MouseEvent('pointerenter'))")
+    try await until("document.querySelector('#page-preview').textContent.includes('灯塔') && document.querySelector('#current-page-name').textContent === '日常'")
+    try await capture("read-page")
+    _ = try await evaluate("document.querySelector('.page-tabs').dispatchEvent(new MouseEvent('pointerleave'))")
+    try await until("document.querySelector('#page-preview').hidden && document.querySelector('#current-page-name').textContent === '工作'")
+    try await click("[data-page=page-1]")
+    try await until("document.querySelector('[data-page=page-1]').getAttribute('aria-current') === 'page'")
+    let pages = await bridge.digests()
+    guard pages[2].title == "海边的灯塔" else { print("FAIL：原生写入", pages[2].title); exit(1) }
+    try await click("#notes-button")
+    try await click("#turn-page")
+    try await until("document.querySelector('#turn-dialog').open")
+    try await click("#turn-form .primary")
+    try await until("!document.querySelector('#turn-toast').hidden")
+    try await bridge.flush()
+    let after = await bridge.digests()
+    guard after[2].lines.isEmpty else { print("FAIL：归档后未清空"); exit(1) }
+    try await click("#turn-undo")
+    try await until("document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('海边')")
+    try await click("#notes-button")
+    try await click("#turn-page")
+    try await click("#turn-form .primary")
+    try await until("!document.querySelector('#turn-toast').hidden")
+    try await click("#filed-button")
+    try await until("document.querySelector('#filed-list button')")
+    try await click("#filed-list button")
+    try await click("#filed-restore")
+    try await click("#confirm-accept")
+    try await until("document.querySelector('#filed-panel').hidden && document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('灯塔')")
+    try await bridge.flush()
+    let saved = try await NoteRepository(directory:URL(fileURLWithPath:path)).filedPages()
+    guard saved.count == 1, saved[0].title == "海边的灯塔" else { print("FAIL：归档丢失"); exit(1) }
+    print("PASS：独立 WKWebView 工具栏热区、首次引导、主题、写盘、归档、撤销与恢复")
+    try await click("#notes-button")
+    try await click("#settings-button")
+    try await click("#guide-replay")
+    try await until("document.body.dataset.guide === 'preview' && document.querySelector('#settings').hidden")
+    for _ in 0..<4 { try await click("#guide-next") }
+    try await until("document.body.dataset.guide === 'fold'")
+    try await checkStrip(controller) {
+        try await click("#collapse-note")
+    }
+    try await until("document.body.dataset.guide === 'archive'")
+    try await click("#guide-skip")
+    withExtendedLifetime(controller) {}
+}
+
+// 在进程内把鼠标事件交给实际的折叠条，不移动系统指针，不使用用户便签。
+@MainActor private func checkStrip(_ controller: WindowController, collapse: () async throws -> Void) async throws {
+    guard let screen = NSScreen.main else { throw CocoaError(.featureUnsupported) }
+    let panels = QuickPanels()
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    defer { controller.bridge.onCollapse = nil; panels.dismiss(); NSStatusBar.system.removeStatusItem(item) }
+    guard let button = item.button else { throw CocoaError(.featureUnsupported) }
+    panels.bind(button, to: controller)
+    var opened: [Int] = []
+    panels.open = { opened.append($0) }
+    controller.window.setFrameOrigin(NSPoint(x:screen.visibleFrame.midX - 240, y:screen.visibleFrame.midY - 200))
+    controller.window.orderFrontRegardless()
+    controller.bridge.onCollapse = { panels.fold() }
+    try await collapse()
+    for _ in 0..<100 where !panels.isFolded { try await Task.sleep(for: .milliseconds(30)) }
+    try await Task.sleep(for:.milliseconds(240))
+    guard let strip = NSApp.windows.first(where: { $0.title == "Jot 极简折叠" && $0.isVisible }) else {
+        print("FAIL：折叠条未出现"); exit(1)
+    }
+    func send(_ type: NSEvent.EventType, _ point: NSPoint) {
+        let event = NSEvent.mouseEvent(with: type, location: strip.convertPoint(fromScreen:point),
+            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: strip.windowNumber, context:nil, eventNumber:1, clickCount:1, pressure:1)!
+        strip.sendEvent(event)
+    }
+    let start = NSPoint(x:strip.frame.midX + 40, y:strip.frame.midY)
+    let end = NSPoint(x:start.x + 62, y:start.y - 75)
+    send(.leftMouseDown, start)
+    send(.leftMouseDragged, end)
+    send(.leftMouseUp, end)
+    guard opened.isEmpty, panels.isFolded, abs(strip.frame.midY - end.y) < 1 else {
+        print("FAIL：移动后误展开或位置错误"); exit(1)
+    }
+    let dot = NSPoint(x:strip.frame.minX + 22, y:strip.frame.midY)
+    send(.leftMouseDown, dot)
+    send(.leftMouseDragged, start)
+    send(.leftMouseDragged, dot)
+    send(.leftMouseUp, dot)
+    guard opened.isEmpty else { print("FAIL：圆点拖回原处时意外展开"); exit(1) }
+    func click(_ x: CGFloat, _ dy: CGFloat = 0) {
+        let point = NSPoint(x: strip.frame.minX + x, y: strip.frame.midY + dy)
+        send(.leftMouseDown, point)
+        send(.leftMouseUp, point)
+    }
+    // 页名、待办数、空白、圆点之间和按钮上下留白都不能展开。
+    for x: CGFloat in [4, 32, 151, 166, 212, 257, 306] { click(x) }
+    click(22, 17)
+    click(290, -18)
+    guard opened.isEmpty, panels.isFolded else { print("FAIL：折叠条非按钮区域误展开"); exit(1) }
+    let expand = NSPoint(x: strip.frame.maxX - 20, y: strip.frame.midY)
+    send(.leftMouseDown, expand)
+    send(.leftMouseDragged, NSPoint(x: expand.x - 25, y: expand.y))
+    send(.leftMouseDragged, expand)
+    send(.leftMouseUp, expand)
+    guard opened.isEmpty else { print("FAIL：拖动放大按钮误展开"); exit(1) }
+    click(290)
+    guard let selected = PageDigest.ids.firstIndex(of: controller.bridge.settings.pageID),
+          opened == [selected] else { print("FAIL：放大按钮未打开当前页"); exit(1) }
+    opened.removeAll()
+    for index in 0..<7 { click(22.5 + CGFloat(index) * 19) }
+    guard opened == Array(0..<7) else { print("FAIL：点按圆点未打开对应页"); exit(1) }
+    print("PASS：折叠条仅圆点和放大按钮展开，拖动、折返和空白点击保持折叠")
+}
+
+MainActor.assumeIsolated {
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    Task { @MainActor in
+        do { try await runFeatures(); exit(0) }
+        catch { print("FAIL", error); exit(1) }
+    }
+    NSApplication.shared.run()
+}

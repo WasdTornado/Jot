@@ -97,3 +97,18 @@ final class AppSettingsTests: XCTestCase {
         }
     }
 }
+
+extension AppSettingsTests {
+    func testPaperAndPreviewPreferencesMigrate() throws {
+        var settings = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        XCTAssertTrue(settings.hoverPreview)
+        XCTAssertFalse(settings.hidePreviewText)
+        XCTAssertEqual(settings.hoverDelay, 240)
+        for id in ["moon", "ink", "citrus"] {
+            settings.skin = id
+            try settings.validate()
+        }
+        settings.hoverDelay = -1
+        XCTAssertThrowsError(try settings.validate())
+    }
+}

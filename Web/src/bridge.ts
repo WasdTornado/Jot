@@ -7,13 +7,15 @@ interface PendingRequest {
 export class NativeBridge {
   onCommand: (message: BridgeMessage) => void = () => {};
   private pending = new Map<string, PendingRequest>();
+  // 重载后仍可能收到上一轮的原生写盘确认。
+  private readonly sessionID = crypto.getRandomValues(new Uint32Array(4)).join('-');
   private counter = 0;
   private disposed = false;
   constructor(private post: (message: BridgeMessage) => void) {}
   send(message: BridgeMessage): void { if (!this.disposed) this.post(message); }
   request<T>(type: string, payload?: unknown, timeoutMs: number | null = 10000): Promise<T> {
     if (this.disposed) return Promise.reject(Error('原生连接已关闭'));
-    const requestID = `web-${++this.counter}`;
+    const requestID = `web-${this.sessionID}-${++this.counter}`;
     return new Promise<T>((resolve, reject) => {
       const timer = timeoutMs === null ? undefined : setTimeout(() => {
         this.pending.delete(requestID); reject(Error('本地操作响应超时'));

@@ -7,6 +7,18 @@ final class WindowPlacementTests: XCTestCase {
     private let screen = CGRect(x: 0, y: 0, width: 1470, height: 956)
     private let visible = CGRect(x: 0, y: 0, width: 1470, height: 919)
 
+    func testStripDragNeverBecomesAClickEvenAfterReturning() {
+        let frame = CGRect(x: 20, y: 40, width: 310, height: 46)
+        let start = CGPoint(x: 50, y: 60)
+        var gesture = StripGesture(start: start, frame: frame)
+        XCTAssertNil(gesture.move(to: CGPoint(x: 52, y: 59)))
+        XCTAssertEqual(gesture.move(to: CGPoint(x: 54, y: 60)), frame.offsetBy(dx: 4, dy: 0))
+        XCTAssertEqual(gesture.move(to: CGPoint(x: -70, y: 90)), frame.offsetBy(dx: -120, dy: 30))
+        XCTAssertEqual(gesture.move(to: start), frame)
+        var click = StripGesture(start: start, frame: frame)
+        XCTAssertNil(click.move(to: start))
+    }
+
     func testFloatingPositionIsStableAndClampsEveryEdge() throws {
         let placed = CGRect(x: 150, y: 170, width: 480, height: 478)
         XCTAssertEqual(WindowPlacement.floating(frame: placed, screens: [visible]), placed)

@@ -151,3 +151,50 @@ test('滚动与框选只保存浏览位置，不显示正文保存中；实际�
   expect(files.get('page-1')?.selection).toEqual({anchor:1,head:3,scrollTop:120});
   session.editor.commands.insertContent('修改');expect(states).toContain('dirty');await workspace.flush();expect(states).toContain('saving');
 });
+
+test('桌面勾选写回正确的便签，拒绝过期操作且不切走当前页',async () => {
+  const files = setup();
+  await workspace.activate('page-1');
+  workspace.active!.editor.commands.setContent({type:'doc',content:[{type:'taskList',content:[{type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',content:[{type:'text',text:'买花'}]}]}]}]});
+  await workspace.activate('page-3');
+  const revision = files.get('page-1')!.revision;
+  await workspace.toggleFromWidget('page-1',revision,0);
+  expect(workspace.active?.pageID).toBe('page-3');
+  expect(files.get('page-1')!.document.content![0].content![0].attrs!.checked).toBe(true);
+  await expect(workspace.toggleFromWidget('page-1',revision,0)).rejects.toThrow();
+});
+
+test('退出要等小组件读完后台页，写盘失败后能重试且只勾选一次', async () => {
+  const host = document.createElement('div'); document.body.replaceChildren(host);
+  const note: NoteSnapshot = {schemaVersion:1, pageID:'page-2', revision:3, updatedAt:new Date().toISOString(),
+    selection:{anchor:3,head:3}, document:{type:'doc',content:[{type:'taskList',content:[
+      {type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',content:[{type:'text',text:'买花'}]}]}
+    ]}]}};
+  let resume!: () => void;
+  const delayed = new Promise<void>(resolve => { resume = resolve; });
+  let writable = false;
+  const writes: NoteSnapshot[] = [];
+  workspace = new NoteWorkspace(host, async id => {
+    if (id === 'page-2') await delayed;
+    return {snapshot:id === 'page-2' ? note : null, recovered:false};
+  }, async snapshot => {
+    if (!writable) throw Error('只读目录');
+    writes.push(snapshot);
+    return {pageID:snapshot.pageID,revision:snapshot.revision,ignored:false};
+  });
+  await workspace.activate('page-1');
+  const toggle = workspace.toggleFromWidget('page-2',3,0);
+  let closed = false;
+  const closing = workspace.flush().then(() => { closed = true; });
+  await new Promise(resolve => setTimeout(resolve,15));
+  expect(closed).toBe(false);
+  resume();
+  await Promise.all([expect(toggle).rejects.toThrow('只读目录'),expect(closing).rejects.toThrow('只读目录')]);
+  await expect(workspace.flush()).rejects.toThrow('只读目录');
+  writable = true;
+  await workspace.flush();
+  expect(workspace.active?.pageID).toBe('page-1');
+  expect(writes).toHaveLength(1);
+  expect(writes[0].pageID).toBe('page-2');
+  expect(writes[0].document.content![0].content![0].attrs!.checked).toBe(true);
+});

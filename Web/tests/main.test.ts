@@ -253,7 +253,7 @@ test('标题快捷键不触发切页，页面内容标记与选中状态独立',
   const tab = document.querySelector<HTMLButtonElement>('[data-page="page-1"]')!;
   expect(tab.getAttribute('aria-current')).toBe('page'); expect(tab.classList.contains('has-content')).toBe(false);
   editor.commands.insertContent('当前页首行');
-  expect(tab.querySelector('.tip-copy')?.textContent).toContain('当前页首行'); expect(tab.classList.contains('has-content')).toBe(true);
+  expect(tab.getAttribute('aria-label')).toContain('当前页首行'); expect(tab.classList.contains('has-content')).toBe(true);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: '2', metaKey: true, altKey: true, bubbles: true }));
   expect(sent.some(message => message.type === 'loadPage')).toBe(false);
 });
@@ -477,7 +477,12 @@ test('皮肤预览可用方向键浏览，切换面板或窗口失焦会取消�
   const panel = document.querySelector<HTMLElement>('#skins')!;
   expect(panel.hidden).toBe(false);
   panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-  expect(document.body.dataset.skin).toBe('sea');
+  expect(document.body.dataset.skin).toBe("citrus");
+  panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  expect(document.body.dataset.skin).toBe('ink');
+  expect(document.querySelector('#skin-preview-status')!.textContent).toContain('远山水墨');
+  panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  expect(document.body.dataset.skin).toBe('citrus');
   document.querySelector<HTMLButtonElement>('#format-button')!.click();
   expect(document.body.dataset.skin).toBe('default'); expect(previews.at(-1)).toEqual({ skin: null });
   trigger.click(); panel.querySelector<HTMLButtonElement>('[data-preview-skin="sakura"]')!.focus();
@@ -538,7 +543,7 @@ test('模式切换独立于置顶和正文，忙碌状态阻止重复点击且�
   const editor = await openNote(null, message => { requests.push(String(message.type)); return false; });
   editor.commands.insertContent('模式切换保留正文'); const content = editor.getJSON();
   const mode = document.querySelector<HTMLButtonElement>('#window-mode')!;
-  expect(mode.title).toContain('跟随菜单栏'); mode.click();
+  expect(mode.title).toContain('跟随菜单栏'); window.totNotes.receive({ type: 'requestWindowMode' });
   await vi.waitFor(() => expect(requests.filter(type => type === 'toggleWindowMode')).toHaveLength(1));
   window.totNotes.receive({ type: 'windowMode', floating: true, busy: true });
   expect(mode.disabled).toBe(true); mode.click();
@@ -643,4 +648,237 @@ test('加载、滚动、光标移动不产生 DAU，编辑上报不带正文且�
   await vi.waitFor(() => expect(sent.some(message => message.type === 'setSettings' && message.payload.usageStatistics === false)).toBe(true));
   editor.commands.insertContent('关闭后继续编辑');
   expect(sent.filter(message => message.type === 'usageActivity')).toHaveLength(1);
+});
+
+test('新手提示可重播、跳过，提示不写进正文', async () => {
+  const editor = await openNote();
+  const doc = editor.getJSON();
+  const guide = document.querySelector<HTMLElement>('#guide')!;
+  document.querySelector<HTMLButtonElement>('#guide-replay')!.click();
+  expect(guide.hidden).toBe(false);
+  document.querySelector<HTMLButtonElement>('#guide-next')!.click();
+  expect(guide.textContent).toContain('圆点');
+  document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
+  expect(guide.hidden).toBe(true);
+  expect(editor.getJSON()).toEqual(doc);
+});
+
+test('选择新增纸张不改变已输入的内容，预览隐私开关能保存', async () => {
+  const saved: Record<string, unknown>[] = [];
+  const editor = await openNote(null, message => {
+    if (message.type === 'setSettings') saved.push(message.payload as Record<string,unknown>);
+    return false;
+  });
+  editor.commands.insertContent('海边的风');
+  for (const skin of ['moon','ink','citrus']) {
+    document.querySelector<HTMLButtonElement>('#skins-button')!.click();
+    document.querySelector<HTMLButtonElement>(`[data-preview-skin="${skin}"]`)!.click();
+    expect(document.body.dataset.skin).toBe(skin);
+  }
+  document.querySelector<HTMLInputElement>('#preview-private')!.click();
+  await vi.waitFor(() => expect(saved.at(-1)).toMatchObject({ hidePreviewText:true, skin:'citrus' }));
+  expect(editor.getText()).toBe('海边的风');
+});
+
+test('折叠只在顶部提供图标入口，触发一次原生折叠', async () => {
+  const sent: unknown[] = [];
+  await openNote(null, message => { sent.push(message.type); return false; });
+  const button = document.querySelector<HTMLButtonElement>('.toolbar-leading #collapse-note')!;
+  expect(button?.getAttribute('aria-label')).toContain('极简折叠');
+  expect(button.querySelector('svg')).not.toBeNull();
+  expect(document.querySelector('#notes')!.textContent).not.toContain('折叠');
+  button.click();
+  expect(sent.filter(type => type === 'collapseNote')).toHaveLength(1);
+});
+
+test('新手提示可实操主题、悬浮和折叠，返回后继续且不写正文', async () => {
+  const editor = await openNote();
+  const doc = editor.getJSON();
+  function press(selector: string) {
+    const button = document.querySelector<HTMLButtonElement>(selector)!;
+    button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    button.click();
+  }
+  const step = (label: string) => {
+    const guide = document.querySelector<HTMLElement>('#guide')!;
+    expect(guide.hidden).toBe(false);
+    expect(guide.textContent).toContain(label);
+  };
+  press('#guide-replay');
+  step('悬停预览');
+  window.totNotes.receive({ type: 'focusEditor' });
+  step('悬停预览');
+  window.totNotes.receive({ type: 'quickPanel', mode: 'menu' });
+  step('圆点');
+  press('#guide-next');
+  step('主题');
+  press('#skins-button');
+  press('[data-preview-skin=sea]');
+  step('拖拽悬浮');
+  window.totNotes.receive({ type: 'windowMode', floating: false, busy: true });
+  step('拖拽悬浮');
+  window.totNotes.receive({ type: 'windowMode', floating: true, busy: false });
+  step('极简折叠');
+  press('#collapse-note');
+  window.totNotes.receive({ type: 'requestFlush', requestID: 'fold' });
+  step('极简折叠');
+  window.totNotes.receive({ type: 'quickPanel', mode: 'strip' });
+  window.totNotes.receive({ type: 'focusEditor' });
+  step('归档');
+  press('#guide-prev');
+  step('极简折叠');
+  press('#guide-next');
+  press('#guide-next');
+  step('小组件');
+  press('#guide-next');
+  step('待办');
+  press('#guide-skip');
+  expect(editor.getJSON()).toEqual(doc);
+});
+
+test('滑过圆点在原位试读，离开还原选区，只有点击才切页并记住选择', async () => {
+  const sent: string[] = [];
+  const other: NoteSnapshot = {
+    schemaVersion: 1, pageID: 'page-2', revision: 3, updatedAt: new Date().toISOString(),
+    document: { type: 'doc', content: [
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: '周末计划' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: '下午四点去看展' }] },
+    ] }, selection: { anchor: 1, head: 1 }
+  };
+  const editor = await openNote(null, message => {
+    const type = String(message.type); sent.push(type);
+    if (type !== 'listPages' && type !== 'loadPage') return false;
+    const payload = type === 'listPages' ? [{ pageID: 'page-2', snapshot: other }, { pageID: 'page-3', snapshot: null }]
+      : { snapshot: other, recovered: false };
+    queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true, payload }));
+    return true;
+  });
+  editor.commands.insertContent('当前页正在编辑'); editor.commands.setTextSelection({ from: 2, to: 5 });
+  const before = editor.state.selection.toJSON();
+  const tab = document.querySelector<HTMLButtonElement>('[data-page=page-2]')!;
+  await vi.waitFor(() => expect(tab.getAttribute('aria-label')).toContain('周末计划'));
+  const tabs = document.querySelector('.page-tabs')!;
+  const name = document.querySelector('#current-page-name')!;
+  sent.length = 0;
+  tab.dispatchEvent(new MouseEvent('pointerenter'));
+  expect(name.textContent).toBe('灵感');
+  expect(document.querySelector('#page-preview h2')?.textContent).toBe('周末计划');
+  expect(document.querySelector('#page-preview p')?.textContent).toBe('下午四点去看展');
+  expect(tabs.querySelector('[role=tooltip]')).toBeNull();
+  document.querySelector('[data-page=page-3]')!.dispatchEvent(new MouseEvent('pointerenter'));
+  expect(name.textContent).toBe('工作');
+  expect(document.querySelector('#page-preview')!.textContent).not.toContain('周末计划');
+  tabs.dispatchEvent(new MouseEvent('pointerleave'));
+  expect(name.textContent).toBe('日常');
+  expect(editor.state.selection.toJSON()).toEqual(before);
+  expect(editor.getText()).toBe('当前页正在编辑');
+  expect(sent.filter(type => ['loadPage','setSettings','save'].includes(type))).toEqual([]);
+  tab.dispatchEvent(new MouseEvent('pointerenter')); tab.click();
+  tabs.dispatchEvent(new MouseEvent('pointerleave'));
+  await vi.waitFor(() => expect(tab.getAttribute('aria-current')).toBe('page'));
+  expect(document.querySelector<HTMLElement>('#page-preview')!.hidden).toBe(true);
+  expect(name.textContent).toBe('灵感');
+  expect(sent.filter(type => type === 'setSettings')).toHaveLength(1);
+});
+
+test('空白页归档只显示限时提示，保留正常保存状态', async () => {
+  const sent: string[] = [];
+  await openNote(null, message => { sent.push(String(message.type)); return false; });
+  vi.useFakeTimers();
+  try {
+    document.querySelector<HTMLButtonElement>('#notes-button')!.click();
+    document.querySelector<HTMLButtonElement>('#turn-page')!.click();
+    const toast = document.querySelector<HTMLElement>('#empty-page-toast')!;
+    expect(toast?.hidden).toBe(false);
+    expect(toast.textContent).toContain('空白');
+    expect(document.querySelector<HTMLElement>('#error-banner')!.hidden).toBe(true);
+    expect(document.querySelector('#status')!.textContent).toContain('已保存');
+    expect(sent).not.toContain('turnPage');
+    vi.advanceTimersByTime(2500);
+    expect(toast.hidden).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+test('滚动后切走再悬停，试读沿用刚才的阅读位置', async () => {
+  const editor = await openNote();
+  editor.commands.insertContent('长文');
+  const container = document.querySelector<HTMLElement>('#editor')!;
+  container.scrollTop = 145; container.dispatchEvent(new Event('scroll'));
+  const tab = document.querySelector<HTMLButtonElement>('[data-page=page-2]')!;
+  tab.click();
+  await vi.waitFor(() => expect(tab.getAttribute('aria-current')).toBe('page'));
+  const first = document.querySelector<HTMLButtonElement>('[data-page=page-1]')!;
+  first.dispatchEvent(new MouseEvent('pointerenter'));
+  const preview = document.querySelector<HTMLElement>('#page-preview')!;
+  expect(preview.textContent).toContain('长文');
+  expect(preview.scrollTop).toBe(145);
+  first.click();
+  await vi.waitFor(() => expect(first.getAttribute('aria-current')).toBe('page'));
+  expect(container.scrollTop).toBe(145);
+});
+
+test('切换未完成时不能以原页的标题归档新页', async () => {
+  const editor = await openNote();
+  editor.commands.insertContent('原页标题');
+  const dialog = document.querySelector<HTMLDialogElement>('#turn-dialog')!;
+  dialog.showModal = vi.fn();
+  document.querySelector<HTMLButtonElement>('[data-page=page-2]')!.click();
+  document.querySelector<HTMLButtonElement>('#notes-button')!.click();
+  document.querySelector<HTMLButtonElement>('#turn-page')!.click();
+  expect(dialog.showModal).not.toHaveBeenCalled();
+});
+
+test('小组件后台保存失败时可在当前页重试保存，不会重复勾选待办', async () => {
+  const note: NoteSnapshot = {schemaVersion:1, pageID:'page-2', revision:3, updatedAt:new Date().toISOString(),
+    selection:{anchor:3,head:3}, document:{type:'doc',content:[{type:'taskList',content:[
+      {type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',content:[{type:'text',text:'买花'}]}]}
+    ]}]}};
+  const writes: NoteSnapshot[] = [];
+  await openNote(null, message => {
+    const reply = (ok: boolean, payload?: unknown) => queueMicrotask(() =>
+      window.totNotes.receive({type:'result',requestID:message.requestID,ok,payload,error:'只读目录'}));
+    if (message.type === 'loadPage') { reply(true,{snapshot:note,recovered:false}); return true; }
+    if (message.type === 'save' && (message.payload as NoteSnapshot).pageID === note.pageID) {
+      writes.push(message.payload as NoteSnapshot);
+      reply(writes.length > 1,message.payload); return true;
+    }
+    return false;
+  });
+  window.totNotes.receive({type:'widgetToggle',pageID:note.pageID,revision:note.revision,index:0});
+  const button = document.querySelector<HTMLButtonElement>('#retry')!;
+  await vi.waitFor(() => expect(button.hidden).toBe(false));
+  expect(button.textContent).toBe('重试保存');
+  const dialog = document.querySelector<HTMLDialogElement>('#error-dialog')!;
+  dialog.showModal = () => dialog.setAttribute('open', '');
+  dialog.close = () => dialog.removeAttribute('open');
+  document.querySelector<HTMLButtonElement>('#error-details-button')!.click();
+  expect(document.querySelector('#error-guidance')!.textContent).toContain('灵感');
+  expect(document.querySelector<HTMLButtonElement>('#error-export')!.hidden).toBe(true);
+  document.querySelector<HTMLButtonElement>('#error-retry')!.click();
+  await vi.waitFor(() => expect(button.hidden).toBe(true));
+  expect(writes).toHaveLength(2);
+  expect(writes[1].document.content![0].content![0].attrs!.checked).toBe(true);
+  expect(document.querySelector('[aria-current="page"]')?.getAttribute('data-page')).toBe('page-1');
+});
+
+test('迟到的启动摘要不会覆盖刚编辑的试读内容或提前收起空页提示', async () => {
+  let requestID: unknown;
+  const editor = await openNote(null, message => {
+    if (message.type !== 'listPages') return false;
+    requestID = message.requestID;
+    return true;
+  });
+  editor.commands.insertContent('刚记下的内容');
+  const tab = document.querySelector<HTMLButtonElement>('[data-page=page-2]')!;
+  tab.click();
+  await vi.waitFor(() => expect(tab.getAttribute('aria-current')).toBe('page'));
+  document.querySelector<HTMLButtonElement>('#notes-button')!.click();
+  document.querySelector<HTMLButtonElement>('#turn-page')!.click();
+  const toast = document.querySelector<HTMLElement>('#empty-page-toast')!;
+  expect(toast.hidden).toBe(false);
+  window.totNotes.receive({type:'result', requestID, ok:true, payload:[{pageID:'page-1',snapshot:null}]});
+  await Promise.resolve();
+  document.querySelector('[data-page=page-1]')!.dispatchEvent(new MouseEvent('pointerenter'));
+  expect(document.querySelector('#page-preview')!.textContent).toContain('刚记下的内容');
+  expect(toast.hidden).toBe(false);
 });

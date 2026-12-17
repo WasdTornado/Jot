@@ -49,3 +49,17 @@ struct WindowPlacement {
         min(max(anchor.midX - frame.minX, 32), frame.width - 32)
     }
 }
+
+// 一旦越过拖动阈值，即使松手前又回到起点，这次按压也不能当作点击。
+struct StripGesture {
+    let start: CGPoint
+    let frame: CGRect
+    private(set) var dragging = false
+
+    mutating func move(to point: CGPoint) -> CGRect? {
+        let dx = point.x - start.x, dy = point.y - start.y
+        guard dragging || hypot(dx, dy) >= 4 else { return nil }
+        dragging = true
+        return frame.offsetBy(dx: dx, dy: dy)
+    }
+}

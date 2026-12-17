@@ -9,6 +9,7 @@ import WebKit
     private let dragHandle = WindowDragHandle(frame: .zero)
     private var dragRegion: CGRect?
     private var dragging = false
+    private var modeButton: CGRect?
     private var dragControls: [CGRect] = []
     private var dragStartFrame = CGRect.zero
     private var dragTip = CGPoint.zero
@@ -35,6 +36,7 @@ import WebKit
     override init() {
         let folder = ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TotNotes")
+        if WidgetSnapshot.preview { precondition(ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] != nil) }
         bridge = EditorBridge(repository: NoteRepository(directory: folder))
         window = NotePanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 478), styleMask: [.borderless, .resizable], backing: .buffered, defer: false)
         surface = GlassSurface(frame: NSRect(x: 0, y: 0, width: 480, height: 478))
@@ -65,11 +67,14 @@ import WebKit
         bridge.onSettings = { [weak self] in self?.applySettings() }
         bridge.onPreviewSkin = { [weak self] skin in self?.previewSkin = skin; self?.applySettings() }
         dragHandle.isHidden = true; surface.addSubview(dragHandle)
-        bridge.onDragRegion = { [weak self] rect, controls in
-            self?.dragRegion = rect; self?.dragControls = controls; self?.layoutDragHandle()
+        bridge.onDragRegion = { [weak self] rect, controls, handle in
+            self?.dragRegion = rect; self?.dragControls = controls; self?.modeButton = handle
+            self?.layoutDragHandle()
         }
         bridge.onWindowMode = { [weak self] in self?.floatingFrame != nil }
         bridge.onToggleWindowMode = { [weak self] in self?.toggleWindowMode() }
+        dragHandle.onModeClick = { [weak self] in self?.bridge.send(["type": "requestWindowMode"]) }
+        dragHandle.onDoubleClick = { [weak self] in self?.bridge.onCollapse?() }
         dragHandle.onDragStart = { [weak self] in self?.beginDrag() }
         dragHandle.onDrag = { [weak self] in self?.moveDrag($0) }
         dragHandle.onDragEnd = { [weak self] in self?.endDrag() }
@@ -141,6 +146,16 @@ import WebKit
         }
         guard let snapshot, let frame = placement else {
             if pendingPresentation && Date() >= anchorDeadline {
+                // 并排体验时，菜单栏管理器可能将第二个图标收起。仍可通过程序坞打开体验窗口。
+                if WidgetSnapshot.preview, let screen = NSScreen.main {
+                    let visible = screen.visibleFrame
+                    let fallback = NSRect(x:visible.maxX-window.frame.width-30,y:visible.maxY-window.frame.height-30,
+                                          width:window.frame.width,height:window.frame.height)
+                    surface.showsPointer = false
+                    window.setFrame(fallback,display:true)
+                    presentIfNeeded()
+                    return
+                }
                 pendingPresentation = false
                 if !window.isVisible { stopAnchorTracking() }
             }
@@ -175,8 +190,11 @@ import WebKit
         let web = bridge.webView
         let native = CGRect(x: web.frame.minX + rect.minX, y: web.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
         dragHandle.frame = native.intersection(web.frame)
-        let controls = dragControls.map { CGRect(x: $0.minX - rect.minX, y: rect.maxY - $0.maxY, width: $0.width, height: $0.height) }
-        dragHandle.areas = WindowMotion.dragAreas(in: dragHandle.bounds, excluding: controls)
+        func local(_ area: CGRect) -> CGRect {
+            CGRect(x: area.minX - rect.minX, y: rect.maxY - area.maxY, width: area.width, height: area.height)
+        }
+        dragHandle.modeArea = modeButton.map(local)?.intersection(dragHandle.bounds) ?? .zero
+        dragHandle.areas = WindowMotion.dragAreas(in: dragHandle.bounds, excluding: dragControls.map(local))
         dragHandle.isHidden = false; window.invalidateCursorRects(for: dragHandle)
     }
     private func placeFloating(_ requested: CGRect, persist: Bool = true) {
@@ -200,8 +218,8 @@ import WebKit
               let frame = WindowPlacement.corner(placement, screen: screen.visibleFrame, size: window.frame.size) else { return }
         placeFloating(frame)
     }
-    private func sendWindowMode() {
-        bridge.send(["type": "windowMode", "floating": floatingFrame != nil, "busy": transitioning])
+    private func sendWindowMode(moved: Bool = false) {
+        bridge.send(["type": "windowMode", "floating": floatingFrame != nil, "busy": transitioning, "moved": moved])
     }
     private func beginDrag() {
         guard !transitioning else { return }
@@ -228,7 +246,11 @@ import WebKit
     }
     private func endDrag() {
         guard dragging else { return }; dragging = false
-        if floatingFrame != nil { placeFloating(window.frame); return }
+        if floatingFrame != nil {
+            placeFloating(window.frame)
+            sendWindowMode(moved: true)
+            return
+        }
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { cancelMotion(); updateAnchor(); return }
         let from = window.frame; transitioning = true; sendWindowMode(); layoutDragHandle()
         runMotion(duration: 0.52, frame: { [weak self] t in
@@ -363,6 +385,10 @@ import WebKit
         layoutDragHandle(); sendWindowMode()
     }
     @objc private func screensChanged() { cancelMotion(); updateAnchor() }
+    func moveFromStrip(_ strip: NSRect) {
+        let size = window.frame.size
+        placeFloating(NSRect(x:strip.midX-size.width/2,y:strip.maxY-size.height,width:size.width,height:size.height))
+    }
     func exportNote() { bridge.send(["type": "requestExport"]) }
     func selectPage(_ index: Int) { bridge.send(["type": "selectPage", "index": index]) }
     func prepareToHide() async -> Bool {

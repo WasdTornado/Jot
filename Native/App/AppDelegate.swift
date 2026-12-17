@@ -3,6 +3,7 @@ import Carbon
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: WindowController!
+    private let quickPanels = QuickPanels()
     private var statusItem: NSStatusItem!
     private let hotKeyBinding = HotKeyRegistration<EventHotKeyRef>(register: { key in
         var reference: EventHotKeyRef?
@@ -23,10 +24,17 @@ import Carbon
     private var pageMenuItems: [NSMenuItem] = []
     private var eventHandler: EventHandlerRef?
     private var updater: AppUpdater!
+    private var pendingLink: URL?
+    func application(_ application:NSApplication, open urls:[URL]) {
+        guard let url = urls.first, url.scheme == WidgetSnapshot.scheme else { return }
+        guard controller != nil else { pendingLink = url; return }
+        controller.bridge.widgetLink(url)
+    }
     private var terminationPending = false
     private var terminationApproved = false
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller = WindowController()
+        controller.bridge.onWidgetOpen = { [weak self] in self?.showNote() }
         updater = AppUpdater(prepare: { [weak self] in
             guard let self else { return false }
             return await self.controller.prepareToHide()
@@ -37,8 +45,14 @@ import Carbon
         applyShortcuts(controller.bridge.settings.shortcuts)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
+            quickPanels.bind(button,to:controller)
+            quickPanels.open = { [weak self] index in
+                self?.showNote()
+                self?.controller.selectPage(index)
+            }
+            controller.bridge.onCollapse = { [weak self] in self?.quickPanels.fold() }
             button.image = StatusIcon.make()
-            button.toolTip = "Jot · ⌃⌥空格"
+            button.setAccessibilityLabel("Jot")
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.target = self; button.action = #selector(toggleNote)
         }
@@ -59,7 +73,7 @@ import Carbon
                 if let previousAppend { try? self.appendBinding.apply(previousAppend) }
                 throw error
             }
-            self.statusItem.button?.toolTip = "Jot · " + key.label + " · 右键打开操作菜单"
+            self.statusItem.button?.setAccessibilityHelp( "Jot · " + key.label + " · 右键打开操作菜单")
             self.controller.bridge.appendShortcut = "菜单栏右键 → 新建无格式正文"
             if key.modifiers & UInt32(shiftKey) == 0 {
                 var append = key; append.modifiers |= UInt32(shiftKey); append.label = "⇧" + key.label
@@ -67,15 +81,20 @@ import Carbon
             }
         }
         controller.bridge.onPageNames = { [weak self] names in
-            let ids = ["page-2", "page-3", "page-1", "page-4", "page-5", "page-6", "page-7"]
-            let defaults = ["灵感", "工作", "日常", "阅读", "草稿", "随想", "生活"]
+            let ids = PageDigest.ids
+            let defaults = PageDigest.names
             for (index, item) in (self?.pageMenuItems ?? []).enumerated() { item.title = names[ids[index]] ?? defaults[index] }
         }
-        registerHotKey()
+        if WidgetSnapshot.preview {
+            statusItem.length = 42
+            statusItem.button?.title = " β"
+            statusItem.button?.imagePosition = .imageLeading
+        } else { registerHotKey() }
         let launch = NSAppleEventManager.shared().currentAppleEvent
         let reason = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
         let userOpened = launch?.eventID == kAEOpenApplication && reason != keyAELaunchedAsLogInItem && reason != keyAELaunchedAsServiceItem
         presentNote(recordActivity: userOpened)
+        if let link = pendingLink { pendingLink = nil; controller.bridge.widgetLink(link) }
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if terminationApproved { return .terminateNow }
@@ -98,6 +117,7 @@ import Carbon
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { showNote(); return true }
     @objc private func toggleNote() {
+        quickPanels.dismiss()
         if NSApp.currentEvent?.type == .rightMouseUp {
             let menu = NSMenu()
             for (title, action) in [("打开便签", #selector(showNote)), ("新建无格式正文", #selector(appendNote)), ("退出 Jot", #selector(NSApplication.terminate(_:)))] {
@@ -128,6 +148,7 @@ import Carbon
         presentNote(recordActivity: true)
     }
     private func presentNote(recordActivity: Bool) {
+        quickPanels.dismiss()
         controller.show(recordActivity: recordActivity) { [weak self] in
             guard let button = self?.statusItem?.button, let window = button.window, let screen = window.screen else { return nil }
             return (window.convertToScreen(button.convert(button.bounds, to: nil)), screen)
