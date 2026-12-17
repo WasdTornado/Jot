@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<!-- 独立动效样稿。比较两种糖霜的配色，不接入客户端或便签数据。 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jot · 甜甜圈悬浮条</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f6f4;color:#282833;margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{width:min(1160px,93%);margin:clamp(22px,7vh,84px) auto 100px}
+header,section,footer,h2,nav{display:flex;align-items:center;gap:12px}h1{font-size:23px;letter-spacing:-.6px;margin:0;font-weight:600}h1 b{font-size:28px;margin-right:18px;letter-spacing:-1.2px}
+button{border:none;color:inherit;border-radius:9px;font:inherit;cursor:pointer;background:transparent;padding:9px 14px}
+button:hover{background:#80808018}button:focus-visible{outline:3px solid #869ec7}
+#play{margin-left:auto;background:#2c303d;color:white}#play:hover{background:#454b60}
+#slow{border:1px solid #c7c8ce}#slow[aria-pressed=true]{background:#e1e8f7;border-color:#92a8cc}
+section{gap:20px;justify-content:center}article{flex:1;min-width:0;max-width:min(830px,96vh)}
+h2{font-weight:600;font-size:16px;margin:22px 0 12px}h2 b{font:600 13px/24px "Segoe UI";background:#e4e5e9;text-align:center;border-radius:6px;width:24px}
+canvas{display:block;width:100%;border-radius:14px;touch-action:none;box-shadow:0 8px 24px #21305914}
+footer{justify-content:space-between;margin-top:20px;color:#606372;flex-wrap:wrap}
+output{font-weight:600;color:#373f53}nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);box-shadow:0 6px 18px #14203d29;background:#282d39;color:white;border-radius:40px;padding:3px}
+nav span{width:104px;text-align:center}nav button{font-size:20px;line-height:1.3;border-radius:40px}
+@media(max-width:720px){header{flex-wrap:wrap}h1{width:100%}#play{margin-left:0}section{display:block}article{margin:auto}footer{font-size:13px}main{margin-top:16px}}
+</style>
+<main>
+<header><h1><b>Jot</b>甜甜圈悬浮条</h1><button id="play">播放演示</button><button id="slow" aria-pressed="false">慢放 × 0.35</button><button id="reset">回到右侧</button></header>
+<section>
+<article><h2><b>A</b>草莓糖霜</h2><canvas width="1080" height="780" aria-label="拖动七色圆点，长条卷成草莓甜甜圈"></canvas></article>
+<article><h2><b>B</b>香草糖霜</h2><canvas width="1080" height="780" aria-label="拖动七色圆点，长条卷成香草甜甜圈"></canvas></article>
+</section>
+<footer><span>拖动任一侧的七个圆点。离边 24 像素成环，松手展开，贴边回弹。</span><output></output></footer>
+</main>
+<nav aria-label="切换方案"><button aria-label="上一个方案">←</button><span></span><button aria-label="下一个方案">→</button></nav>
+<script>
+const W=360,H=260,colors=['#b58d29','#bd7647','#b74760','#9a78ac','#87838c','#438b98','#758d5d']
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)), mix=(a,b,t)=>a+(b-a)*t
+function smooth(n){let t=clamp(n);return t*t*(3-2*t)}
+// 复用样稿中暮色山景的配色，让浅色条带在明暗背景上都能看清。
+function sky(c){
+  const g=c.createLinearGradient(0,0,0,H)
+  g.addColorStop(0,'#8faed4');g.addColorStop(.63,'#f8dfce');g.addColorStop(1,'#a3b8d3')
+  c.fillStyle=g;c.fillRect(0,0,W,H)
+  const sun=c.createRadialGradient(227,140,4,227,140,164)
+  sun.addColorStop(0,'#fff2cf');sun.addColorStop(1,'#fff1db00');c.fillStyle=sun;c.fillRect(0,0,W,H)
+  function hill(fill,from,...points){
+    c.fillStyle=fill;c.beginPath();c.moveTo(0,from)
+    for(let p of points)c.bezierCurveTo(...p)
+    c.lineTo(W,H);c.lineTo(0,H);c.fill()
+  }
+  hill('#acb6d0',139,[65,96,94,184,169,153],[262,118,265,181,360,102])
+  hill('#7d95ba',135,[65,129,73,187,171,173],[247,148,284,201,360,128])
+  hill('#556f99',185,[80,146,147,252,273,193],[326,168,339,168,360,149])
+  hill('#334f77',204,[74,236,126,199,224,216],[302,235,318,213,360,196])
+}
+function dock(side='右',track=H/2){
+  const top=side==='上'
+  return {side,x:top?clamp(track,65,W-65):side==='右'?W-7:7,y:top?7:clamp(track,65,H-65),
+    angle:top?-Math.PI/2:0,bend:0,grip:0}
+}
+// 沿同一条中心线画烘焙外沿、糖霜和七个页色圆点。点距沿弧长保持 18。
+function pathPoint(s,p,normal=0){
+  const k=p.bend*2*Math.PI/126
+  const u=n=>k<.00001?0:(1-Math.cos(k*n))/k
+  const v=n=>k<.00001?n:Math.sin(k*n)/k
+  const dx=(u(s)-u(p.grip)+normal*Math.cos(k*s))*(p.side==='左'?-1:1)
+  const dy=v(s)-v(p.grip)-normal*Math.sin(k*s)
+  return [p.x+dx*Math.cos(p.angle)-dy*Math.sin(p.angle),p.y+dx*Math.sin(p.angle)+dy*Math.cos(p.angle)]
+}
+function center(p){
+  let x=0,y=0
+  for(let i=-3;i<=3;i++){
+    const pt=pathPoint(i*18,p)
+    x+=pt[0]/7;y+=pt[1]/7
+  }
+  return [x,y]
+}
+function fit(p){
+  if(p.from){
+    const [x0,y0]=center(p.from),[cx,cy]=center(p)
+    p={...p,x:p.x+mix(x0,p.to.x,p.travel)-cx,y:p.y+mix(y0,p.to.y,p.travel)-cy}
+  }
+  // 靠边迅速成环时，优先让七点都留在屏幕内。
+  const margin=7+4*p.bend
+  let xs=[],ys=[]
+  for(let i=-63;i<=63;i+=3){
+    const [x,y]=pathPoint(i,p)
+    xs.push(x);ys.push(y)
+  }
+  return {...p,x:p.x+clamp(0,margin-Math.min(...xs),W-margin-Math.max(...xs)),
+    y:p.y+clamp(0,margin-Math.min(...ys),H-margin-Math.max(...ys))}
+}
+function rail(c,pose,variant){
+  const p=fit(pose),[cx,cy]=center(p)
+  const icing=smooth((p.bend-.12)/.78),length=57+6*smooth((p.bend-.82)/.18)
+  const pink=variant==='A'
+  c.save()
+  const pulse=p.pulse||0
+  c.translate(cx,cy)
+  const horizontal=(p.to||p).side==='上'
+  c.scale(1+pulse*(horizontal?.66:-1),1+pulse*(horizontal?-1:.66))
+  c.translate(-cx,-cy)
+  c.lineCap=c.lineJoin='round'
+  function strip(width,color,dy=0,wiggle=0){
+    c.beginPath()
+    for(let i=0;i<=100;i++){
+      const s=length*(i/50-1)
+      const [x,y]=pathPoint(s,p,wiggle*(.78*Math.sin(.45*s)+.38*Math.sin(.8*s)))
+      if(i)c.lineTo(x,y+dy);else c.moveTo(x,y+dy)
+    }
+    if(p.bend>=.999)c.closePath()
+    c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  c.shadowColor='#16203252';c.shadowBlur=10;c.shadowOffsetY=4
+  strip(15+6*icing,'#3f34484a',icing)
+  c.shadowColor='transparent'
+  strip(14+6*icing,'#fffcf8')
+  if(icing>0){
+    c.globalAlpha=icing
+    strip(14+6*icing,'#b65d2b',1.25*icing)
+    strip(14+6*icing,'#e79347')
+    strip(14+5*icing,'#ffc675',-.75*icing)
+    strip(14+1.5*icing,pink?'#dc6b85':'#e9ac62',.35,icing)
+    strip(14+1.5*icing,pink?'#ff9db6':'#ffe5b3',-1.2,icing)
+    strip(13,pink?'#ffbdcc':'#fff2d9',-1.8,icing)
+    for(let i=0;i<14;i++){
+      let s=-49.5+i*9,offset=(i%2?1:-1)*(i%3?4:3.2)
+      let [x,y]=pathPoint(s,p,offset)
+      c.beginPath()
+      c.moveTo(x-.95,y-1.6);c.lineTo(x+1,y+(i%3?-2.8:-.25))
+      c.strokeStyle=i%3?'#fffef5':pink?'#ffeb89':'#f29b82';c.lineWidth=1.35;c.stroke()
+    }
+    c.globalAlpha=1
+  }
+  colors.forEach((color,i)=>{
+    const [x,y]=pathPoint((i-3)*18,p)
+    const dot=(x,y,r,color)=>{c.beginPath();c.arc(x,y, r,0,2*Math.PI);c.fillStyle=color;c.fill()}
+    if(icing>0)dot(x,y+.65*icing,2.8,'rgba(104,49,22,'+icing*.29+')')
+    dot(x,y-.48*icing,2.65,color)
+    if(icing>0)dot(x-.8,y-1.55*icing,.8,'rgba(255,255,255,'+icing*.62+')')
+  })
+  c.restore()
+}
+function curvature(start,x,y){
+  const away=start.side==='上'?y-7:start.side==='左'?x-7:W-7-x
+  return smooth((away-4)/20)
+}
+function held(start,x,y,grip,bend=curvature(start,x,y)){
+  return fit({...start,x,y,grip,bend})
+}
+function nearest(p){
+  const [x,y]=center(p)
+  return y<Math.min(x,W-x)?dock('上',x):dock(x<W/2?'左':'右',y)
+}
+// 按住时由距离控制，松手后由时间控制。回弹只改变形状，停靠点不参与振荡。
+function spring(ms){
+  if(ms<=0||ms>=210)return 0
+  return Math.sin(ms*.047)*Math.exp(-ms/80)*(1-smooth((ms-155)/55))
+}
+function settle(p,to,ms){
+  if(ms>=530)return to
+  const t=clamp(ms/340),turn=smooth(t/.91)
+  const bend=p.bend*(1-.55*t-.45*smooth(t))
+  const pulse=(p.pulse||0)*(1-smooth(ms/100))+.21*spring(ms-320)*p.bend
+  return {...p,from:p,to,travel:smooth(t),angle:mix(p.angle,to.angle,turn),bend,pulse}
+}
+function demo(ms){
+  const start=dock(),v=smooth((ms-300)/950)
+  const p=held(start,mix(start.x,160,v),mix(start.y,110,v)+26*Math.sin(v*Math.PI),0)
+  p.pulse=.18*spring(ms-509)
+  return ms<1840?p:settle(p,nearest(p),ms-1840)
+}
+const canvases=[...document.querySelectorAll('canvas')],out=document.querySelector('output')
+const btn=document.querySelector('#play'),speed=document.querySelector('#slow')
+const variants=['双屏对比','A  草莓糖霜','B  香草糖霜']
+let choice=Math.max(0,['both','A','B'].indexOf(new URLSearchParams(location.search).get('variant')))
+let state=dock(),drag=null,frame=0,slow=false
+function draw(p,phase=''){
+  state=p
+  canvases.forEach((el,i)=>{
+    const c=el.getContext('2d')
+    c.setTransform(3,0,0,3,0,0);sky(c);rail(c,p,i?'B':'A')
+  })
+  out.textContent=phase||('停靠在'+p.side+'侧')
+}
+function stop(){
+  cancelAnimationFrame(frame);frame=0;btn.textContent='播放演示'
+}
+function animate(duration,run){
+  stop()
+  let elapsed=0,prev=performance.now()
+  function next(now){
+    elapsed+=Math.max(0,now-prev)*(slow?.35:1);prev=now
+    run(clamp(elapsed/duration))
+    if(elapsed<duration)frame=requestAnimationFrame(next)
+    else stop()
+  }
+  frame=requestAnimationFrame(next)
+}
+function reset(){stop();drag=null;draw(dock())}
+function show(i,update=true){
+  choice=(i+3)%3
+  document.querySelector('nav span').textContent=variants[choice]
+  canvases.forEach((el,j)=>el.parentElement.hidden=choice!==0&&choice!==j+1)
+  if(update){
+    const url=new URL(location.href)
+    url.searchParams.set('variant',['both','A','B'][choice])
+    history.replaceState(null,'',url)
+  }
+}
+document.querySelectorAll('nav button').forEach((el,i)=>el.onclick=()=>show(choice+(i?1:-1)))
+window.onkeydown=e=>{
+  if(e.key==='Escape')reset()
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(choice+(e.key==='ArrowLeft'?-1:1))
+}
+btn.onclick=()=>{
+  if(frame){reset();return}
+  drag=null
+  animate(2370,u=>{
+    const ms=u*2370
+    draw(demo(ms),u===1?'停靠在上沿':ms<300?'右侧 · 待机':ms<505?'拖离边缘':ms<1840?'成环 · 跟手移动':ms<2180?'松手 · 展开':'贴边 · 回弹')
+  })
+  btn.textContent='停止演示'
+}
+speed.onclick=()=>{slow=!slow;speed.setAttribute('aria-pressed',slow)}
+document.querySelector('#reset').onclick=reset
+for(const el of canvases){
+  const pos=e=>{
+    const b=el.getBoundingClientRect()
+    return [clamp((e.clientX-b.left)*W/b.width,0,W),clamp((e.clientY-b.top)*H/b.height,0,H)]
+  }
+  const hit=([x,y])=>state.side==='上'?Math.abs(y-state.y)<=16&&Math.abs(x-state.x)<65:
+    Math.abs(x-state.x)<=16&&Math.abs(y-state.y)<65
+  el.onpointerdown=e=>{
+    const [x,y]=pos(e)
+    if(frame||drag||e.button!==0||!hit([x,y]))return
+    const grip=clamp(state.side==='上'?x-state.x:y-state.y,-57,57)
+    const [gx,gy]=pathPoint(grip,state)
+    drag={id:e.pointerId,grip,start:state,dx:gx-x,dy:gy-y,prev:performance.now(),bend:0,elapsed:0}
+    el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'
+  }
+  el.onpointermove=e=>{
+    const [x,y]=pos(e)
+    if(!drag){el.style.cursor=!frame&&hit([x,y])?'grab':'default';return}
+    if(e.pointerId!==drag.id)return
+    const d=drag
+    d.x=x+d.dx;d.y=y+d.dy
+    d.goal=curvature(d.start,d.x,d.y)
+    // 位置始终跟手，限制曲率的变化速度，让快速拖拽也能看清卷曲过程。
+    function render(now){
+      if(d!==drag)return
+      const dt=clamp(now-d.prev,0,24)*(slow?.35:1)
+      d.prev=now
+      d.bend+=clamp(d.goal-d.bend,-dt/90,dt/90)
+      if(d.bend===1&&!d.closed){d.closed=true;d.elapsed=0}
+      if(d.bend<.85)d.closed=false
+      const p=held(d.start,d.x,d.y,d.grip,d.bend)
+      if(d.closed){
+        p.pulse=.18*spring(d.elapsed)
+        d.elapsed+=dt
+      }
+      draw(p,d.bend===1?'成环 · 跟手移动':'拖动中 · 松手吸附')
+      d.raf=(d.goal!==d.bend||(d.closed&&d.elapsed<225))?requestAnimationFrame(render):0
+    }
+    if(!d.raf)render(performance.now())
+  }
+  el.onpointerup=el.onpointercancel=e=>{
+    if(!drag||drag.id!==e.pointerId)return
+    el.onpointermove(e)
+    const start=held(drag.start,drag.x,drag.y,drag.grip,drag.bend)
+    start.pulse=state.pulse
+    const to=nearest(start)
+    drag=null;el.style.cursor='default'
+    animate(530,t=>draw(settle(start,to,t*530),t<.64?'松手 · 展开':t<1?'贴边 · 回弹':to.side==='上'?'停靠在上沿':''))
+  }
+}
+show(choice,false);reset()
+</script>
+</html>

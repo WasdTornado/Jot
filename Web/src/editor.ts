@@ -45,6 +45,27 @@ export function toggleCurrentTask(editor: Editor): boolean {
   return editor.commands.updateAttributes('taskItem', { checked: !editor.getAttributes('taskItem').checked });
 }
 
+// 空标题或空待办仍有可见结构，只有单个空段落才是空白页。
+export function isBlankPage(editor: Editor): boolean {
+  const { doc } = editor.state;
+  return doc.childCount === 1 && doc.firstChild?.type.name === 'paragraph' && doc.firstChild.content.size === 0;
+}
+
+export function appendTask(editor: Editor, text: string): boolean {
+  // 重播引导时保留选区内的原文，并让新增的待办可以单独撤销。
+  const { doc } = editor.state;
+  const end = doc.content.size;
+  const item = { type: 'taskItem', attrs: { checked: false }, content: [
+    { type: 'paragraph', content: [{ type: 'text', text }] }
+  ] };
+  const chain = editor.chain().command(({ tr }) => { closeHistory(tr); return true; });
+  if (doc.lastChild?.type.name === 'taskList') {
+    return chain.insertContentAt(end - 1, item).focus().run();
+  }
+  const range = isBlankPage(editor) ? { from: 0, to: end } : end;
+  return chain.insertContentAt(range, { type: 'taskList', content: [item] }).focus().run();
+}
+
 export function insertTask(editor: Editor): boolean {
   if (editor.view.composing) return false;
   const { $from } = editor.state.selection;

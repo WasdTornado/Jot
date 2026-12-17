@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<!-- 独立动效样稿。比较闭环与开口两种弯曲方式，不接入客户端或便签数据。 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jot · 悬浮条动效对比</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f6f4;color:#282833;margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{width:min(1160px,93%);margin:clamp(22px,7vh,84px) auto 100px}
+header,section,footer,h2,nav{display:flex;align-items:center;gap:12px}h1{font-size:23px;letter-spacing:-.6px;margin:0;font-weight:600}h1 b{font-size:28px;margin-right:18px;letter-spacing:-1.2px}
+button{border:none;color:inherit;border-radius:9px;font:inherit;cursor:pointer;background:transparent;padding:9px 14px}
+button:hover{background:#80808018}button:focus-visible{outline:3px solid #869ec7}
+#play{margin-left:auto;background:#2c303d;color:white}#play:hover{background:#454b60}
+#slow{border:1px solid #c7c8ce}#slow[aria-pressed=true]{background:#e1e8f7;border-color:#92a8cc}
+section{gap:20px;justify-content:center}article{flex:1;min-width:0;max-width:min(830px,96vh)}
+h2{font-weight:600;font-size:16px;margin:22px 0 12px}h2 b{font:600 13px/24px "Segoe UI";background:#e4e5e9;text-align:center;border-radius:6px;width:24px}
+canvas{display:block;width:100%;border-radius:14px;touch-action:none;box-shadow:0 8px 24px #21305914}
+footer{justify-content:space-between;margin-top:20px;color:#606372;flex-wrap:wrap}
+output{font-weight:600;color:#373f53}nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);box-shadow:0 6px 18px #14203d29;background:#282d39;color:white;border-radius:40px;padding:3px}
+nav span{width:104px;text-align:center}nav button{font-size:20px;line-height:1.3;border-radius:40px}
+@media(max-width:720px){header{flex-wrap:wrap}h1{width:100%}#play{margin-left:0}section{display:block}article{margin:auto}footer{font-size:13px}main{margin-top:16px}}
+</style>
+<main>
+<header><h1><b>Jot</b>悬浮条动效对比</h1><button id="play">播放演示</button><button id="slow" aria-pressed="false">慢放 × 0.35</button><button id="reset">回到右侧</button></header>
+<section>
+<article><h2><b>A</b>完整圆环</h2><canvas width="1080" height="780" aria-label="拖动七色圆点，长条逐渐合拢成环"></canvas></article>
+<article><h2><b>B</b>开口圆弧</h2><canvas width="1080" height="780" aria-label="拖动七色圆点，长条弯曲并保留开口"></canvas></article>
+</section>
+<footer><span>拖动任一画面中的七色圆点，两边同步。松手后吸附到左、上或右侧。</span><output></output></footer>
+</main>
+<nav aria-label="切换方案"><button aria-label="上一个方案">←</button><span></span><button aria-label="下一个方案">→</button></nav>
+<script>
+const W=360,H=260,colors=['#b58d29','#bd7647','#b74760','#9a78ac','#87838c','#438b98','#758d5d']
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)), mix=(a,b,t)=>a+(b-a)*t
+function smooth(n){let t=clamp(n);return t*t*(3-2*t)}
+// 复用样稿中暮色山景的配色，让浅色条带在明暗背景上都能看清。
+function sky(c){
+  const g=c.createLinearGradient(0,0,0,H)
+  g.addColorStop(0,'#8faed4');g.addColorStop(.63,'#f8dfce');g.addColorStop(1,'#a3b8d3')
+  c.fillStyle=g;c.fillRect(0,0,W,H)
+  const sun=c.createRadialGradient(227,140,4,227,140,164)
+  sun.addColorStop(0,'#fff2cf');sun.addColorStop(1,'#fff1db00');c.fillStyle=sun;c.fillRect(0,0,W,H)
+  function hill(fill,from,...points){
+    c.fillStyle=fill;c.beginPath();c.moveTo(0,from)
+    for(let p of points)c.bezierCurveTo(...p)
+    c.lineTo(W,H);c.lineTo(0,H);c.fill()
+  }
+  hill('#acb6d0',139,[65,96,94,184,169,153],[262,118,265,181,360,102])
+  hill('#7d95ba',135,[65,129,73,187,171,173],[247,148,284,201,360,128])
+  hill('#556f99',185,[80,146,147,252,273,193],[326,168,339,168,360,149])
+  hill('#334f77',204,[74,236,126,199,224,216],[302,235,318,213,360,196])
+}
+function dock(side='右',track=H/2){
+  const top=side==='上'
+  return {side,x:top?clamp(track,65,W-65):side==='右'?W-7:7,y:top?7:clamp(track,65,H-65),
+    angle:top?-Math.PI/2:0,bend:0,grip:0}
+}
+// 用弧长给七个圆点定位。曲率趋于零时自然变成直线，沿弧的点距始终为 18。
+function pathPoint(s,pose,variant){
+  const k=pose.bend*(variant==='A'?Math.PI*2/126:Math.PI*1.43/112)
+  const f=n=>k<.00001?[0,n]:[(1-Math.cos(k*n))/k,Math.sin(k*n)/k]
+  const [x,y]=f(s),[gx,gy]=f(pose.grip)
+  const a=pose.angle, u=(x-gx)*(pose.side==='左'?-1:1),v=y-gy
+  return [pose.x+u*Math.cos(a)-v*Math.sin(a),pose.y+u*Math.sin(a)+v*Math.cos(a)]
+}
+function center(p,v){
+  let x=0,y=0
+  for(let i=-3;i<=3;i++){
+    const pt=pathPoint(i*18,p,v)
+    x+=pt[0]/7;y+=pt[1]/7
+  }
+  return [x,y]
+}
+function fit(p,v){
+  // 松手后绕七点的中心展开，抓首尾时也不会围绕鼠标甩动。
+  const [x0,y0]=center(p.from,v),[cx,cy]=center(p,v)
+  p={...p,x:p.x+mix(x0,p.to.x,p.travel)-cx,y:p.y+mix(y0,p.to.y,p.travel)-cy}
+  let xs=[],ys=[]
+  for(let i=-57;i<=57;i+=3){
+    let [x,y]=pathPoint(i,p,v)
+    xs.push(x);ys.push(y)
+  }
+  // 松手后逐渐把越界的端点带回画面，避免在第一帧跳位。
+  const ease=smooth(p.travel/.24)
+  return {...p,x:p.x+ease*clamp(0,7-Math.min(...xs),W-7-Math.max(...xs)),
+    y:p.y+ease*clamp(0,7-Math.min(...ys),H-7-Math.max(...ys))}
+}
+function rail(c,pose,variant){
+  if(pose.from)pose=fit(pose,variant)
+  c.save()
+  const length=57+(variant==='A'?6*smooth((pose.bend-.88)/.12):0)
+  c.beginPath()
+  for(let i=0;i<=90;i++){
+    const p=pathPoint(length*(i/45-1),pose,variant)
+    if(i)c.lineTo(...p);else c.moveTo(...p)
+  }
+  c.lineCap=c.lineJoin='round';c.shadowColor='#14253c48';c.shadowBlur=12;c.shadowOffsetY=3
+  c.strokeStyle='#43476244';c.lineWidth=15;c.stroke()
+  c.shadowColor='transparent';c.strokeStyle='#fffefa';c.lineWidth=14;c.stroke()
+  colors.forEach((color,i)=>{
+    const [x,y]=pathPoint((i-3)*18,pose,variant)
+    c.beginPath();c.arc(x,y,2.65,0,2*Math.PI);c.fillStyle=color;c.fill()
+  })
+  c.restore()
+}
+function held(start,x,y,grip){
+  const away=start.side==='上'?y-7:start.side==='左'?x-7:W-7-x
+  return {...start,x,y,grip,bend:smooth((away-5)/88)}
+}
+function nearest(p,v='A'){
+  const [x,y]=center(p,v)
+  return y<Math.min(x,W-x)?dock('上',x):dock(x<W/2?'左':'右',y)
+}
+function settle(p,to,t){
+  if(t>=1)return to
+  const turn=smooth(t/.87),bend=p.bend*(1-smooth(t/.96))
+  return {...p,from:p,to,travel:smooth(t),angle:mix(p.angle,to.angle,turn),bend}
+}
+// 演示只沿一条路线播放，两种样稿用相同的抓取点与时间轴。
+function demo(t){
+  const start=dock(),v=smooth((t-300)/950)
+  const p=held(start,mix(start.x,160,v),mix(start.y,110,v)+28*Math.sin(v*Math.PI),0)
+  return t<1840?p:settle(p,nearest(p),clamp((t-1840)/300))
+}
+
+const canvases=[...document.querySelectorAll('canvas')],out=document.querySelector('output')
+const btn=document.querySelector('#play'),speed=document.querySelector('#slow')
+const variants=['双屏对比','A  完整圆环','B  开口圆弧']
+let choice=Math.max(0,['both','A','B'].indexOf(new URLSearchParams(location.search).get('variant')))
+let state=dock(),drag=null,frame=0,slow=false
+function draw(p,phase=''){
+  state=p
+  canvases.forEach((el,i)=>{
+    const c=el.getContext('2d')
+    c.setTransform(3,0,0,3,0,0);sky(c);rail(c,p,i?'B':'A')
+  })
+  out.textContent=phase||('停靠在'+p.side+'侧')
+}
+function stop(){
+  cancelAnimationFrame(frame);frame=0;btn.textContent='播放演示'
+}
+function animate(duration,run){
+  stop()
+  let elapsed=0,prev=performance.now()
+  function next(now){
+    elapsed+=Math.max(0,now-prev)*(slow?.35:1);prev=now
+    run(clamp(elapsed/duration))
+    if(elapsed<duration)frame=requestAnimationFrame(next)
+    else stop()
+  }
+  frame=requestAnimationFrame(next)
+}
+function reset(){stop();drag=null;draw(dock())}
+function show(i,update=true){
+  choice=(i+3)%3
+  document.querySelector('nav span').textContent=variants[choice]
+  canvases.forEach((el,j)=>el.parentElement.hidden=choice!==0&&choice!==j+1)
+  if(update){
+    const url=new URL(location.href)
+    url.searchParams.set('variant',['both','A','B'][choice])
+    history.replaceState(null,'',url)
+  }
+}
+document.querySelectorAll('nav button').forEach((el,i)=>el.onclick=()=>show(choice+(i?1:-1)))
+window.onkeydown=e=>{
+  if(e.key==='Escape')reset()
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(choice+(e.key==='ArrowLeft'?-1:1))
+}
+btn.onclick=()=>{
+  if(frame){reset();return}
+  drag=null
+  animate(2140,u=>{
+    const ms=u*2140
+    draw(demo(ms),u===1?'停靠在上沿':ms<300?'右侧 · 待机':ms<1250?'拖离边缘':ms<1840?'按住 · 保持弯曲':'松手 · 展开吸附')
+  })
+  btn.textContent='停止演示'
+}
+speed.onclick=()=>{slow=!slow;speed.setAttribute('aria-pressed',slow)}
+document.querySelector('#reset').onclick=reset
+for(const el of canvases){
+  const pos=e=>{
+    const b=el.getBoundingClientRect()
+    return [clamp((e.clientX-b.left)*W/b.width,0,W),clamp((e.clientY-b.top)*H/b.height,0,H)]
+  }
+  const hit=([x,y])=>state.side==='上'?Math.abs(y-state.y)<=16&&Math.abs(x-state.x)<65:
+    Math.abs(x-state.x)<=16&&Math.abs(y-state.y)<65
+  el.onpointerdown=e=>{
+    const [x,y]=pos(e)
+    if(frame||drag||e.button!==0||!hit([x,y]))return
+    const grip=clamp(state.side==='上'?x-state.x:y-state.y,-57,57)
+    const [gx,gy]=pathPoint(grip,state,'A')
+    drag={id:e.pointerId,grip,start:state,dx:gx-x,dy:gy-y}
+    el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'
+  }
+  el.onpointermove=e=>{
+    const [x,y]=pos(e)
+    if(!drag){el.style.cursor=!frame&&hit([x,y])?'grab':'default';return}
+    if(e.pointerId!==drag.id)return
+    draw(held(drag.start,x+drag.dx,y+drag.dy,drag.grip),'拖动中 · 松手吸附')
+  }
+  el.onpointerup=el.onpointercancel=e=>{
+    if(!drag||drag.id!==e.pointerId)return
+    el.onpointermove(e)
+    const start=state,to=nearest(start,el===canvases[0]?'A':'B')
+    drag=null;el.style.cursor='default'
+    animate(300,t=>draw(settle(start,to,t),t<1?'展开吸附':to.side==='上'?'停靠在上沿':''))
+  }
+}
+show(choice,false);reset()
+</script>
+</html>

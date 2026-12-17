@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../../.build/windows/Jot.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <Version>0.4.7</Version>
+    <WebViewVersion>1.0.4370.26</WebViewVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../update-public.pem" LogicalName="Jot.WindowsUpdate.pem" />
+    <Content Include="../../.build/windows/Jot.Update.exe" Link="Jot.Update.exe" CopyToOutputDirectory="PreserveNewest"/>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="$(WebViewVersion)" />
+    <Content Include="$(NuGetPackageRoot)microsoft.web.webview2/$(WebViewVersion)/LICENSE.txt" Link="WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)microsoft.web.webview2/$(WebViewVersion)/NOTICE.txt" Link="WebView2-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../.build/windows/Web/**/*" Link="Web/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../.build/windows/Jot.ico" Link="Jot.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildInstallerHelper" BeforeTargets="PrepareForBuild">
+    <MakeDir Directories="../../.build/windows" />
+    <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /codepage:65001 /target:winexe /platform:x64 /out:../../.build/windows/Jot.Update.exe &quot;$(MSBuildProjectDirectory)\..\Updater\Program.cs&quot;"/>
+  </Target>
+</Project>

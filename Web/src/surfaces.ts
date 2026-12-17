@@ -39,7 +39,7 @@ export class NoteSurfaces {
   }
 }
 
-export function confirmRestore(title: string, description: string, label: string, action: () => Promise<void>): Promise<boolean> {
+export function confirmRestore(title: string, description: string, label: string, action: () => Promise<void>, pendingLabel = '正在恢复…'): Promise<boolean> {
   const dialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
   const cancel = document.querySelector<HTMLButtonElement>('#confirm-cancel')!;
   const accept = document.querySelector<HTMLButtonElement>('#confirm-accept')!;
@@ -62,9 +62,9 @@ export function confirmRestore(title: string, description: string, label: string
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
     cancel.onclick = () => { if (!busy) dialog.close(); };
     accept.onclick = () => {
-      if (busy) return; busy = true; accept.disabled = true; cancel.disabled = true; accept.textContent = '正在恢复…';
+      if (busy) return; busy = true; accept.disabled = true; cancel.disabled = true; accept.textContent = pendingLabel;
       void action().then(() => { restored = true; dialog.close(); }).catch(value => {
-        error.textContent = value instanceof Error ? value.message : '恢复失败，当前内容保持不变';
+        error.textContent = value instanceof Error ? value.message : '操作失败，当前内容保持不变';
       }).finally(() => { busy = false; accept.disabled = false; cancel.disabled = false; accept.textContent = label; });
     };
     dialog.showModal(); cancel.focus();

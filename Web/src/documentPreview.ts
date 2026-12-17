@@ -3,8 +3,7 @@ import { DOMSerializer } from '@tiptap/pm/model';
 import { noteExtensions } from './editor';
 
 /** 直接用编辑器结构渲染只读内容，保留格式而不创建可写编辑器。 */
-export function renderDocumentPreview(host: HTMLElement, document: JSONContent): void {
-  const schema = getSchema(noteExtensions());
+export function renderDocumentPreview(host: HTMLElement, document: JSONContent, schema = getSchema(noteExtensions())): void {
   const node = schema.nodeFromJSON(document); node.check();
   const content = window.document.createElement('div'); content.className = 'tiptap preview-document';
   content.append(DOMSerializer.fromSchema(schema).serializeFragment(node.content));

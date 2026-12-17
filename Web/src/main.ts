@@ -1,16 +1,19 @@
-import { defaultShortcuts, matchesShortcut, shortcutActions, type ShortcutAction } from './shortcuts';
-import { setupSkinPicker, skins, type Skin } from './skinPicker';
+import { matchesShortcut, shortcutActions, type ShortcutAction } from './shortcuts';
+import { setupFiledPages, type FiledEntry } from './filedPages';
+import { setupGuide } from './guide';
+import { isSkinArrow, setupSkinPicker, skins, type Skin } from './skinPicker';
 import { selectAllNoteText } from './editorInput';
+import { renderDocumentPreview } from './documentPreview';
 import { setupPageDock } from './pageDock';
 import { NoteSurfaces } from './surfaces';
 import { serializeMarkdown } from './markdown';
-import { insertTask } from './editor';
+import { appendTask, insertTask, isBlankPage } from './editor';
 import { applyFormat, formatActive, formats, type Format } from './formatting';
-import { NativeBridge } from './bridge';
-import { NoteWorkspace, type LoadedPage } from './workspace';
+import { connectNative, windows, windowsDefaults, prepareWindows, matchesWindowsKey, keyLabel, recordWindowsKey, edgeSkin } from './platform';
+import { NoteWorkspace, type LoadedPage, type NoteSession } from './workspace';
 import { defaultSettings, pages, pageName, type AppSettings, type HotKeySettings } from './pages';
 import type { SaveReceipt, NoteSnapshot } from './types';
-import { showHistory, type HistoryEntry } from './history';
+import { beginHistoryLoad, showHistory, type HistoryEntry } from './history';
 import { describeNote, exportName } from './notePresentation';
 import { insertPlainParagraphAfterBlock, clearCompleted, completedSummary } from './dailyEditing';
 import { setCompletedFold } from './completedFold';
@@ -32,12 +35,11 @@ let dragRegionQueued = false;
 const windowMode = document.querySelector<HTMLButtonElement>('#window-mode')!;
 const pin = document.querySelector<HTMLButtonElement>('#pin-button')!;
 const tabs = document.querySelector<HTMLElement>('.page-tabs')!;
-const bridge = new NativeBridge(message => {
-  if (!window.webkit) throw Error('请从 macOS 应用中打开便签');
-  window.webkit.messageHandlers.notes.postMessage(message);
-});
+const bridge = connectNative(window);
+const defaults = windows ? { ...defaultSettings, ...windowsDefaults } : defaultSettings;
+if (windows) prepareWindows(bridge);
 window.totNotes = { receive: value => bridge.receive(value), selectAll: () => selectAllNoteText(workspace.active?.editor) };
-let settings = { ...defaultSettings };
+let settings = { ...defaults };
 let previewSkin: Skin | undefined;
 let loadFailed = false;
 let initialLoading = true;
@@ -45,6 +47,7 @@ let systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? 
 let systemSolid = false;
 let preferenceQueue = Promise.resolve();
 let preferenceError: Error | undefined;
+let statusDetail = '';
 let preferenceRevision = 0;
 let exportInProgress = false;
 let historyOpen = false;
@@ -53,61 +56,78 @@ let archiveBusy = false;
 let operationError: { message: string; retry?: () => Promise<void> } | undefined;
 const busy = (): boolean => initialLoading || historyOpen || hotKeyRecording || archiveBusy || exportInProgress || !!document.querySelector('dialog[open]');
 interface PageOverview { pageID: string; snapshot?: NoteSnapshot | null; error?: string }
-const pageOverviews = new Map<string, { title: string; hasContent: boolean; error?: string }>();
+interface PageView extends ReturnType<typeof describeNote> {
+  document?: NoteSnapshot['document']; scrollTop?: number; error?: string; revision: number;
+}
+const pageOverviews = new Map<string, PageView>();
+const pagePreview = document.querySelector<HTMLElement>('#page-preview')!;
+let previewPageID: string | undefined;
+let hoveredPageID: string | undefined;
+let stripPointer: {x:number;y:number} | undefined;
+let overviewGeneration = 0;
 async function refreshPageOverview(): Promise<void> {
+  const generation = ++overviewGeneration;
   const overview = await bridge.request<PageOverview[]>('listPages');
-  if (!Array.isArray(overview)) return;
+  if (generation !== overviewGeneration || !Array.isArray(overview)) return;
   for (const page of overview) if (page.pageID !== workspace.active?.pageID) {
-    pageOverviews.set(page.pageID, { ...describeNote(page.snapshot?.document), error: page.error });
+    // 读取七页期间可能已经编辑并切走，迟到的摘要不能覆盖更新的正文。
+    const revision = page.snapshot?.revision ?? 0;
+    if ((pageOverviews.get(page.pageID)?.revision ?? 0) > revision) continue;
+    pageOverviews.set(page.pageID, { ...describeNote(page.snapshot?.document), error: page.error,
+      document: page.snapshot?.document, scrollTop: page.snapshot?.selection?.scrollTop, revision });
   }
-  renderContent();
+  renderAppearance();
+  if (hoveredPageID) previewPage(hoveredPageID, true);
 }
 const workspace = new NoteWorkspace(document.querySelector('#editor')!, id => bridge.request<LoadedPage>('loadPage', { pageID: id }),
   snapshot => bridge.request<SaveReceipt>('save', snapshot));
 
 const surfaces = new NoteSurfaces(() => workspace.active?.editor.commands.focus(undefined, { scrollIntoView:false }));
-let undoCleanup: { pageID:string; document:string } | undefined;
+let undoCleanup: { session:NoteSession; document:string } | undefined;
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
 function setStatus(text: string, error = false): void {
-  status.title = text; status.dataset.error = String(error);
-  status.textContent = error ? (loadFailed && !workspace.active ? '无法读取' : workspace.active?.coordinator.status === 'error' ? '尚未保存' : preferenceError ? '设置未保存' : '操作未完成') : text;
+  const failed = workspace.failedSession;
+  statusDetail = text; status.dataset.error = String(error);
+  status.textContent = error ? (loadFailed && !workspace.active ? '无法读取' : failed ? '尚未保存' : preferenceError ? '设置未保存' : '操作未完成') : text;
   document.querySelector<HTMLElement>('#error-banner')!.hidden = !error;
-  document.querySelector('#error-heading')!.textContent = workspace.active?.coordinator.status === 'error' ? '这次修改还没有保存' : '这项操作还未完成';
-  document.querySelector('#error-summary')!.textContent = workspace.active?.coordinator.status === 'error' ? '内容仍在窗口中，请重试保存或先导出一份副本。' : text;
+  document.querySelector('#error-heading')!.textContent = failed ? '这次修改还没有保存' : '这项操作还未完成';
+  document.querySelector('#error-summary')!.textContent = failed && failed !== workspace.active
+    ? '「' + pageName(settings, failed.pageID) + '」的修改尚未保存，请重试保存。'
+    : failed ? '内容仍在窗口中，请重试保存或先导出一份副本。' : text;
   document.body.classList.toggle('error', error); retry.hidden = !error;
   document.querySelector<HTMLButtonElement>('#error-details-button')!.hidden = !error;
 }
 function showError(error: unknown, retryAction?: () => Promise<void>): void {
   const message = error instanceof Error ? error.message : '操作失败，内容仍保留在窗口中';
-  if (workspace.active?.coordinator.status !== 'error' && !preferenceError) operationError = { message, retry: retryAction };
-  if (operationError) renderSaveStatus(); else setStatus(message, true);
+  if (!workspace.failedSession && !preferenceError) operationError = { message, retry: retryAction };
+  if (operationError || workspace.failedSession) renderSaveStatus(); else setStatus(message, true);
 }
+const guide = setupGuide(saveSettings, closePanels, insertCurrentTask);
+const filed = setupFiledPages(workspace,bridge,surfaces,id=>pageName(settings,id),pageID=>saveSettings({pageID}),busy,showError);
+document.querySelector('#collapse-note')!.addEventListener('click', () => {
+  if (busy() || workspace.changingPage || workspace.active?.editor.view.composing) return;
+  cancelPagePreview(); surfaces.close(false); void bridge.request('collapseNote').catch(showError);
+});
 function renderAppearance(): void {
-  const dark = settings.theme === 'dark' || (settings.theme === 'system' && systemDark);
+  guide.render(settings);
+  const dark = (previewSkin ?? settings.skin) === 'moon' || settings.theme === 'dark' || (settings.theme === 'system' && systemDark);
   document.body.classList.toggle('dark', dark); document.body.classList.toggle('solid', settings.reduceTransparency || systemSolid);
   const skin = previewSkin ?? settings.skin;
   document.body.dataset.skin = skin;
   document.body.classList.toggle('without-decorations', !settings.decorations);
   const family = settings.fontFamily === 'auto' ? (skins.find(item => item.id === skin)?.font ?? 'system') : settings.fontFamily;
-  document.body.style.setProperty('--note-font-family', family === 'hand' ? '"Jot WenKai", var(--font-ui)' : family === 'serif' ? '"Songti SC", "STSong", serif' : 'var(--font-ui)');
+  document.body.style.setProperty('--note-font-family', family === 'hand' ? '"Jot WenKai", var(--font-ui)' : family === 'serif' ? '"Songti SC", "STSong", "SimSun", "宋体", serif' : 'var(--font-ui)');
   document.querySelector<HTMLSelectElement>('#font-family')!.value = settings.fontFamily;
   document.querySelectorAll<HTMLButtonElement>('[data-preview-skin]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.previewSkin === settings.skin));
     button.classList.toggle('is-preview', button.dataset.previewSkin === previewSkin);
   });
-  document.querySelector('#skin-preview-status')!.textContent = previewSkin ? `预览 · ${skins.find(item => item.id === previewSkin)?.name}` : '悬停预览 · 点击选定';
   // 保留已保存的字号档位值，渲染为紧凑版的 13 / 14 / 16 pt，避免重置用户的档位选择。
   document.body.style.setProperty('--editor-font', `${settings.fontSize - 2}px`);
+  renderPageHeader(previewPageID ?? workspace.active?.pageID);
   const page = pages.find(page => page.id === workspace.active?.pageID) ?? pages[2];
-  document.body.style.setProperty('--page-color', dark ? page.dark : page.color);
-  document.body.style.setProperty('--page-rgb', page.rgb);
-  const index = pages.indexOf(page);
-  document.body.style.setProperty('--accent', dark ? page.dark : ['#8c6a1a','#9a5734','#a34260','#7d5d93','#6b6474','#2d7480','#59703f'][index]);
-  tabs.style.setProperty('--active-page', String(index));
-  document.querySelector<HTMLElement>('.page-track')!.hidden = !workspace.active;
-  document.querySelector('#page-index')!.textContent = String(index + 1).padStart(2,'0');
-  document.querySelector('#current-page-name')!.textContent = pageName(settings,page.id);
+  tabs.style.setProperty('--active-page', String(pages.indexOf(page)));
   document.querySelector('#notes-title')!.textContent = `当前页 · ${pageName(settings,page.id)}`;
   tabs.querySelectorAll<HTMLButtonElement>('button').forEach((button, index) => {
     button.style.setProperty('--dot', dark ? pages[index].dark : pages[index].color);
@@ -116,18 +136,22 @@ function renderAppearance(): void {
     button.classList.toggle('has-content', summary?.hasContent === true);
     button.classList.toggle('unavailable', !!summary?.error);
     const title = summary?.error ? '无法读取' : summary ? summary.title || (summary.hasContent ? '未填写文字' : '空白页') : '正在读取';
-    button.querySelector('.tip-name')!.textContent = pageName(settings, pages[index].id);
-    button.querySelector('.tip-copy')!.textContent = title;
     button.setAttribute('aria-label', `第 ${index + 1} 页 · ${pageName(settings, pages[index].id)} · ${title}`);
   });
   renderShortcuts();
   document.body.classList.toggle('pinned', settings.pinned);
   scheduleDragRegion();
   pin.setAttribute('aria-pressed', String(settings.pinned));
-  pin.setAttribute('aria-label', settings.pinned ? '取消置顶' : '置顶便签'); pin.title = settings.pinned ? '取消置顶' : '置顶便签';
+  pin.setAttribute('aria-label', settings.pinned ? '取消置顶' : '置顶便签');
 
   document.querySelector<HTMLInputElement>('#solid-toggle')!.checked = settings.reduceTransparency;
-  document.querySelector<HTMLInputElement>('#usage-toggle')!.checked = settings.usageStatistics;
+  if (windows) {
+    document.querySelector<HTMLInputElement>('#auto-update')!.checked = settings.autoUpdate === true;
+    document.querySelector<HTMLInputElement>('#edge-toggle')!.checked = settings.edgeEnabled !== false;
+    document.querySelectorAll<HTMLButtonElement>('[data-edge-skin]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.edgeSkin === edgeSkin(settings.edgeSkin)));
+    });
+  }
   document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(button => {
     button.classList.toggle('selected', button.dataset.theme === settings.theme); button.setAttribute('aria-pressed', String(button.dataset.theme === settings.theme));
   });
@@ -135,48 +159,104 @@ function renderAppearance(): void {
     button.classList.toggle('selected', Number(button.dataset.font) === settings.fontSize); button.setAttribute('aria-pressed', String(Number(button.dataset.font) === settings.fontSize));
   });
 }
+function renderPageHeader(pageID?: string): void {
+  const dark = document.body.classList.contains('dark');
+  const page = pages.find(page => page.id === pageID) ?? pages[2];
+  document.body.style.setProperty('--page-color', dark ? page.dark : page.color);
+  document.body.style.setProperty('--page-rgb', page.rgb);
+  const index = pages.indexOf(page);
+  document.body.style.setProperty('--accent', dark ? page.dark : ['#8c6a1a','#9a5734','#a34260','#7d5d93','#6b6474','#2d7480','#59703f'][index]);
+
+  document.querySelector<HTMLElement>('.page-track')!.hidden = !workspace.active;
+  document.querySelector('#page-index')!.textContent = String(index + 1).padStart(2,'0');
+  document.querySelector('#current-page-name')!.textContent = pageName(settings,page.id);
+}
+
+// 借用已有的七页快照，只替换可见内容，原编辑器保持焦点、选区及滚动位置。
+function previewPage(id?: string, refresh = false): void {
+  const active = workspace.active;
+  const page = id ? pageOverviews.get(id) : undefined;
+  if (!active || id === active.pageID || !page || page.error || busy() || surfaces.current ||
+      active.editor.view.composing || !active.editor.isEditable) id = undefined;
+  if (previewPageID === id && !refresh) return;
+  pagePreview.replaceChildren();
+  if (id && page?.document && page.hasContent) {
+    try {
+      renderDocumentPreview(pagePreview, page.document, active?.editor.schema);
+      if (settings.hideCompleted) {
+        for (const item of pagePreview.querySelectorAll('li[data-checked=true]')) {
+          if (!item.querySelector('li[data-checked=false]')) item.classList.add('completed-folded');
+        }
+      }
+    }
+    catch { id = undefined; }
+  }
+  previewPageID = id;
+  pagePreview.hidden = !id;
+  document.body.classList.toggle('previewing-page', !!id);
+  document.body.classList.toggle('previewing-empty', !!id && !page?.hasContent);
+  if (id) {
+    pagePreview.scrollTop = workspace.scrollPosition(id) ?? page?.scrollTop ?? 0;
+    const text = pagePreview.textContent ?? '';
+    document.body.classList.toggle('full-page', text.length > 88 || pagePreview.scrollHeight > pagePreview.clientHeight);
+    count.textContent = String(Array.from(text.replace(/\s/g, '')).length) + ' 字';
+  } else {
+    renderPageStats();
+  }
+  renderPageHeader(id ?? active?.pageID);
+}
+
 function renderContent(): void {
+  if (previewPageID) {
+    previewPageID = undefined;
+    pagePreview.hidden = true;
+    pagePreview.replaceChildren();
+    document.body.classList.remove('previewing-page','previewing-empty');
+  }
+  filed.changed();
   const session = workspace.active;
-  const doc = session?.editor.state.doc;
   if (session) {
-    pageOverviews.set(session.pageID, describeNote(session.editor.getJSON()));
+    const documentJSON = session.editor.getJSON();
+    pageOverviews.set(session.pageID, { ...describeNote(documentJSON), document: documentJSON, scrollTop: session.scrollTop, revision: session.revision });
     setCompletedFold(session.editor, settings.hideCompleted);
-    const completed = completedSummary(session.editor.getJSON());
+    const completed = completedSummary(documentJSON);
     const toggle = document.querySelector<HTMLButtonElement>('#completed-summary')!;
     toggle.hidden = completed.total === 0;
     toggle.textContent = `${settings.hideCompleted ? '已隐藏' : '已完成'} ${completed.total} 项`;
     document.querySelector('#fold-completed')!.textContent = settings.hideCompleted ? '显示已完成' : '隐藏已完成';
     document.querySelector<HTMLButtonElement>('#clear-completed')!.disabled = completed.removable === 0;
     document.querySelector('#clear-completed')!.textContent = `移除 ${completed.removable} 项已完成待办`;
-    if (undoCleanup && (undoCleanup.pageID !== session.pageID || undoCleanup.document !== JSON.stringify(session.editor.getJSON()))) { undoCleanup = undefined; document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; }
+    if (undoCleanup && (undoCleanup.session !== session || undoCleanup.document !== JSON.stringify(session.editor.getJSON()))) { undoCleanup = undefined; document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; }
   }
-  // 无文字的待办、标题或列表仍有可见结构，不能覆盖整页空白提示。
-  hint.hidden = !(doc?.childCount === 1 && doc.firstChild?.type.name === 'paragraph' && doc.firstChild.content.size === 0);
-  count.textContent = `${Array.from((session?.editor.getText() ?? '').replace(/\s/g, '')).length} 字`;
+  hint.hidden = !session || !isBlankPage(session.editor);
+  renderPageStats();
   renderAppearance();
   document.querySelectorAll<HTMLButtonElement>('[data-format]').forEach(button => {
     const active = !!session && formatActive(session.editor, button.dataset.format as Format);
     button.setAttribute('aria-pressed', String(active)); button.classList.toggle('selected', active);
   });
 }
+function renderPageStats(): void {
+  const session = workspace.active;
+  const doc = session?.editor.state.doc;
+  count.textContent = `${Array.from((session?.editor.getText() ?? '').replace(/\s/g, '')).length} 字`;
+  document.body.classList.toggle('full-page', (doc?.textContent.length ?? 0) > 88 || (doc?.childCount ?? 0) > 6 ||
+    ((session?.editor.view.dom.lastElementChild?.getBoundingClientRect().bottom ?? 0) - (session?.editor.view.dom.getBoundingClientRect().top ?? 0)) > document.querySelector('#editor')!.clientHeight * .72);
+}
 workspace.onChange = renderContent;
 let lastUsageAttempt = 0;
 function recordUsage(): void {
-  if (!settings.usageStatistics || initialLoading || Date.now() - lastUsageAttempt < 60_000) return;
+  if (windows || !settings.usageStatistics || initialLoading || Date.now() - lastUsageAttempt < 60_000) return;
   lastUsageAttempt = Date.now();
   void bridge.request('usageActivity').catch(() => {});
 }
-workspace.onEdit = recordUsage;
+workspace.onEdit = () => { recordUsage(); };
 document.querySelector('#editor')!.addEventListener('pointerdown', recordUsage);
-document.querySelector('#usage-toggle')!.addEventListener('change', event => {
-  const input = event.target as HTMLInputElement;
-  if (busy()) { input.checked = settings.usageStatistics; return; }
-  saveSettings({ usageStatistics: input.checked });
-});
 function renderSaveStatus(): void {
   const session = workspace.active;
-  const state = session?.coordinator.status ?? 'saved';
-  const error = session?.coordinator.error;
+  const failed = workspace.failedSession;
+  const state = failed ? 'error' : session?.coordinator.status ?? 'saved';
+  const error = failed?.coordinator.error;
   if (loadFailed && !session) { setStatus(operationError?.message ?? '正文加载失败，请重新加载', true); retry.textContent = '重新加载'; return; }
   retry.textContent = preferenceError && state !== 'error' ? '重试设置' : operationError && state !== 'error' ? (operationError.retry ? '重试操作' : '查看详情') : '重试保存';
   if (preferenceError && state !== 'error') {
@@ -188,11 +268,11 @@ function renderSaveStatus(): void {
 workspace.onStatus = renderSaveStatus;
 function saveSettings(patch: Partial<AppSettings>): void {
   settings = { ...settings, ...patch }; renderAppearance();
-  const next = { ...settings };
   const revision = ++preferenceRevision;
   preferenceQueue = preferenceQueue.then(async () => {
     try {
-      await bridge.request('setSettings', next);
+      // 排队期间托盘、窗口和快捷键可能已更新，发送时再取得完整设置。
+      await bridge.request('setSettings', { ...settings });
       if (revision === preferenceRevision) preferenceError = undefined;
     } catch (error) {
       // 旧设置的失败不能覆盖更新的选择；最新失败保持可见，直到真正重试成功。
@@ -209,37 +289,63 @@ function editingAvailable(): void {
 async function selectPage(pageID: string): Promise<void> {
   if (busy()) return;
   closePanels();
+  hoveredPageID = undefined;
   try {
     await workspace.activate(pageID);
-    if (workspace.active?.pageID === pageID) { editingAvailable(); saveSettings({ pageID }); }
-  } catch (error) { showError(error); }
+    if (workspace.active?.pageID === pageID) { editingAvailable(); saveSettings({ pageID }); guide.advance('pages'); }
+  } catch (error) { previewPage(); showError(error); }
 }
+// 折叠条与主窗的圆点位置不同。展开使按钮移到指针下时，等指针真正移动再试读。
+function stillAtStrip(event: PointerEvent): boolean {
+  return !!stripPointer && Math.hypot(event.clientX-stripPointer.x,event.clientY-stripPointer.y)<2;
+}
+function hoverTab(event: PointerEvent, id: string): void {
+  if (event.buttons || event.pointerType === 'touch') return;
+  if (stillAtStrip(event)) return;
+  stripPointer=undefined;
+  hoveredPageID=id;
+  previewPage(id);
+}
+if (windows) document.addEventListener('pointermove',event=>{
+  if (!stripPointer || !(event.target instanceof Element)) return;
+  if (stillAtStrip(event)) {
+    if (tabs.contains(event.target)) event.stopPropagation();
+    return;
+  }
+  stripPointer=undefined;
+  const id=event.target.closest<HTMLElement>('.page-tab')?.dataset.page;
+  if (id) hoverTab(event,id);
+},true);
 pages.forEach((page, index) => {
   const button = document.createElement('button'); button.type = 'button'; button.className = 'page-tab'; button.dataset.page = page.id;
   button.disabled = true;
   button.setAttribute('aria-label', `第 ${index + 1} 页 · ${page.name}`);
-  const tooltip = document.createElement('span'); tooltip.className = 'page-tip'; tooltip.id = `tip-${page.id}`; tooltip.setAttribute('role','tooltip');
-  const title = document.createElement('span'); title.className = 'tip-title';
-  const name = document.createElement('span'); name.className = 'tip-name'; name.textContent = page.name;
-  const key = document.createElement('kbd'); key.textContent = `⌘${index + 1}`; title.append(name,key);
-  const copy = document.createElement('span'); copy.className = 'tip-copy'; tooltip.append(title,copy); button.append(tooltip); button.setAttribute('aria-describedby',tooltip.id);
+  button.setAttribute('aria-keyshortcuts', (windows ? 'Control+' : 'Meta+') + (index + 1));
+  button.addEventListener('pointerenter', event => hoverTab(event,page.id));
   button.addEventListener('click', () => { void selectPage(page.id); }); tabs.append(button);
 });
 
 setupPageDock(tabs);
+const cancelPagePreview = () => { hoveredPageID = undefined; previewPage(); };
+tabs.addEventListener('pointerleave', cancelPagePreview);
+tabs.addEventListener('pointercancel', cancelPagePreview);
+window.addEventListener('blur', cancelPagePreview);
+document.addEventListener('keydown', cancelPagePreview, true);
+document.addEventListener('beforeinput', cancelPagePreview, true);
+document.addEventListener('compositionstart', cancelPagePreview, true);
 const track = document.createElement('span'); track.className = 'page-track'; track.setAttribute('aria-hidden','true'); tabs.append(track);
 function closePanels(): void { surfaces.close(false); }
 function togglePanel(id: string): void {
   if (busy() || workspace.active?.editor.view.composing) return;
   if (surfaces.current === id) { surfaces.close(); return; }
-  surfaces.show(id, id === 'settings' || id === 'backup-panel' ? 'notes' : undefined);
-  if (id === 'skins') document.querySelector<HTMLElement>('#skins [aria-pressed=true]')?.scrollIntoView?.({ block:'nearest' });
+  surfaces.show(id, id === 'settings' ? 'notes' : undefined);
+  if (id === 'skins') revealSelectedSkin();
 }
 for (const id of ['settings','format','notes','skins']) document.querySelector(`#${id}-button`)!.addEventListener('click', () => togglePanel(id));
-document.querySelector('#skins-button')!.addEventListener('keydown', event => {
-  const key = event as KeyboardEvent;
-  if (!['ArrowUp','ArrowDown'].includes(key.key) || busy()) return;
-  key.preventDefault(); if (surfaces.current !== 'skins') togglePanel('skins');
+document.querySelector('#close-skins')!.addEventListener('click', () => surfaces.close());
+document.querySelector<HTMLButtonElement>('#skins-button')!.addEventListener('keydown', event => {
+  if (!isSkinArrow(event) || busy() || workspace.active?.editor.view.composing) return;
+  event.preventDefault(); if (surfaces.current !== 'skins') togglePanel('skins');
   document.querySelector<HTMLButtonElement>('#skins [aria-pressed=true]')?.focus({ preventScroll:true });
 });
 document.querySelector('#help-button')!.addEventListener('click', () => togglePanel('help-panel'));
@@ -250,7 +356,8 @@ for (const format of formats) {
   const markLabels: Partial<Record<Format,string>> = {bold:'B',italic:'I',strike:'S'};
   button.dataset.format = format.id; button.textContent = markLabels[format.id] ?? format.label;
   if (format.id === 'code') button.innerHTML = '<svg aria-hidden="true"><use href="#i-code"/></svg>';
-  button.setAttribute('aria-label',format.label); button.title = `${format.label}${format.shortcut ? ' · '+format.shortcut : ''}`;
+  button.setAttribute('aria-label', format.label);
+  if (format.shortcut) button.setAttribute('aria-description', keyLabel(format.shortcut));
   // 鼠标操作保留编辑选区；键盘操作同样使用编辑器保存的逻辑选区。
   button.addEventListener('mousedown', event => event.preventDefault());
   button.addEventListener('click', () => {
@@ -282,15 +389,30 @@ function previewAppearance(skin?: Skin): void {
   // 原生尖角同步临时配色；该消息不修改偏好或正文。
   void bridge.request('previewSkin', { skin: skin ?? null }).catch(showError);
 }
-setupSkinPicker(previewAppearance, skin => {
+const revealSelectedSkin = setupSkinPicker(previewAppearance, skin => {
   if (busy()) return;
-  saveSettings({ skin }); surfaces.close();
+  saveSettings({ skin }); surfaces.close(); guide.advance('theme');
 });
-surfaces.onClose = id => { if (id === 'skins') previewAppearance(); };
+surfaces.onClose = id => {
+  if (id === 'skins') previewAppearance();
+  if (id === 'history-panel') { historyOpen = false; historyTabGeneration++; }
+};
 window.addEventListener('blur', () => { if (surfaces.current === 'skins') surfaces.close(false); });
 document.querySelector('#font-family')!.addEventListener('change', event => {
   if (busy()) { renderAppearance(); return; }
   saveSettings({ fontFamily: (event.target as HTMLSelectElement).value as AppSettings['fontFamily'] });
+});
+if (windows) document.querySelectorAll<HTMLButtonElement>('[data-edge-skin]').forEach(button =>
+  button.addEventListener('click', () => {
+    if (!busy()) saveSettings({ edgeSkin: edgeSkin(button.dataset.edgeSkin) });
+  }));
+if (windows) document.querySelector<HTMLInputElement>('#auto-update')!.addEventListener('change', event => {
+  saveSettings({autoUpdate:(event.currentTarget as HTMLInputElement).checked});
+});
+if (windows) document.querySelector<HTMLInputElement>('#edge-toggle')!.addEventListener('change', event => {
+  const input = event.currentTarget as HTMLInputElement;
+  if (busy()) { input.checked = settings.edgeEnabled !== false; return; }
+  saveSettings({ edgeEnabled: input.checked });
 });
 document.querySelector('#solid-toggle')!.addEventListener('change', event => {
   const input = event.target as HTMLInputElement;
@@ -298,22 +420,68 @@ document.querySelector('#solid-toggle')!.addEventListener('change', event => {
   saveSettings({ reduceTransparency: input.checked });
 });
 pin.addEventListener('click', () => { if (!busy()) saveSettings({ pinned: !settings.pinned }); });
+function insertCurrentTask(text?: string): boolean {
+  const editor = workspace.active?.editor;
+  if (busy() || workspace.changingPage || !editor?.isEditable || editor.view.composing) return false;
+  closePanels();
+  return text ? appendTask(editor, text) : insertTask(editor);
+}
 for (const id of ['insert-task','empty-insert-task']) document.getElementById(id)!.addEventListener('click', () => {
-  if (busy() || !workspace.active?.editor.isEditable || workspace.active.editor.view.composing) return;
-  closePanels(); insertTask(workspace.active.editor);
+  if (!guide.tryInsertExample()) insertCurrentTask();
 });
-document.querySelector('#history-button')!.addEventListener('click', () => {
-  if (busy() || !workspace.active) return;
-  closePanels(); historyOpen = true;
-  document.querySelector('#history-message')!.textContent = '正在读取历史版本…'; surfaces.show('history-panel','notes');
+let historyTab: 'filed' | 'snapshots' = 'filed';
+let historyTabGeneration = 0;
+type FiledPreview = { entry: FiledEntry; entries: FiledEntry[] };
+function switchHistoryTab(tab: 'filed' | 'snapshots', preview?: FiledPreview): void {
+  if (tab === 'snapshots' && !workspace.active) return;
+  historyTab = tab;
+  const generation = ++historyTabGeneration;
+  document.querySelectorAll<HTMLButtonElement>('[data-history-tab]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.historyTab === tab));
+  });
+  document.querySelector<HTMLElement>('#history-tab-filed')!.hidden = tab !== 'filed';
+  document.querySelector<HTMLElement>('#history-tab-snapshots')!.hidden = tab !== 'snapshots';
+  surfaces.onBack = undefined;
+  if (tab === 'filed') {
+    historyOpen = false;
+    if (preview) filed.openEntry(preview.entry, preview.entries); else filed.openList();
+    return;
+  }
+  const session = workspace.active!;
+  historyOpen = true;
+  beginHistoryLoad();
   void (async () => {
     await workspace.flush();
-    const entries = await bridge.request<HistoryEntry[]>('listHistory', { pageID: workspace.active!.pageID });
+    if (generation !== historyTabGeneration) return;
+    const entries = await bridge.request<HistoryEntry[]>('listHistory', { pageID: session.pageID });
+    if (generation !== historyTabGeneration || surfaces.current !== 'history-panel' || historyTab !== 'snapshots') return;
     showHistory(entries, async backupID => {
       await workspace.restoreActive((pageID, expectedRevision) => bridge.request<NoteSnapshot>('restoreHistory', { pageID, backupID, expectedRevision }));
       void refreshPageOverview().catch(showError);
-    }, () => { historyOpen = false; if (!surfaces.current) workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }, surfaces, pageName(settings,workspace.active!.pageID));
-  })().catch(error => { historyOpen = false; surfaces.show('notes'); showError(error); });
+    }, () => { historyOpen = false; if (!surfaces.current) workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }, surfaces, pageName(settings, session.pageID));
+  })().catch(error => {
+    if (generation !== historyTabGeneration) return;
+    historyOpen = false;
+    if (surfaces.current === 'history-panel') document.querySelector('#history-message')!.textContent = error instanceof Error ? error.message : '无法读取历史版本';
+    showError(error);
+  });
+}
+function openHistoryPanel(preview?: FiledPreview): void {
+  if (busy() || !workspace.active || workspace.changingPage) return;
+  closePanels();
+  surfaces.show('history-panel', preview ? undefined : 'notes');
+  switchHistoryTab('filed', preview);
+}
+document.querySelector('#history-button')!.addEventListener('click', () => openHistoryPanel());
+document.querySelector('#close-history')!.addEventListener('click', () => {
+  if (!initialLoading && !hotKeyRecording && !archiveBusy && !exportInProgress && !document.querySelector('dialog[open]')) surfaces.back();
+});
+document.querySelectorAll<HTMLButtonElement>('[data-history-tab]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (archiveBusy || exportInProgress || hotKeyRecording) return;
+    const next = button.dataset.historyTab as 'filed' | 'snapshots';
+    if (next !== historyTab) switchHistoryTab(next);
+  });
 });
 async function exportNote(all = false): Promise<void> {
   if (busy()) return;
@@ -344,7 +512,6 @@ async function exportNote(all = false): Promise<void> {
     }
   }
 }
-document.querySelector('#export-all')!.addEventListener('click', () => { void exportNote(true).catch(showError); });
 const editableShortcuts = document.querySelector('#editable-shortcuts')!;
 for (const action of [{ id: 'global', label: '打开 / 收起便签' }, ...shortcutActions]) {
   const row = document.createElement('div'); row.className = 'shortcut-row';
@@ -353,7 +520,7 @@ for (const action of [{ id: 'global', label: '打开 / 收起便签' }, ...short
   const button = document.createElement('button'); button.type = 'button'; button.className = 'shortcut-key'; button.dataset.shortcut = action.id;
   button.setAttribute('aria-label', `修改${action.label}快捷键`);
   const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'shortcut-reset'; reset.textContent = '↺'; reset.dataset.resetShortcut = action.id;
-  reset.title = `恢复${action.label}默认快捷键`; reset.setAttribute('aria-label', reset.title);
+  reset.setAttribute('aria-label', `恢复${action.label}默认快捷键`);
   button.addEventListener('click', () => { void changeShortcut(action.id, button); });
   reset.addEventListener('click', () => { void changeShortcut(action.id, button, true); });
   row.append(label, button, reset); editableShortcuts.append(row);
@@ -362,12 +529,12 @@ function renderShortcuts(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-shortcut]')) {
     const id = button.dataset.shortcut!;
     const key = id === 'global' ? settings.hotKey : settings.shortcuts[id as ShortcutAction];
-    const original = id === 'global' ? defaultSettings.hotKey : defaultShortcuts[id as ShortcutAction];
+    const original = id === 'global' ? defaults.hotKey : defaults.shortcuts[id as ShortcutAction];
     if (!button.classList.contains('is-recording')) button.textContent = key.label;
     button.disabled = hotKeyRecording;
     document.querySelector<HTMLButtonElement>(`[data-reset-shortcut="${id}"]`)!.disabled = hotKeyRecording || (key.keyCode === original.keyCode && key.modifiers === original.modifiers);
   }
-  document.querySelector<HTMLElement>('#search-button')!.title = `查找便签 · ${settings.shortcuts.search.label}`;
+  document.querySelector('#search-button')!.setAttribute('aria-description', settings.shortcuts.search.label);
   document.querySelector('#export span')!.textContent = settings.shortcuts.export.label;
 }
 async function changeShortcut(action: string, button: HTMLButtonElement, reset = false): Promise<void> {
@@ -380,8 +547,9 @@ async function changeShortcut(action: string, button: HTMLButtonElement, reset =
   if (!reset && button.dataset.shortcut) { button.classList.add('is-recording'); button.textContent = '请按组合键…'; }
   button.disabled = true; renderShortcuts(); feedback(reset ? '正在恢复默认…' : '按下新组合键，Esc 取消');
   try {
-    await workspace.flush(); await preferenceQueue;
-    const key = reset ? (action === 'global' ? defaultSettings.hotKey : defaultShortcuts[action as ShortcutAction]) : await bridge.request<HotKeySettings | null>('recordHotKey', undefined, null);
+    await flushAll();
+    const key = reset ? (action === 'global' ? defaults.hotKey : defaults.shortcuts[action as ShortcutAction])
+      : windows ? await recordWindowsKey(bridge) : await bridge.request<HotKeySettings | null>('recordHotKey', undefined, null);
     if (!key) { feedback('已取消，原快捷键保持不变'); return; }
     const saved = await bridge.request<AppSettings>(action === 'global' ? 'setHotKey' : 'setShortcut', action === 'global' ? key : { action, key, reset });
     if (action === 'global') settings.hotKey = saved.hotKey;
@@ -394,26 +562,37 @@ async function changeShortcut(action: string, button: HTMLButtonElement, reset =
     renderAppearance();
   }
 }
+// 等设置回执时仍可能发生输入、切页或新的设置请求。两边都已落盘才能关闭。
+async function flushAll(): Promise<void> {
+  for (;;) {
+    await workspace.flush();
+    const pending = preferenceQueue;
+    await pending;
+    if (pending === preferenceQueue && !workspace.needsFlush) return;
+  }
+}
 async function saveNow(): Promise<void> {
   if (busy()) return;
-  try { await workspace.flush(); await preferenceQueue; renderSaveStatus(); }
+  try { await flushAll(); renderSaveStatus(); }
   finally { workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }
 }
 exportButton.addEventListener('click', () => { closePanels(); void exportNote().catch(error => showError(error, () => exportNote())); });
 retry.addEventListener('click', () => {
   if (loadFailed) { void loadNote(); return; }
-  if (operationError && !preferenceError && workspace.active?.coordinator.status !== 'error') {
+  if (operationError && !preferenceError && !workspace.failedSession) {
     const action = operationError.retry; if (!action) { openErrorDetails(); return; }
     operationError = undefined; void action().then(renderSaveStatus).catch(error => showError(error, action)); return;
   }
   void (async () => {
     if (preferenceError) { saveSettings({}); await preferenceQueue; }
+    const failed = workspace.failedSession;
     await workspace.flush(); renderSaveStatus();
+    if (failed && failed !== workspace.active) void refreshPageOverview().catch(showError);
     workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false });
   })().catch(showError);
 });
 document.querySelector('#close')!.addEventListener('click', () => { void bridge.request('hide').catch(showError); });
-document.querySelector('#check-updates')!.addEventListener('click', () => { void bridge.request('checkForUpdates').catch(showError); });
+document.querySelector('#check-updates')!.addEventListener('click', () => { void bridge.request('checkForUpdates', undefined, null).catch(showError); });
 document.querySelector('#quit')!.addEventListener('click', () => { void bridge.request('quit').catch(showError); });
 function runShortcut(action: ShortcutAction): void {
   if (busy()) return;
@@ -428,40 +607,85 @@ document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
   if (document.querySelector('dialog[open]') || hotKeyRecording) return;
   if (event.isComposing || event.keyCode === 229 || workspace.active?.editor.view.composing) return;
-  if (historyOpen || archiveBusy) { if (event.key === 'Escape' && surfaces.onBack) { event.preventDefault(); surfaces.back(); } return; }
-  const shortcut = shortcutActions.find(action => matchesShortcut(event, settings.shortcuts[action.id]));
+  // Windows 在捕获阶段接管宿主快捷键，斜杠菜单仍由编辑器优先取消。
+  if (windows && event.key === 'Escape' && document.querySelector('.slash-menu')) return;
+  if (historyOpen || archiveBusy) { if (event.key === 'Escape') { event.preventDefault(); if (surfaces.onBack || historyOpen) surfaces.back(); } return; }
+  const matches = windows ? matchesWindowsKey : matchesShortcut;
+  const shortcut = shortcutActions.find(action => matches(event, settings.shortcuts[action.id]));
   if (shortcut) { event.preventDefault(); runShortcut(shortcut.id); return; }
   if (event.key === 'Escape' && search.isOpen) { event.preventDefault(); search.close(); workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); return; }
-  if (event.metaKey && !event.altKey && !event.shiftKey && !event.ctrlKey && /^[1-7]$/.test(event.key)) { event.preventDefault(); void selectPage(pages[Number(event.key) - 1].id); }
+  const primary = windows ? event.ctrlKey && !event.metaKey : event.metaKey && !event.ctrlKey;
+  if (primary && !event.altKey && !event.shiftKey) {
+    if (/^[1-7]$/.test(event.key)) { event.preventDefault(); void selectPage(pages[Number(event.key) - 1].id); }
+    if (windows && [87,81,83].includes(event.keyCode)) {
+      event.preventDefault();
+      if (event.keyCode === 83) void saveNow().catch(showError);
+      else void bridge.request(event.keyCode === 87 ? 'hide' : 'quit').catch(showError);
+    }
+  }
   if (event.key === 'Escape') {
     event.preventDefault(); const open = !!surfaces.current;
-    if (open) surfaces.back(); else void bridge.request('hide').catch(showError);
+    if (open) surfaces.back();
+    else if (guide.active) guide.finish();
+    else void bridge.request('hide').catch(showError);
   }
-});
+}, windows);
 bridge.onCommand = message => {
   if (message.type === 'requestFlush') {
-    if (surfaces.current === 'skins') surfaces.close(false);
+    stripPointer=undefined;
+    cancelPagePreview();
+    if (windows && !busy()) { search.close(); surfaces.close(false); }
+    else if (surfaces.current === 'skins') surfaces.close(false);
     void (async () => {
       try {
         // 初次加载失败且始终只读时，不存在未保存编辑，允许正常退出。
         if (!workspace.active && !loadFailed) throw Error('编辑器尚未完成加载');
-        await workspace.flush(); await preferenceQueue;
+        await flushAll();
         if (preferenceError) throw Error(`设置未保存：${preferenceError.message}`);
         bridge.send({ type: 'flushResult', requestID: message.requestID, ok: true });
       } catch (error) {
-        showError(error); bridge.send({ type: 'flushResult', requestID: message.requestID, ok: false, error: status.title });
+        showError(error); bridge.send({ type: 'flushResult', requestID: message.requestID, ok: false, error: statusDetail });
       }
     })();
-  } else if (message.type === 'requestAppend') { quickAppend(); }
+  } else if (windows && message.type === 'updateStatus') {
+    const update = document.querySelector<HTMLButtonElement>('#check-updates')!;
+    update.disabled = message.busy === true;
+    update.textContent = String(message.text);
+  } else if (message.type === 'requestSettings') { if (!busy()) surfaces.show('settings'); }
+  else if (message.type === 'requestAppend') { quickAppend(); }
+  else if (message.type === 'widgetError') showError(Error('小组件摘要写入失败，请检查共享容器。'));
+  else if (message.type === 'widgetToggle' && typeof message.pageID === 'string' &&
+           typeof message.revision === 'number' && typeof message.index === 'number') {
+    void workspace.toggleFromWidget(message.pageID,message.revision,message.index)
+      .then(refreshPageOverview).catch(showError).finally(() => { void bridge.request('refreshWidget', windows ? {request:message.request} : undefined).catch(showError); });
+  }
   else if (message.type === 'requestPageStep') runShortcut(message.step === 1 ? 'next' : 'previous');
   else if (message.type === 'requestSearch') { openSearch(); }
   else if (message.type === 'requestSave') void saveNow().catch(showError);
-  else if (message.type === 'hotKeyRecording') {
+  else if (windows && message.type === 'recordedKey') {
+    window.dispatchEvent(new CustomEvent('jot-registered-key', {detail:message}));
+  } else if (message.type === 'hotKeyRecording') {
     document.querySelector('#shortcut-message')!.textContent = '按下新组合键，Esc 取消';
   } else if (message.type === 'nativeSettings') {
     const native = message.settings as AppSettings;
+    if (windows) settings.edgeEnabled = native.edgeEnabled !== false;
     settings.pinned = native.pinned; settings.windowWidth = native.windowWidth; settings.windowHeight = native.windowHeight; settings.hotKey = native.hotKey; renderAppearance();
-  } else if (message.type === 'windowMode') { renderWindowMode(message.floating === true, message.busy === true); }
+  } else if (message.type === 'quickPanel') {
+    if (message.mode === 'strip') {
+      if (windows && typeof message.pointerX==='number' && typeof message.pointerY==='number') {
+        stripPointer={x:message.pointerX,y:message.pointerY};
+        cancelPagePreview();
+      }
+      guide.advance('fold');
+    }
+  } else if (message.type === 'requestWindowMode') {
+    windowMode.click();
+  } else if (message.type === 'windowMode') {
+    const floating = message.floating === true;
+    const changed = windowMode.getAttribute('aria-pressed') !== String(floating);
+    renderWindowMode(floating, message.busy === true);
+    if (floating && !message.busy && (changed || message.moved)) guide.advance('float');
+  }
   else if (message.type === 'requestExport') void exportNote().catch(showError);
   else if (message.type === 'focusEditor') {
     scheduleDragRegion();
@@ -476,14 +700,27 @@ async function loadNote(): Promise<void> {
   initialLoading = true; loadFailed = false; operationError = undefined; retry.hidden = true;
   tabs.querySelectorAll<HTMLButtonElement>('button').forEach(button => { button.disabled = true; });
   try {
-    const result = await bridge.request<LoadedPage & { settings?: AppSettings; hotKeyError?: string; appendShortcut?: string; floating?: boolean }>('ready');
-    settings = { ...defaultSettings, ...result.settings }; renderAppearance(); renderWindowMode(result.floating === true);
+    const result = await bridge.request<LoadedPage & { settings?: AppSettings; firstUse?: boolean; hotKeyError?: string; appendShortcut?: string; floating?: boolean }>('ready');
+    settings = { ...defaults, ...result.settings, ...(windows ? { usageStatistics: false } : {}) };
+    // 旧版 Mac 宿主只接受八款皮肤，不具备单页归档和折叠能力。
+    if (!windows && result.settings?.hotKey && !('guideSeen' in result.settings) && result.firstUse === undefined) {
+      document.querySelectorAll<HTMLElement>('#collapse-note,#turn-page,#filed-button,#guide-replay,[data-preview-skin=moon],[data-preview-skin=ink],[data-preview-skin=citrus]').forEach(el => el.remove());
+      const row = document.createElement('label');
+      row.className = 'setting-row';
+      row.innerHTML = '<span>匿名使用统计</span><input type="checkbox" role="switch">';
+      const input = row.querySelector('input')!;
+      input.checked = settings.usageStatistics;
+      input.onchange = () => saveSettings({usageStatistics:input.checked});
+      document.querySelector('.update-row')!.before(row);
+    }
+    renderAppearance(); renderWindowMode(result.floating === true);
     if (result.hotKeyError) {
       const message = document.querySelector<HTMLElement>('#shortcut-message')!;
       message.textContent = result.hotKeyError; message.dataset.error = 'true';
     }
     await workspace.activate(settings.pageID, result);
     editingAvailable();
+    if (result.firstUse) guide.start();
     void loadLoginStatus();
     void refreshPageOverview().catch(showError);
   } catch (error) { loadFailed = true; hint.hidden = true; showError(error); retry.textContent = '重新加载'; retry.hidden = false; }
@@ -501,12 +738,23 @@ const search = setupSearch(async all => {
   });
 }, async (pageID, match) => {
   await workspace.activate(pageID);
-  const editor = workspace.active!.editor;
+  if (workspace.active?.pageID !== pageID) return;
+  const editor = workspace.active.editor;
   if (match.to > editor.state.doc.content.size || editor.state.doc.textBetween(match.from, match.to, '\n', '\n') !== match.text) throw Error('内容已变化，请使用刷新后的搜索结果');
   editor.commands.setTextSelection({ from: match.from, to: match.to });
-  editor.commands.focus(undefined, { scrollIntoView: false }); editor.commands.scrollIntoView();
   saveSettings({ pageID });
-}, showError, () => { surfaces.close(false); workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); });
+}, showError, jumped => {
+  // 关闭搜索页解除 inert 后再恢复焦点，否则 WebKit 可能仍把选区留在搜索框。
+  surfaces.close(false);
+  const editor = workspace.active?.editor;
+  editor?.view.focus();
+  if (jumped) editor?.commands.scrollIntoView();
+}, async () => {
+  const entries = await bridge.request<FiledEntry[]>('listFiledPages');
+  return entries.map(entry => ({ ...entry, pageName: pageName(settings, entry.snapshot.pageID) }));
+}, (entry, entries) => {
+  openHistoryPanel({ entry, entries });
+});
 function openSearch(): void { if (busy() || workspace.active?.editor.view.composing) return; surfaces.show('search-panel'); search.open(); }
 function quickAppend(): void {
   if (busy() || !workspace.active) return;
@@ -529,18 +777,22 @@ document.querySelector('#clear-completed')!.addEventListener('click', () => {
     await bridge.request('checkpoint', { pageID: session.pageID });
     session.editor.setEditable(true, false); const removed = completedSummary(session.editor.getJSON()).removable;
     if (!clearCompleted(session.editor)) throw Error('未能移除待办，正文保持不变');
-    undoCleanup = { pageID:session.pageID, document:JSON.stringify(session.editor.getJSON()) };
+    undoCleanup = { session, document:JSON.stringify(session.editor.getJSON()) };
     document.querySelector('#undo-message')!.textContent = `已移除 ${removed} 项已完成待办`; document.querySelector<HTMLElement>('#undo-toast')!.hidden = false;
-    clearTimeout(undoTimer); undoTimer = setTimeout(() => { document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; },6000);
+    clearTimeout(undoTimer); undoTimer = setTimeout(() => { undoCleanup = undefined; document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; },6000);
     session.editor.commands.focus(undefined, { scrollIntoView: false });
   })().catch(showError).finally(() => { archiveBusy = false; session.editor.setEditable(true, false); });
 });
 function openErrorDetails(): void {
   const dialog = document.querySelector<HTMLDialogElement>('#error-dialog')!;
-  document.querySelector('#error-description')!.textContent = status.title;
-  const saving = workspace.active?.coordinator.status === 'error';
-  document.querySelector('#error-guidance')!.textContent = saving ? '当前编辑尚未写入本机。请保留窗口，重试保存或先导出当前页。' : preferenceError ? '正文和设置分别保存。设置尚未保存，可重试；正文状态以保存结果为准。' : '该操作未完成。正文仍保留在便签中，可查看原因后重试。';
-  document.querySelector<HTMLButtonElement>('#error-retry')!.disabled = !saving && !preferenceError && !loadFailed && !operationError?.retry;
+  document.querySelector('#error-description')!.textContent = statusDetail;
+  const failed = workspace.failedSession;
+  const background = failed && failed !== workspace.active;
+  document.querySelector<HTMLButtonElement>('#error-export')!.hidden = !!background;
+  document.querySelector('#error-guidance')!.textContent = background
+    ? '「' + pageName(settings, failed.pageID) + '」尚未保存。请保留窗口并重试保存。'
+    : failed ? '当前编辑尚未写入本机。请保留窗口，重试保存或先导出当前页。' : preferenceError ? '正文和设置分别保存。设置尚未保存，可重试；正文状态以保存结果为准。' : '该操作未完成。正文仍保留在便签中，可查看原因后重试。';
+  document.querySelector<HTMLButtonElement>('#error-retry')!.disabled = !failed && !preferenceError && !loadFailed && !operationError?.retry;
   if (!dialog.open) dialog.showModal();
 }
 document.querySelector('#error-details-button')!.addEventListener('click', openErrorDetails);
@@ -567,71 +819,85 @@ document.querySelector('#rename-form')!.addEventListener('submit', event => {
 document.querySelector('#undo-clear')!.addEventListener('click', () => {
   if (busy() || !undoCleanup || !workspace.active || workspace.active.editor.view.composing) return;
   const active = workspace.active;
-  if (active.pageID === undoCleanup.pageID && JSON.stringify(active.editor.getJSON()) === undoCleanup.document) active.editor.commands.undo();
+  if (active === undoCleanup.session && JSON.stringify(active.editor.getJSON()) === undoCleanup.document) active.editor.commands.undo();
   undoCleanup = undefined; document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; active.editor.commands.focus(undefined,{scrollIntoView:false});
 });
 document.querySelector('#banner-export')!.addEventListener('click', () => { void exportNote().catch(showError); });
-async function manageArchive(mode: 'export' | 'import' | 'recovery'): Promise<void> {
+async function manageArchive(mode: 'export' | 'import'): Promise<void> {
   if (busy() || !workspace.active) return;
-  search.close(); surfaces.show('backup-panel','notes'); archiveBusy = true;
-  document.querySelector('#backup-message')!.textContent = mode === 'export' ? '正在准备导出…' : '正在选择并校验备份…';
+  search.close(); surfaces.show('settings', 'notes'); archiveBusy = true;
+  const message = document.querySelector('#backup-message')!;
+  message.textContent = mode === 'export' ? '正在准备导出完整备份…' : '正在选择并校验备份…';
   try {
-    await workspace.flush(); await preferenceQueue;
+    await flushAll();
     if (preferenceError) throw Error('页名或设置尚未保存，请先重试设置');
-    if (mode === 'export') await bridge.request('exportArchive', undefined, null);
-    else {
-      const preview = await bridge.request<ArchivePreview | null>(mode === 'recovery' ? 'chooseRecoveryArchive' : 'chooseArchive', undefined, null);
-      if (!preview) { document.querySelector('#backup-message')!.textContent = ''; return; }
+    if (mode === 'export') {
+      await bridge.request('exportArchive', undefined, null);
+      message.textContent = '导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。';
+    } else {
+      const preview = await bridge.request<ArchivePreview | null>('chooseArchive', undefined, null);
+      if (!preview) { message.textContent = '导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。'; return; }
       validateArchiveDocuments(preview.archive);
       const current = await bridge.request<PageOverview[]>('listPages');
       await previewArchive(preview, async () => {
         await workspace.replaceAll(async () => {
           const restored = await bridge.request<WorkspaceArchive>('restoreArchive', { token: preview.token }, null);
-          settings.pageNames = restored.pageNames; return restored.notes;
+          // 整套恢复后版本号可能变小，旧目录的缓存和在途响应都不能再参与比较。
+          overviewGeneration++;
+          pageOverviews.clear();
+          cancelPagePreview();
+          settings.pageNames = restored.pageNames;
+          return restored.notes;
         });
         operationError = undefined; renderSaveStatus(); void refreshPageOverview().catch(showError);
       }, surfaces, current, settings.pageNames);
       await bridge.request('discardArchive');
+      message.textContent = '导出含七页正文、页名与已归档内容的完整 JSON；恢复前可先预览。';
     }
-    document.querySelector('#backup-message')!.textContent = '';
-  } catch (error) { document.querySelector('#backup-message')!.textContent = error instanceof Error ? error.message : '备份操作失败'; throw error; }
+  } catch (error) { message.textContent = error instanceof Error ? error.message : '备份操作失败'; throw error; }
   finally { archiveBusy = false; if (!surfaces.current) workspace.active?.editor.commands.focus(undefined, { scrollIntoView: false }); }
 }
-for (const [id, mode] of [['backup-export', 'export'], ['backup-import', 'import'], ['backup-undo', 'recovery']] as const) {
+for (const [id, mode] of [['backup-export', 'export'], ['backup-import', 'import']] as const) {
   document.querySelector(`#${id}`)!.addEventListener('click', () => { void manageArchive(mode).catch(error => showError(error, () => manageArchive(mode))); });
 }
 interface LoginStatus { enabled: boolean; qa?: boolean; message: string }
 function renderLoginStatus(value: LoginStatus): void {
   const toggle = document.querySelector<HTMLInputElement>('#login-toggle')!;
   toggle.checked = value.enabled; toggle.disabled = value.qa === true;
-  document.querySelector('#login-message')!.textContent = value.message;
+  if (value.message) toggle.setAttribute('aria-description', value.message);
+  else toggle.removeAttribute('aria-description');
 }
 async function loadLoginStatus(): Promise<void> {
   try { const value = await bridge.request<LoginStatus>('loginStatus'); if (value) renderLoginStatus(value); }
-  catch (error) { document.querySelector('#login-message')!.textContent = error instanceof Error ? error.message : '无法读取开机启动状态'; }
+  catch (error) { showError(error, loadLoginStatus); }
 }
 document.querySelector('#login-toggle')!.addEventListener('change', event => {
   const toggle = event.target as HTMLInputElement; const enabled = toggle.checked; toggle.disabled = true;
-  void bridge.request<LoginStatus>('setLoginItem', { enabled }).then(renderLoginStatus).catch(error => {
+  void bridge.request<LoginStatus>('setLoginItem', { enabled }).then(value => {
+    renderLoginStatus(value);
+    if (!windows && value.message && !value.qa) showError(Error(value.message));
+  }).catch(error => {
     toggle.checked = !enabled; toggle.disabled = false;
-    document.querySelector('#login-message')!.textContent = error instanceof Error ? error.message : '开机启动设置失败';
+    showError(error);
   });
 });
 renderAppearance(); void loadNote();
 
 function renderWindowMode(floating: boolean, busy = false): void {
   windowMode.setAttribute('aria-pressed', String(floating)); windowMode.disabled = busy;
-  windowMode.title = floating ? '自由移动 · 点击回到菜单栏' : '跟随菜单栏 · 点击切换为自由移动';
-  windowMode.setAttribute('aria-label', windowMode.title);
   windowMode.querySelector('use')!.setAttribute('href', floating ? '#i-floating' : '#i-docked');
+  windowMode.setAttribute('aria-label', windows ? (floating ? '自由移动 · 点击归位，拖动可移动便签' : '已归位 · 点击悬浮，拖动可移动便签') : floating ? '自由移动 · 点击回到菜单栏，拖动可移动便签' : '跟随菜单栏 · 点击悬浮，拖动可移动便签');
 }
 windowMode.addEventListener('click', () => {
   if (busy()) return;
+  if (surfaces.current === 'skins') surfaces.close(false);
+  cancelPagePreview();
   void preferenceQueue.then(() => bridge.request('toggleWindowMode')).catch(showError);
 });
 
 // 网页只报告空白热区的位置；拖动完全由原生窗口处理，避免跨桥逐帧移动。
 function scheduleDragRegion(): void {
+  if (windows) return;
   if (dragRegionQueued) return;
   dragRegionQueued = true;
   // 隐藏或刚恢复的 WKWebView 可能暂停动画帧；热区同步不能依赖绘制循环。
@@ -647,7 +913,9 @@ function scheduleDragRegion(): void {
       const x = Math.max(rect.left, box.left), y = Math.max(rect.top, box.top);
       return { x, y, width: Math.min(rect.right, box.right) - x, height: Math.min(rect.bottom, box.bottom) - y };
     }).filter(box => box.width > 0 && box.height > 0);
-    void bridge.request('windowDragRegion', visible ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, controls } : null).catch(() => {});
+    const { x, y, width, height } = windowMode.getBoundingClientRect();
+    const handle = { x, y, width, height };
+    void bridge.request('windowDragRegion', visible ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, controls, handle } : null).catch(() => {});
   });
 }
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleDragRegion).observe(document.querySelector('.window-toolbar')!);

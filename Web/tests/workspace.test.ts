@@ -151,3 +151,111 @@ test('滚动与框选只保存浏览位置，不显示正文保存中；实际�
   expect(files.get('page-1')?.selection).toEqual({anchor:1,head:3,scrollTop:120});
   session.editor.commands.insertContent('修改');expect(states).toContain('dirty');await workspace.flush();expect(states).toContain('saving');
 });
+
+test('桌面勾选写回正确的便签，拒绝过期操作且不切走当前页',async () => {
+  const files = setup();
+  await workspace.activate('page-1');
+  workspace.active!.editor.commands.setContent({type:'doc',content:[{type:'taskList',content:[{type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',content:[{type:'text',text:'买花'}]}]}]}]});
+  await workspace.activate('page-3');
+  const revision = files.get('page-1')!.revision;
+  await workspace.toggleFromWidget('page-1',revision,0);
+  expect(workspace.active?.pageID).toBe('page-3');
+  expect(files.get('page-1')!.document.content![0].content![0].attrs!.checked).toBe(true);
+  await expect(workspace.toggleFromWidget('page-1',revision,0)).rejects.toThrow();
+});
+
+test('退出要等小组件读完后台页，写盘失败后能重试且只勾选一次', async () => {
+  const host = document.createElement('div'); document.body.replaceChildren(host);
+  const note: NoteSnapshot = {schemaVersion:1, pageID:'page-2', revision:3, updatedAt:new Date().toISOString(),
+    selection:{anchor:3,head:3}, document:{type:'doc',content:[{type:'taskList',content:[
+      {type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',content:[{type:'text',text:'买花'}]}]}
+    ]}]}};
+  let resume!: () => void;
+  const delayed = new Promise<void>(resolve => { resume = resolve; });
+  let writable = false;
+  const writes: NoteSnapshot[] = [];
+  workspace = new NoteWorkspace(host, async id => {
+    if (id === 'page-2') await delayed;
+    return {snapshot:id === 'page-2' ? note : null, recovered:false};
+  }, async snapshot => {
+    if (!writable) throw Error('只读目录');
+    writes.push(snapshot);
+    return {pageID:snapshot.pageID,revision:snapshot.revision,ignored:false};
+  });
+  await workspace.activate('page-1');
+  const toggle = workspace.toggleFromWidget('page-2',3,0);
+  let closed = false;
+  const closing = workspace.flush().then(() => { closed = true; });
+  await new Promise(resolve => setTimeout(resolve,15));
+  expect(closed).toBe(false);
+  resume();
+  await Promise.all([expect(toggle).rejects.toThrow('只读目录'),expect(closing).rejects.toThrow('只读目录')]);
+  await expect(workspace.flush()).rejects.toThrow('只读目录');
+  writable = true;
+  await workspace.flush();
+  expect(workspace.active?.pageID).toBe('page-1');
+  expect(writes).toHaveLength(1);
+  expect(writes[0].pageID).toBe('page-2');
+  expect(writes[0].document.content![0].content![0].attrs!.checked).toBe(true);
+});
+
+test('连续两次小组件勾选串行落盘，不触发版本冲突且二次勾选正常生效', async () => {
+  const host = document.createElement('div');
+  const note: NoteSnapshot = {
+    schemaVersion: 1, pageID: 'page-2', revision: 3, updatedAt: new Date().toISOString(),
+    selection: { anchor: 3, head: 3 }, document: { type: 'doc', content: [{ type: 'taskList', content: [
+      { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: '第一项' }] }] },
+      { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: '第二项' }] }] }
+    ] }] }
+  };
+  const writes: NoteSnapshot[] = [];
+  workspace = new NoteWorkspace(host, async id => ({ snapshot: id === 'page-2' ? note : null, recovered: false }), async snapshot => {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    writes.push(snapshot);
+    return { pageID: snapshot.pageID, revision: snapshot.revision, ignored: false };
+  });
+  await workspace.activate('page-1');
+  await Promise.all([
+    workspace.toggleFromWidget('page-2', 3, 0),
+    workspace.toggleFromWidget('page-2', 4, 1),
+  ]);
+  expect(writes).toHaveLength(2);
+  expect(writes[1].revision).toBe(5);
+  expect(writes[1].document.content![0].content!.map(item => item.attrs?.checked)).toEqual([true, true]);
+});
+
+test('打开已保存的便签后，撤销只回退刚才的输入，不会撤销载入整页正文', async () => {
+  const files = setup();
+  await workspace.activate('page-1');
+  workspace.active!.editor.commands.insertContent('已经保存的正文');
+  await workspace.flush();
+  const saved = files.get('page-1')!;
+  workspace.dispose(); setup();
+  await workspace.activate('page-1', { snapshot: saved, recovered: false });
+  const editor = workspace.active!.editor;
+  expect(editor.can().undo()).toBe(false);
+  editor.commands.insertContent('新增');
+  expect(editor.commands.undo()).toBe(true);
+  expect(editor.getText()).toBe('已经保存的正文');
+  expect(editor.commands.undo()).toBe(false);
+});
+
+test('等待归档写盘时旧页面的滚动和选区变化不能让恢复结果失效', async () => {
+  const files = setup();
+  await workspace.activate('page-1');
+  const previous = workspace.active!;
+  previous.editor.commands.insertContent('即将归档的内容');
+  const host = previous.host.parentElement!;
+  await workspace.restoreActive(async (pageID,revision) => {
+    expect(previous.editor.isEditable).toBe(false);
+    host.scrollTop = 24;
+    host.dispatchEvent(new Event('scroll'));
+    previous.editor.commands.setTextSelection(1);
+    const saved = { ...files.get(pageID)!, revision:revision+1, document:{type:'doc',content:[{type:'paragraph'}]} };
+    files.set(pageID,saved);
+    return saved;
+  });
+  await workspace.flush();
+  expect(workspace.active!.editor.getText()).toBe('');
+  expect(files.get('page-1')!.document.content![0].content).toBeUndefined();
+});

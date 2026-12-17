@@ -34,7 +34,7 @@
 .install-visual{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:32px 0}
 .install-visual>li:before{display:none}
 .install-shot{height:390px;margin:0 0 20px;background:#e7ecdf;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.install-shot .install-zoom{display:block;flex:1;min-height:0;cursor:zoom-in}.install-shot .install-zoom:focus-visible{outline:2px solid #486543;outline-offset:-4px}.install-shot .install-zoom img{width:100%;height:100%;object-fit:contain;padding:12px 4px 0}
+.install-shot .install-zoom{display:block;flex:1;min-height:0;cursor:pointer}.install-shot .install-zoom:focus-visible{outline:2px solid #486543;outline-offset:-4px}.install-shot .install-zoom img{width:100%;height:100%;object-fit:contain;padding:12px 4px 0}
 .install-shot figcaption{margin-top:auto;min-height:32px;padding:8px 12px;color:var(--muted);font-size:10px;line-height:1.6;display:flex;justify-content:space-between;gap:8px;background:#f7f9f28c}
 .install-shot figcaption span{color:var(--ink)}
 .install-step-copy{display:flex;gap:12px;align-items:baseline}

@@ -1,0 +1,21 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Jot" Manufacturer="Jot" Version="0.4.7" Scope="perUser" UpgradeCode="66A9C8F2-365E-4F82-9715-F59639418A6B">
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Jot is installed."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
+    <Icon Id="JotIcon" SourceFile=".build\windows\Jot.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="JotIcon"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="Programs" Name="Programs"><Directory Id="INSTALLFOLDER" Name="Jot"/></Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="MenuShortcut" Guid="E16DF5DA-D56F-42F5-BBFC-9750B27D6E4A">
+        <Shortcut Id="JotLink" Name="Jot" Target="[INSTALLFOLDER]Jot.exe" WorkingDirectory="INSTALLFOLDER" Icon="JotIcon"/>
+        <RegistryValue Root="HKCU" Key="Software\Jot" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Product">
+      <ComponentRef Id="MenuShortcut"/>
+      <Files Include="..\.build\publish\**" Directory="INSTALLFOLDER"/>
+    </Feature>
+  </Package>
+</Wix>

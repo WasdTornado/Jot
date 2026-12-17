@@ -21,3 +21,16 @@ test('用户停留在导出面板时不按写盘超时处理', async () => {
   bridge.receive({ type: 'exportResult', requestID: sent[0].requestID, ok: true });
   await pending; expect(finished).toBe(true); bridge.dispose(); vi.useRealTimers();
 });
+
+test('编辑器重载后旧回执不会误完成新请求', async () => {
+  const sent: Record<string, unknown>[] = [];
+  const old = new NativeBridge(message => sent.push(message));
+  const first = old.request('save'); old.dispose();
+  await expect(first).rejects.toThrow('原生连接已关闭');
+  const current = new NativeBridge(message => sent.push(message));
+  const load = current.request('ready');
+  current.receive({type:'saveResult',requestID:sent[0].requestID,ok:true,payload:'旧回执'});
+  current.receive({type:'load',requestID:sent[1].requestID,ok:true,payload:'新便签'});
+  await expect(load).resolves.toBe('新便签');
+  current.dispose();
+});

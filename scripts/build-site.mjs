@@ -22,14 +22,15 @@ const website=path.join(root,'Website');
 const navigation=await readFile(path.join(website,'nav.html'),'utf8');
 const english=JSON.parse(await readFile(path.join(website,'english.json'),'utf8'));
 const published=[];
-for (const file of ['jot.css','jot.js','assets/day.webp','assets/night.webp']) {
+await build({entryPoints:[path.join(website,'jot.js')],bundle:true,format:'iife',target:'safari17',outfile:path.join(output,'jot.js')});
+for (const file of ['jot.css','assets/day.webp','assets/night.webp']) {
  await copyFile(path.join(website,file),path.join(output,file));
 }
-for (const source of ['home','download']) {
+for (const source of ['home','download','changelog']) {
  const home=source==='home';
  const template=(await readFile(path.join(website,source+'.html'),'utf8')).replace('<!-- NAV -->',navigation);
- const zh=home?'index.html':'download.html';
- const en=home?'en.html':'download-en.html';
+ const zh=home?'index.html':source+'.html';
+ const en=home?'en.html':source+'-en.html';
  for(const lang of ['zh-CN','en']) {
   const isEnglish=lang==='en';
   const file=isEnglish?en:zh;
@@ -45,6 +46,7 @@ for (const source of ['home','download']) {
      .replace('aria-label="Switch to English" lang="en"','aria-label="切换中文" lang="zh-CN"')
      .replace('</svg>EN</a>','</svg>中文</a>')
      .replaceAll('href="index.html','href="en.html').replaceAll('href="download.html','href="download-en.html')
+     .replaceAll('href="changelog.html','href="changelog-en.html')
      .replaceAll('demo/index.html?', 'demo/en.html?en&amp;')
      .replace('support.apple.com/zh-cn/','support.apple.com/en-us/');
   }
@@ -72,7 +74,7 @@ for(const file of ['theme-font.woff2','theme-font-OFL.txt','theme-cat.svg','them
 const demo=path.join(output,'demo');
 await mkdir(demo,{recursive:true});
 const bundled=await build({entryPoints:[path.join(root,'Website/demo.ts')],bundle:true,format:'iife',target:'safari17',metafile:true,outfile:path.join(demo,'demo.js')});
-const appHTML=(await readFile(path.join(root,'Web/index.html'),'utf8')).replaceAll('__APP_VERSION__',version)
+const appHTML=(await readFile(path.join(root,'Web/index.html'),'utf8')).replaceAll('__APP_VERSION__','网页试写')
  .replace('src="editor.js"','src="demo.js"').replace('</head>','<link rel="stylesheet" href="demo.css"></head>');
 await writeFile(path.join(demo,'index.html'),appHTML);
 // 仅在构建英文演示时翻译界面常量，不读取或替换用户键入的文字。
@@ -84,7 +86,7 @@ await build({
  entryPoints:[path.join(website,'demo.ts')],bundle:true,format:'iife',target:'safari17',outfile:path.join(demo,'demo-en.js'),
  plugins:[{name:'english-demo',setup(builder) {
   builder.onLoad({filter:/\.ts$/},async ({path:file})=>{
-   if(file!==path.join(website,'demo.ts')&&!file.startsWith(path.join(root,'Web/src')+path.sep))return;
+   if(!file.startsWith(website+path.sep)&&!file.startsWith(path.join(root,'Web/src')+path.sep))return;
    const source=await readFile(file,'utf8');
    return {loader:'ts',contents:localize(source)};
   });
@@ -93,6 +95,12 @@ await build({
 await writeFile(path.join(demo,'en.html'),localize(appHTML).replace('lang="zh-CN"','lang="en"').replace('src="demo.js"','src="demo-en.js"'));
 // 动效稿的工具图标直接取自应用，保持尺寸之外的路径也完全一致。
 let motionHTML=await readFile(path.join(root,'Website/window-motion.html'),'utf8');
+// 独立动效演示与客户端共用两种窗口状态的图形。
+for (const mode of ['docked','floating']) {
+ const icon=appHTML.match(new RegExp('<symbol id="i-'+mode+'".*?</symbol>'))?.[0];
+ if (!icon) throw Error('缺少窗口图标 '+mode);
+ motionHTML=motionHTML.replace(new RegExp('<symbol id="'+mode+'".*?</symbol>'), icon.replace('id="i-', 'id="'));
+}
 let actions=appHTML.match(/<div class="footer-actions">([\s\S]*?)<\/div>/)[1];
 for(const [from,to] of [['skins-button','motion-skins'],['format-button','motion-format'],['help-button','motion-help'],['notes-button','more']]) actions=actions.replace(`id="${from}"`,`id="${to}"`);
 actions=actions.replaceAll('<button ','<button disabled ').replace(/ aria-(expanded|controls)="[^"]*"/g,'');

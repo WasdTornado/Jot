@@ -1,4 +1,6 @@
 .build/
+Windows/**/obj/
+Windows/**/bin/
 .superpowers/
 Web/node_modules/
 Web/dist/
