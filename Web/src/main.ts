@@ -1,17 +1,17 @@
 import { defaultShortcuts, matchesShortcut, shortcutActions, type ShortcutAction } from './shortcuts';
 import { setupFiledPages } from './filedPages';
 import { setupGuide } from './guide';
-import { setupSkinPicker, skins, type Skin } from './skinPicker';
+import { isSkinArrow, setupSkinPicker, skins, type Skin } from './skinPicker';
 import { selectAllNoteText } from './editorInput';
 import { renderDocumentPreview } from './documentPreview';
 import { setupPageDock } from './pageDock';
 import { NoteSurfaces } from './surfaces';
 import { serializeMarkdown } from './markdown';
-import { insertTask } from './editor';
+import { appendTask, insertTask, isBlankPage } from './editor';
 import { applyFormat, formatActive, formats, type Format } from './formatting';
 import { NativeBridge } from './bridge';
 import { NoteWorkspace, type LoadedPage } from './workspace';
-import { defaultSettings, pages, pageName, type AppSettings, type HotKeySettings } from './pages';
+import { defaultSettings, fixedSettings, pages, pageName, type AppSettings, type HotKeySettings } from './pages';
 import type { SaveReceipt, NoteSnapshot } from './types';
 import { showHistory, type HistoryEntry } from './history';
 import { describeNote, exportName } from './notePresentation';
@@ -48,6 +48,7 @@ let systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? 
 let systemSolid = false;
 let preferenceQueue = Promise.resolve();
 let preferenceError: Error | undefined;
+let statusDetail = '';
 let preferenceRevision = 0;
 let exportInProgress = false;
 let historyOpen = false;
@@ -85,7 +86,7 @@ let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
 function setStatus(text: string, error = false): void {
   const failed = workspace.failedSession;
-  status.title = text; status.dataset.error = String(error);
+  statusDetail = text; status.dataset.error = String(error);
   status.textContent = error ? (loadFailed && !workspace.active ? '无法读取' : failed ? '尚未保存' : preferenceError ? '设置未保存' : '操作未完成') : text;
   document.querySelector<HTMLElement>('#error-banner')!.hidden = !error;
   document.querySelector('#error-heading')!.textContent = failed ? '这次修改还没有保存' : '这项操作还未完成';
@@ -100,7 +101,7 @@ function showError(error: unknown, retryAction?: () => Promise<void>): void {
   if (!workspace.failedSession && !preferenceError) operationError = { message, retry: retryAction };
   if (operationError || workspace.failedSession) renderSaveStatus(); else setStatus(message, true);
 }
-const guide = setupGuide(saveSettings, () => surfaces.close(false));
+const guide = setupGuide(saveSettings, closePanels, insertCurrentTask);
 const filed = setupFiledPages(workspace,bridge,surfaces,id=>pageName(settings,id),pageID=>saveSettings({pageID}),busy,showError);
 document.querySelector('#collapse-note')!.addEventListener('click', () => {
   if (busy()) return;
@@ -120,7 +121,6 @@ function renderAppearance(): void {
     button.setAttribute('aria-pressed', String(button.dataset.previewSkin === settings.skin));
     button.classList.toggle('is-preview', button.dataset.previewSkin === previewSkin);
   });
-  document.querySelector('#skin-preview-status')!.textContent = skins.find(item => item.id === skin)?.name ?? '默认';
   // 保留已保存的字号档位值，渲染为紧凑版的 13 / 14 / 16 pt，避免重置用户的档位选择。
   document.body.style.setProperty('--editor-font', `${settings.fontSize - 2}px`);
   renderPageHeader(previewPageID ?? workspace.active?.pageID);
@@ -140,10 +140,9 @@ function renderAppearance(): void {
   document.body.classList.toggle('pinned', settings.pinned);
   scheduleDragRegion();
   pin.setAttribute('aria-pressed', String(settings.pinned));
-  pin.setAttribute('aria-label', settings.pinned ? '取消置顶' : '置顶便签'); pin.title = settings.pinned ? '取消置顶' : '置顶便签';
+  pin.setAttribute('aria-label', settings.pinned ? '取消置顶' : '置顶便签');
 
   document.querySelector<HTMLInputElement>('#solid-toggle')!.checked = settings.reduceTransparency;
-  document.querySelector<HTMLInputElement>('#usage-toggle')!.checked = settings.usageStatistics;
   document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(button => {
     button.classList.toggle('selected', button.dataset.theme === settings.theme); button.setAttribute('aria-pressed', String(button.dataset.theme === settings.theme));
   });
@@ -207,7 +206,6 @@ function renderContent(): void {
   }
   filed.changed();
   const session = workspace.active;
-  const doc = session?.editor.state.doc;
   if (session) {
     const documentJSON = session.editor.getJSON();
     pageOverviews.set(session.pageID, { ...describeNote(documentJSON), document: documentJSON, scrollTop: session.scrollTop, revision: session.revision });
@@ -221,8 +219,7 @@ function renderContent(): void {
     document.querySelector('#clear-completed')!.textContent = `移除 ${completed.removable} 项已完成待办`;
     if (undoCleanup && (undoCleanup.pageID !== session.pageID || undoCleanup.document !== JSON.stringify(session.editor.getJSON()))) { undoCleanup = undefined; document.querySelector<HTMLElement>('#undo-toast')!.hidden = true; }
   }
-  // 无文字的待办、标题或列表仍有可见结构，不能覆盖整页空白提示。
-  hint.hidden = !(doc?.childCount === 1 && doc.firstChild?.type.name === 'paragraph' && doc.firstChild.content.size === 0);
+  hint.hidden = !session || !isBlankPage(session.editor);
   renderPageStats();
   renderAppearance();
   document.querySelectorAll<HTMLButtonElement>('[data-format]').forEach(button => {
@@ -246,11 +243,6 @@ function recordUsage(): void {
 }
 workspace.onEdit = () => { guide.finish(); recordUsage(); };
 document.querySelector('#editor')!.addEventListener('pointerdown', recordUsage);
-document.querySelector('#usage-toggle')!.addEventListener('change', event => {
-  const input = event.target as HTMLInputElement;
-  if (busy()) { input.checked = settings.usageStatistics; return; }
-  saveSettings({ usageStatistics: input.checked });
-});
 function renderSaveStatus(): void {
   const session = workspace.active;
   const failed = workspace.failedSession;
@@ -321,13 +313,13 @@ function togglePanel(id: string): void {
   if (busy() || workspace.active?.editor.view.composing) return;
   if (surfaces.current === id) { surfaces.close(); return; }
   surfaces.show(id, id === 'settings' || id === 'backup-panel' ? 'notes' : undefined);
+  if (id === 'skins') revealSelectedSkin();
 }
 for (const id of ['settings','format','notes','skins']) document.querySelector(`#${id}-button`)!.addEventListener('click', () => togglePanel(id));
 document.querySelector('#close-skins')!.addEventListener('click', () => surfaces.close());
-document.querySelector('#skins-button')!.addEventListener('keydown', event => {
-  const key = event as KeyboardEvent;
-  if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key.key) || busy()) return;
-  key.preventDefault(); if (surfaces.current !== 'skins') togglePanel('skins');
+document.querySelector<HTMLButtonElement>('#skins-button')!.addEventListener('keydown', event => {
+  if (!isSkinArrow(event) || busy() || workspace.active?.editor.view.composing) return;
+  event.preventDefault(); if (surfaces.current !== 'skins') togglePanel('skins');
   document.querySelector<HTMLButtonElement>('#skins [aria-pressed=true]')?.focus({ preventScroll:true });
 });
 document.querySelector('#help-button')!.addEventListener('click', () => togglePanel('help-panel'));
@@ -338,7 +330,8 @@ for (const format of formats) {
   const markLabels: Partial<Record<Format,string>> = {bold:'B',italic:'I',strike:'S'};
   button.dataset.format = format.id; button.textContent = markLabels[format.id] ?? format.label;
   if (format.id === 'code') button.innerHTML = '<svg aria-hidden="true"><use href="#i-code"/></svg>';
-  button.setAttribute('aria-label',format.label); button.title = `${format.label}${format.shortcut ? ' · '+format.shortcut : ''}`;
+  button.setAttribute('aria-label', format.label);
+  if (format.shortcut) button.setAttribute('aria-description', format.shortcut);
   // 鼠标操作保留编辑选区；键盘操作同样使用编辑器保存的逻辑选区。
   button.addEventListener('mousedown', event => event.preventDefault());
   button.addEventListener('click', () => {
@@ -370,7 +363,7 @@ function previewAppearance(skin?: Skin): void {
   // 原生尖角同步临时配色；该消息不修改偏好或正文。
   void bridge.request('previewSkin', { skin: skin ?? null }).catch(showError);
 }
-setupSkinPicker(previewAppearance, skin => {
+const revealSelectedSkin = setupSkinPicker(previewAppearance, skin => {
   if (busy()) return;
   saveSettings({ skin }); surfaces.close(); guide.advance('theme');
 });
@@ -386,9 +379,14 @@ document.querySelector('#solid-toggle')!.addEventListener('change', event => {
   saveSettings({ reduceTransparency: input.checked });
 });
 pin.addEventListener('click', () => { if (!busy()) saveSettings({ pinned: !settings.pinned }); });
+function insertCurrentTask(text?: string): boolean {
+  const editor = workspace.active?.editor;
+  if (busy() || workspace.changingPage || !editor?.isEditable || editor.view.composing) return false;
+  closePanels();
+  return text ? appendTask(editor, text) : insertTask(editor);
+}
 for (const id of ['insert-task','empty-insert-task']) document.getElementById(id)!.addEventListener('click', () => {
-  if (busy() || !workspace.active?.editor.isEditable || workspace.active.editor.view.composing) return;
-  closePanels(); insertTask(workspace.active.editor);
+  if (!guide.tryInsertExample()) insertCurrentTask();
 });
 document.querySelector('#history-button')!.addEventListener('click', () => {
   if (busy() || !workspace.active) return;
@@ -441,7 +439,7 @@ for (const action of [{ id: 'global', label: '打开 / 收起便签' }, ...short
   const button = document.createElement('button'); button.type = 'button'; button.className = 'shortcut-key'; button.dataset.shortcut = action.id;
   button.setAttribute('aria-label', `修改${action.label}快捷键`);
   const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'shortcut-reset'; reset.textContent = '↺'; reset.dataset.resetShortcut = action.id;
-  reset.title = `恢复${action.label}默认快捷键`; reset.setAttribute('aria-label', reset.title);
+  reset.setAttribute('aria-label', `恢复${action.label}默认快捷键`);
   button.addEventListener('click', () => { void changeShortcut(action.id, button); });
   reset.addEventListener('click', () => { void changeShortcut(action.id, button, true); });
   row.append(label, button, reset); editableShortcuts.append(row);
@@ -455,7 +453,7 @@ function renderShortcuts(): void {
     button.disabled = hotKeyRecording;
     document.querySelector<HTMLButtonElement>(`[data-reset-shortcut="${id}"]`)!.disabled = hotKeyRecording || (key.keyCode === original.keyCode && key.modifiers === original.modifiers);
   }
-  document.querySelector<HTMLElement>('#search-button')!.title = `查找便签 · ${settings.shortcuts.search.label}`;
+  document.querySelector('#search-button')!.setAttribute('aria-description', settings.shortcuts.search.label);
   document.querySelector('#export span')!.textContent = settings.shortcuts.export.label;
 }
 async function changeShortcut(action: string, button: HTMLButtonElement, reset = false): Promise<void> {
@@ -542,7 +540,7 @@ bridge.onCommand = message => {
         if (preferenceError) throw Error(`设置未保存：${preferenceError.message}`);
         bridge.send({ type: 'flushResult', requestID: message.requestID, ok: true });
       } catch (error) {
-        showError(error); bridge.send({ type: 'flushResult', requestID: message.requestID, ok: false, error: status.title });
+        showError(error); bridge.send({ type: 'flushResult', requestID: message.requestID, ok: false, error: statusDetail });
       }
     })();
   } else if (message.type === 'requestAppend') { quickAppend(); }
@@ -585,8 +583,8 @@ async function loadNote(): Promise<void> {
   initialLoading = true; loadFailed = false; operationError = undefined; retry.hidden = true;
   tabs.querySelectorAll<HTMLButtonElement>('button').forEach(button => { button.disabled = true; });
   try {
-    const result = await bridge.request<LoadedPage & { settings?: AppSettings; firstUse?: boolean; widgetAvailable?: boolean; hotKeyError?: string; appendShortcut?: string; floating?: boolean }>('ready');
-    settings = { ...defaultSettings, ...result.settings }; renderAppearance(); renderWindowMode(result.floating === true);
+    const result = await bridge.request<LoadedPage & { settings?: AppSettings; firstUse?: boolean; hotKeyError?: string; appendShortcut?: string; floating?: boolean }>('ready');
+    settings = { ...defaultSettings, ...result.settings, ...fixedSettings }; renderAppearance(); renderWindowMode(result.floating === true);
     if (result.hotKeyError) {
       const message = document.querySelector<HTMLElement>('#shortcut-message')!;
       message.textContent = result.hotKeyError; message.dataset.error = 'true';
@@ -594,10 +592,6 @@ async function loadNote(): Promise<void> {
     await workspace.activate(settings.pageID, result);
     editingAvailable();
     if (result.firstUse) guide.start();
-    if (result.widgetAvailable === false) {
-      document.querySelector('#widget-info')!.textContent = '此构建未配置小组件共享容器。请使用带共享签名的构建。';
-      for (const id of ['widget-enabled','widget-private']) (document.getElementById(id) as HTMLInputElement).disabled = true;
-    }
     void loadLoginStatus();
     void refreshPageOverview().catch(showError);
   } catch (error) { loadFailed = true; hint.hidden = true; showError(error); retry.textContent = '重新加载'; retry.hidden = false; }
@@ -657,7 +651,7 @@ document.querySelector('#clear-completed')!.addEventListener('click', () => {
 });
 function openErrorDetails(): void {
   const dialog = document.querySelector<HTMLDialogElement>('#error-dialog')!;
-  document.querySelector('#error-description')!.textContent = status.title;
+  document.querySelector('#error-description')!.textContent = statusDetail;
   const failed = workspace.failedSession;
   const background = failed && failed !== workspace.active;
   document.querySelector<HTMLButtonElement>('#error-export')!.hidden = !!background;
@@ -728,25 +722,28 @@ interface LoginStatus { enabled: boolean; qa?: boolean; message: string }
 function renderLoginStatus(value: LoginStatus): void {
   const toggle = document.querySelector<HTMLInputElement>('#login-toggle')!;
   toggle.checked = value.enabled; toggle.disabled = value.qa === true;
-  document.querySelector('#login-message')!.textContent = value.message;
+  if (value.message) toggle.setAttribute('aria-description', value.message);
+  else toggle.removeAttribute('aria-description');
 }
 async function loadLoginStatus(): Promise<void> {
   try { const value = await bridge.request<LoginStatus>('loginStatus'); if (value) renderLoginStatus(value); }
-  catch (error) { document.querySelector('#login-message')!.textContent = error instanceof Error ? error.message : '无法读取开机启动状态'; }
+  catch (error) { showError(error, loadLoginStatus); }
 }
 document.querySelector('#login-toggle')!.addEventListener('change', event => {
   const toggle = event.target as HTMLInputElement; const enabled = toggle.checked; toggle.disabled = true;
-  void bridge.request<LoginStatus>('setLoginItem', { enabled }).then(renderLoginStatus).catch(error => {
+  void bridge.request<LoginStatus>('setLoginItem', { enabled }).then(value => {
+    renderLoginStatus(value);
+    if (value.message && !value.qa) showError(Error(value.message));
+  }).catch(error => {
     toggle.checked = !enabled; toggle.disabled = false;
-    document.querySelector('#login-message')!.textContent = error instanceof Error ? error.message : '开机启动设置失败';
+    showError(error);
   });
 });
 renderAppearance(); void loadNote();
 
 function renderWindowMode(floating: boolean, busy = false): void {
   windowMode.setAttribute('aria-pressed', String(floating)); windowMode.disabled = busy;
-  windowMode.title = floating ? '自由移动 · 拖动小手移动，点击回到菜单栏' : '跟随菜单栏 · 拖动小手或点击悬浮';
-  windowMode.setAttribute('aria-label', windowMode.title);
+  windowMode.setAttribute('aria-label', floating ? '自由移动 · 拖动小手移动，点击回到菜单栏' : '跟随菜单栏 · 拖动小手或点击悬浮');
 }
 windowMode.addEventListener('click', () => {
   if (busy()) return;

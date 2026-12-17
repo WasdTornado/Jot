@@ -23,7 +23,6 @@ struct PageQuery: EntityQuery {
 struct ChooseJotPage: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "选择便签"
     @Parameter(title:"便签") var page: JotPage?
-    @Parameter(title:"隐藏正文和待办",default:false) var hideContent: Bool
 }
 struct Entry: TimelineEntry {
     let date = Date()
@@ -41,10 +40,9 @@ struct Provider: AppIntentTimelineProvider {
         Entry(page:PageDigest(id:"page-1",name:"日常",lines:["周六去海边"],tasks:[.init(index:0,text:"给相机充电",done:false)],remaining:1),token:nil,skin:"sea")
     }
     private func entry(_ config:ChooseJotPage) -> Entry {
-        guard let cache = WidgetSnapshot.read(), var page = cache.pages.first(where: { $0.id == (config.page?.id ?? "page-1") }) else {
-            return Entry(page:PageDigest(id:"page-1",name:"Jot",lines:["在随记设置中开启小组件"]),token:nil,skin:"default")
+        guard let cache = WidgetSnapshot.read(), let page = cache.pages.first(where: { $0.id == (config.page?.id ?? "page-1") }) else {
+            return Entry(page:PageDigest(id:"page-1",name:"Jot",lines:["打开 Jot 同步便签"]),token:nil,skin:"default")
         }
-        if config.hideContent { page.hidden = true; page.lines = []; page.tasks = [] }
         return Entry(page:page,token:cache.token,taskToken:cache.taskToken(for:page.id),skin:cache.skin)
     }
     func snapshot(for configuration:ChooseJotPage, in context:Context) async -> Entry {

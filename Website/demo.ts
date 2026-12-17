@@ -68,8 +68,6 @@ void import('../Web/src/main').then(() => {
   button.title='仅在 Mac 应用中可用';
   new MutationObserver(() => {if(!button.disabled) button.disabled=true;}).observe(button,{attributes:true,attributeFilter:['disabled']});
  }
- document.querySelector<HTMLInputElement>('#usage-toggle')!.disabled=true;
- document.querySelector('#usage-hint')!.textContent='网页试写不计入应用活跃统计；此开关仅在 Mac 应用中生效。';
  const shortcutPanel=document.querySelector('#help-panel')!;
  const updateShortcuts=() => {
   shortcutPanel.querySelectorAll<HTMLButtonElement>('[data-shortcut],.shortcut-reset,.shortcut-key').forEach(button => { button.disabled=true; button.title='快捷键修改仅在 Mac 应用中可用'; });

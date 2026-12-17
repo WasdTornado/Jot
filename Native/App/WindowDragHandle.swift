@@ -18,7 +18,6 @@ import AppKit
     override var acceptsFirstResponder: Bool { true }
     override init(frame: NSRect) {
         super.init(frame: frame)
-        toolTip = "拖动便签 · 点小手切换悬浮 · 双击空白处折叠"
         setAccessibilityElement(true); setAccessibilityRole(.button)
         setAccessibilityLabel("移动便签")
         setAccessibilityHelp("拖动顶部空白处；方向键微调，Shift 加速，Escape 返回正文")

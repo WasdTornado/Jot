@@ -21,7 +21,6 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
   const form = get('turn-form') as HTMLFormElement;
   const toast = get('turn-toast');
   const emptyToast = get('empty-page-toast');
-  let emptyTimer: ReturnType<typeof setTimeout>;
   const list = get('filed-list');
   const search = get('filed-search') as HTMLInputElement;
   const preview = get('filed-preview');
@@ -31,19 +30,27 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
   let pending = false;
   let undo: { pageID:string; id:string } | undefined;
   let timer: ReturnType<typeof setTimeout>;
-  function clearUndo() { undo = undefined; toast.hidden = true; clearTimeout(timer); }
+  function hideToast() {
+    clearTimeout(timer);
+    undo = undefined;
+    toast.hidden = emptyToast.hidden = true;
+  }
+  function showToast(entry?: Turn) {
+    hideToast();
+    if (entry) undo = { pageID: entry.snapshot.pageID, id: entry.id };
+    const target = entry ? toast : emptyToast;
+    target.hidden = false;
+    // 连续触发同一条提示时，淡出动画也要重新计时。
+    target.getAnimations?.().forEach(animation => { animation.currentTime = 0; });
+    timer = setTimeout(hideToast, 2000);
+  }
 
   get('turn-page').onclick = () => {
     const session = workspace.active;
     if (busy() || workspace.changingPage || !session || session.editor.view.composing) return;
     surfaces.close(false);
     const summary = describeNote(session.editor.getJSON());
-    if (!summary.hasContent) {
-      clearTimeout(emptyTimer);
-      emptyToast.hidden = false;
-      emptyTimer = setTimeout(() => { emptyToast.hidden = true; }, 2000);
-      return;
-    }
+    if (!summary.hasContent) { showToast(); return; }
     title.value = summary.title || name(session.pageID);
     get('turn-error').textContent = '';
     dialog.showModal(); title.select();
@@ -62,9 +69,8 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
       entry = await bridge.request<Turn>('turnPage', {pageID,expectedRevision,title:label}, null);
       return entry.snapshot;
     }).then(() => {
-      dialog.close(); clearUndo();
-      undo = { pageID:entry.snapshot.pageID,id:entry.id };
-      toast.hidden = false; timer = setTimeout(clearUndo,8500);
+      dialog.close();
+      showToast(entry);
       workspace.active?.editor.commands.focus();
     }).catch(error => { get('turn-error').textContent = error.message; }).finally(() => {
       pending = false; form.querySelectorAll('button').forEach(el => el.disabled = false);
@@ -74,18 +80,22 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
     if (pending) throw Error('正在处理其他操作');
     pending = true;
     try {
-      await workspace.activate(pageID);
-      if (workspace.active?.pageID !== pageID) throw Error('目标便签已切换，请重新选择');
-      switched(pageID);
+      // 只有从归档列表恢复才需要切页，轻提示的撤销只作用于当前页。
+      if (!revert) {
+        await workspace.activate(pageID);
+        if (workspace.active?.pageID !== pageID) throw Error('目标便签已切换，请重新选择');
+        switched(pageID);
+      }
       await workspace.restoreActive((page,expectedRevision) => {
         if (page !== pageID) throw Error('目标便签已切换，请重新选择');
         return bridge.request<NoteSnapshot>('restoreFiledPage', {pageID,id,expectedRevision,undo:revert},null);
       });
-      clearUndo();
+      hideToast();
     } finally { pending = false; }
   }
   get('turn-undo').onclick = () => {
-    if (busy() || !undo) return;
+    if (!undo || pending || busy() || workspace.changingPage || workspace.active?.pageID !== undo.pageID ||
+        workspace.active.editor.view.composing) return;
     void restore(undo.pageID,undo.id,true).catch(report);
   };
 
@@ -114,7 +124,7 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
   search.oninput = renderList;
   get('filed-button').onclick = () => {
     if (busy()) return;
-    clearUndo(); surfaces.show('filed-panel','notes');
+    hideToast(); surfaces.show('filed-panel','notes');
     search.value = ''; entries = []; renderList(); list.textContent = '正在读取…'; search.focus();
     void bridge.request<Entry[]>('listFiledPages').then(items => {
       if (surfaces.current === 'filed-panel') { entries = items; renderList(); }
@@ -126,5 +136,7 @@ export function setupFiledPages(workspace:NoteWorkspace, bridge:NativeBridge, su
     void confirmRestore('恢复到「'+name(snapshot.pageID)+'」？','如果原页已有内容，会先将它另存到归档。','恢复到原页',
       () => restore(snapshot.pageID,id,false)).then(ok => { if (ok) surfaces.close(); });
   };
-  return { changed() { emptyToast.hidden = true; if (undo && workspace.active?.pageID !== undo.pageID) clearUndo(); },clearUndo };
+  return { changed() {
+    if (!emptyToast.hidden || (undo && workspace.active?.pageID !== undo.pageID)) hideToast();
+  } };
 }

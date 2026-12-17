@@ -1,6 +1,6 @@
 import { build } from '../Web/node_modules/esbuild/lib/main.js';
 import { ensureSparkle } from './sparkle.mjs';
-import { mkdtempSync, readdirSync, cpSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,9 @@ try {
   const executable = path.join(contents,'MacOS/FeaturesCheck');
   mkdirSync(path.dirname(executable),{recursive:true});
   mkdirSync(resources,{recursive:true});
-  for (const file of ['index.html','src/style.css','src/appearance.css','assets']) {
+  const version = execFileSync('plutil',['-extract','CFBundleShortVersionString','raw','-o','-','Native/App/Info.plist'],{encoding:'utf8'}).trim();
+  writeFileSync(path.join(resources,'index.html'),readFileSync('Web/index.html','utf8').replaceAll('__APP_VERSION__',version));
+  for (const file of ['src/style.css','src/appearance.css','assets']) {
     cpSync('Web/'+file,path.join(resources,path.basename(file)),{recursive:true});
   }
   await build({entryPoints:['Web/src/main.ts'],bundle:true,format:'iife',target:'safari17',outfile:path.join(resources,'editor.js')});

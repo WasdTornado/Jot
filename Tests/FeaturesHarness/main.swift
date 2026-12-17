@@ -55,6 +55,8 @@ import WebKit
             document.head.append(fixed)
             """)
     }
+    try await until("document.querySelector('#guide p').textContent.includes('鼠标停在菜单栏的图标上')")
+    try await capture("guide-first")
     // 点击区域必须落在真正的按钮上，并为标题栏拖动留下独立空白。
     for width in [360, 386, 387, 420, 456, 457, 480] {
         view.setFrameSize(NSSize(width: width, height: 468))
@@ -78,6 +80,8 @@ import WebKit
     guard let handle = controller.window.contentView?.subviews.compactMap({ $0 as? WindowDragHandle }).first else {
         print("FAIL：缺少拖动热区"); exit(1)
     }
+    guard handle.toolTip == nil else { print("FAIL：拖动热区仍有悬停说明"); exit(1) }
+    try await until("!document.querySelector('.note-window [title], [role=tooltip]')")
     // 第一个右侧图标可直接拖动，图钉仍由网页处理。
     // WebKit 异步报告控件边界，等最后一次调整宽度的消息到达。
     controller.bridge.send(["type":"focusEditor"])
@@ -112,31 +116,87 @@ import WebKit
     try await click("#guide-next")
     try await until("document.body.dataset.guide === 'pages'")
     try await click("#guide-next")
-    try await click("#skins-button")
-    for width in [360, 480] {
+    for width in [360, 420, 480] {
         view.setFrameSize(NSSize(width:width,height:468))
+        try await until("innerWidth === \(width)")
+        _ = try await evaluate("""
+            const button = document.querySelector('#skins-button')
+            const r = button.getBoundingClientRect()
+            window.palettePoint = [r.x + r.width / 2, r.y + r.height / 2]
+            window.originalSkin = document.body.dataset.skin
+            window.paperBottom = document.querySelector('#editor').getBoundingClientRect().bottom
+            button.click()
+            // 离屏 WebKit 可能停在展开动画首帧，按展开后的纸样区域检查点击。
+            for (const animation of document.querySelector('.skin-samples').getAnimations()) {
+                if (animation.animationName === 'show-papers') animation.finish()
+            }
+            """)
         try await until("""
-            innerWidth === \(width) && (() => {
+            (() => {
                 const bar = document.querySelector('#skins').getBoundingClientRect()
                 const tiles = [...document.querySelectorAll('#skins [data-preview-skin]')]
-                return bar.top >= document.querySelector('#editor').getBoundingClientRect().bottom &&
+                const at = (x,y) => document.elementFromPoint(x,y)?.closest('button')
+                return at(...window.palettePoint)?.id === 'skins-button' && document.body.dataset.skin === window.originalSkin &&
+                    bar.top >= window.paperBottom && document.querySelector('#editor').getBoundingClientRect().bottom === window.paperBottom &&
                     tiles.length === 11 && tiles.every(tile => {
                         const r = tile.getBoundingClientRect()
-                        return r.width > 20 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button') === tile
+                        return r.width >= 24 && at(r.x+r.width/2,r.y+r.height/2) === tile
                     })
             })()
         """)
-        _ = try await evaluate("document.querySelector('[data-preview-skin=manuscript]').dispatchEvent(new MouseEvent('pointerenter'))")
+        _ = try await evaluate("document.querySelector('[data-preview-skin=ink]').dispatchEvent(new MouseEvent('pointerenter'))")
+        try await until("document.body.dataset.skin === 'ink'")
         try await capture("skin-bar-\(width)")
+        // 复制纸样模拟将来的长列表，检查滚轮、遮挡和最右侧按钮。
+        guard try await evaluate("""
+            const list = document.querySelector('.skin-samples')
+            const extra = [...list.children].map(tile=>tile.cloneNode(true))
+            list.append(...extra)
+            const wheel = deltaY => list.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY}))
+            const max = list.scrollWidth - list.clientWidth
+            wheel(1000)
+            const reached = max > 0 && Math.abs(list.scrollLeft - max) < 1
+            wheel(-1000)
+            extra.forEach(tile=>tile.remove())
+            list.dispatchEvent(new MouseEvent('pointerleave'))
+            const target = document.elementFromPoint(...window.palettePoint)?.closest('button')
+            target?.click()
+            return reached && list.scrollLeft === 0 && target?.id === 'skins-button'
+        """) as? Bool == true else { print("FAIL：滚轮横移或调色板原位关闭失败"); exit(1) }
+        try await until("document.querySelector('#skins').hidden && document.body.dataset.skin === window.originalSkin")
     }
+    print("PASS：调色板原位开关、十一款纸样无遮挡、长列表滚轮双向横移")
+    try await click("#skins-button")
     try await click("[data-preview-skin=sea]")
     try await until("document.body.dataset.skin === 'sea' && document.body.dataset.guide === 'float'")
     try await click("#guide-next")
     try await until("document.body.dataset.guide === 'fold'")
     try await click("#guide-skip")
     try await click("#skins-button")
+    guard try await evaluate("""
+        const close = document.querySelector('#close-skins')
+        document.querySelector('[data-preview-skin=mint]').focus()
+        close.focus()
+        if (document.body.dataset.skin !== 'sea') return false
+        close.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowLeft', bubbles:true, cancelable:true}))
+        if (document.body.dataset.skin !== 'citrus') return false
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+            key:'ArrowRight', code:'ArrowRight', metaKey:true, altKey:true, bubbles:true, cancelable:true
+        }))
+        return document.querySelector('#skins').hidden && document.body.dataset.skin === 'sea'
+        """) as? Bool == true else { print("FAIL：调色板键盘预览或翻页冲突"); exit(1) }
+    try await until("document.querySelector('[data-page=page-4]').getAttribute('aria-current') === 'page'")
+    try await click("[data-page=page-1]")
+    try await until("document.querySelector('[data-page=page-1]').getAttribute('aria-current') === 'page'")
+    print("PASS：调色板退出试色后还原、关闭键向左及组合键翻页")
+    try await click("#skins-button")
+    try await click("[data-preview-skin=ink]")
+    try await capture("palette-closed")
+    try await click("#skins-button")
+    try await capture("palette-open")
     try await click("[data-preview-skin=moon]")
     try await click("#notes-button")
+    try await capture("notes-menu")
     try await click("#turn-page")
     try await until("!document.querySelector('#empty-page-toast').hidden && document.querySelector('#error-banner').hidden")
     try await capture("empty-toast")
@@ -145,6 +205,18 @@ import WebKit
         if button == "settings" { try await click("#notes-button") }
         try await click("#" + button + "-button")
         try await until("!document.querySelector('#" + pane + "').hidden && getComputedStyle(document.querySelector('.note-window'),'::before').display === 'none'")
+        if pane == "settings" {
+            try await until("""
+                (() => {
+                    const body = document.querySelector('.settings-body')
+                    const guide = document.querySelector('#guide-replay')
+                    const replay = guide.getBoundingClientRect()
+                    return !document.querySelector('#login-message,#usage-toggle,#hover-delay,#widget-private') &&
+                        body.scrollHeight <= body.clientHeight + 1 &&
+                        document.elementFromPoint(replay.x+12,replay.y+12)?.closest('button') === guide
+                })()
+            """)
+        }
         try await capture(pane)
     }
     try await click("#skins-button")
@@ -209,16 +281,32 @@ import WebKit
     try await click("#turn-page")
     try await until("document.querySelector('#turn-dialog').open")
     try await click("#turn-form .primary")
-    try await until("!document.querySelector('#turn-toast').hidden")
+    try await until("""
+        (() => {
+            const toast = document.querySelector('#turn-toast').getBoundingClientRect()
+            const undo = document.querySelector('#turn-undo')
+            const r = undo.getBoundingClientRect()
+            return toast.top >= 44 && toast.bottom < 96 && Math.abs(toast.left + toast.width/2 - innerWidth/2) < 1 &&
+                document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) === undo
+        })()
+    """)
+    try await capture("archive-toast")
     try await bridge.flush()
     let after = await bridge.digests()
     guard after[2].lines.isEmpty else { print("FAIL：归档后未清空"); exit(1) }
-    try await click("#turn-undo")
-    try await until("document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('海边')")
+    _ = try await evaluate("const undo = document.querySelector('#turn-undo'); undo.click(); undo.click()")
+    try await until("document.querySelector('#editor .tiptap[contenteditable=true]').textContent.includes('海边') && document.querySelector('#error-banner').hidden")
     try await click("#notes-button")
     try await click("#turn-page")
     try await click("#turn-form .primary")
     try await until("!document.querySelector('#turn-toast').hidden")
+    let shown = ContinuousClock.now
+    try await until("document.querySelector('#turn-toast').hidden")
+    let duration = shown.duration(to: .now)
+    guard duration >= .milliseconds(1800), duration < .milliseconds(2500) else {
+        print("FAIL：归档轻提示显示时长", duration); exit(1)
+    }
+    print("PASS：归档轻提示顶部居中，撤销可点击，显示时长", duration)
     try await click("#filed-button")
     try await until("document.querySelector('#filed-list button')")
     try await click("#filed-list button")
@@ -231,8 +319,32 @@ import WebKit
     print("PASS：独立 WKWebView 工具栏热区、首次引导、主题、写盘、归档、撤销与恢复")
     try await click("#notes-button")
     try await click("#settings-button")
+    try await capture("settings-light")
     try await click("#guide-replay")
     try await until("document.body.dataset.guide === 'preview' && document.querySelector('#settings').hidden")
+    for _ in 0..<7 { try await click("#guide-next") }
+    try await until("document.body.dataset.guide === 'task'")
+    try await capture("guide-last")
+    guard try await evaluate("""
+        document.querySelector('#guide-next').click()
+        const sparks = document.querySelector('.guide-fireworks')
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return !sparks
+        return !!sparks && getComputedStyle(sparks).pointerEvents === 'none' &&
+            sparks.getAttribute('aria-hidden') === 'true' && !sparks.closest('#editor')
+        """) as? Bool == true else { print("FAIL：引导烟花缺失或挡住操作"); exit(1) }
+    try await until("document.querySelector('#guide').hidden && !document.querySelector('.guide-fireworks')")
+    try await bridge.flush()
+    let guided = await bridge.digests()
+    guard guided[2].title == "海边的灯塔", guided[2].tasks.count == 1,
+          let example = guided[2].tasks.first, !example.done,
+          example.text == "恭喜你, 你已完成全部教程, 现在开始愉快使用吧!" else {
+        print("FAIL：引导待办未正确保存或原文丢失"); exit(1)
+    }
+    try await capture("guide-task")
+    print("PASS：重播引导后在原文末尾保存一条未完成的祝贺待办")
+    try await click("#notes-button")
+    try await click("#settings-button")
+    try await click("#guide-replay")
     for _ in 0..<4 { try await click("#guide-next") }
     try await until("document.body.dataset.guide === 'fold'")
     try await checkStrip(controller) {

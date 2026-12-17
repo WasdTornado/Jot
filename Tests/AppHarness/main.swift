@@ -103,6 +103,13 @@ import WebKit
 }
 MainActor.assumeIsolated {
     NSApplication.shared.setActivationPolicy(.prohibited)
+    let updater = AppUpdater(prepare: { true })
+    let updateItem = updater.makeUpdateMenuItem()
+    guard updateItem.title == "检查更新", updateItem.target === updater,
+          updateItem.action == #selector(AppUpdater.checkForUpdates(_:)) else { print("FAIL：检查更新菜单初始化错误"); exit(1) }
+    _ = updater.validateMenuItem(updateItem)
+    guard updateItem.title == "检查更新" else { print("FAIL：原生菜单刷新后更新文案不一致", updateItem.title); exit(1) }
+    print("PASS：原生菜单刷新后更新文案保持一致")
     checkSkinGlass()
     checkPointerSeam()
     checkMotionOverlays()

@@ -43,7 +43,7 @@
   "能把写好的内容导出来吗？": "Can I export my notes?",
   "可以将当前页或全部七页导出为 Markdown 文件，也能在 Mac 应用中导出完整备份，保留页名、正文和格式。": "Export one page or all seven as Markdown. In the Mac app you can also create a full backup that keeps your page names, text and formatting intact.",
   "会收集我的便签内容吗？": "Does Jot collect my notes?",
-  "不会。应用的匿名统计仅含随机安装标识、日期、版本和活跃事件，默认开启，可在「设置 → 隐私」关闭。官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。": "No. Anonymous usage reporting is on by default. It sends only a random installation ID, date, version and activity event. Turn it off in Settings → Privacy. This site counts download clicks, respects Do Not Track and creates no visitor ID.",
+  "不会。应用的使用统计仅含随机安装标识、日期、版本和活跃事件。正式构建启用统计，应用内没有关闭选项。官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。": "No. Release builds send only a random installation ID, date, version and activity event. There is no in-app opt-out. This site counts download clicks, respects Do Not Track and creates no visitor ID.",
   "支持哪些 Mac？预览版免费吗？": "Which Macs are supported? Is the preview free?",
   "支持运行 macOS 14 或更新系统的 Apple 芯片和 Intel Mac。预览期间可免费使用，八种主题都包含在内。": "Jot runs on Apple silicon and Intel Macs with macOS 14 or later. All eight themes are included in the free preview.",
   "第一次打开时遇到系统提示怎么办？": "What if macOS shows a warning on first launch?",
@@ -101,6 +101,6 @@
   "更新前需要做什么？": "How should I prepare for an update?",
   "建议先导出完整备份。手动替换应用前请正常退出旧版，避免中断保存。支持应用内更新的版本也可以从菜单中检查更新。": "Export a full backup first. Quit Jot normally before replacing an older version. You can also check for updates in the app menu on supported versions.",
   "反馈安装问题 ↗": "Report an installation problem ↗",
-  "下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。支持统计的应用版本默认启用匿名使用统计，仅发送随机安装标识、日期、版本和活跃事件，可在“设置 → 隐私”关闭。": "This site counts download clicks and respects Do Not Track. A click does not confirm installation. The site creates no visitor ID and receives no notes. Anonymous usage reporting in the app is on by default and includes only a random installation ID, date, version and activity event. Turn it off in Settings → Privacy.",
+  "下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。正式构建启用使用统计，仅发送随机安装标识、日期、版本和活跃事件。应用内没有关闭选项。": "This site counts download clicks and respects Do Not Track. A click does not confirm installation. The site creates no visitor ID and receives no notes. Release builds send only a random installation ID, date, version and activity event. There is no in-app opt-out.",
   "返回官网 ↗": "Back to Jot ↗"
 }

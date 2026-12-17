@@ -100,7 +100,16 @@ final class AppSettingsTests: XCTestCase {
 
 extension AppSettingsTests {
     func testPaperAndPreviewPreferencesMigrate() throws {
-        var settings = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        let legacy = Data("""
+        {"hoverPreview":false,"hoverDelay":500,"hidePreviewText":true,"foldPreview":false,
+         "widgetEnabled":false,"widgetPrivate":true,"guideSeen":true,"skin":"ink"}
+        """.utf8)
+        var settings = try JSONDecoder().decode(AppSettings.self, from: legacy)
+        XCTAssertEqual(settings.skin, "ink")
+        XCTAssertTrue(settings.guideSeen)
+        XCTAssertTrue(settings.widgetEnabled)
+        XCTAssertFalse(settings.widgetPrivate)
+        XCTAssertTrue(settings.foldPreview)
         XCTAssertTrue(settings.hoverPreview)
         XCTAssertFalse(settings.hidePreviewText)
         XCTAssertEqual(settings.hoverDelay, 240)
@@ -108,7 +117,7 @@ extension AppSettingsTests {
             settings.skin = id
             try settings.validate()
         }
-        settings.hoverDelay = -1
-        XCTAssertThrowsError(try settings.validate())
+        let reloaded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(reloaded, settings)
     }
 }

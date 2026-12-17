@@ -38,19 +38,29 @@ body:not(.without-decorations)[data-skin=marker] .editor-shell li[data-type=task
 @media(max-width:386px){
   .page-tabs{gap:0;--tab-step:25px}.page-tab{width:25px}.page-track{left:8.5px}
 }
-/* 用原底栏的 43 点展示所有纸样，悬停时正文高度、滚动位置和插画都不变。 */
+/* 保留原调色板和点击区，关闭键对齐更多按钮，中间为调色板留出位置。 */
 .note-window:has(#skins:not([hidden])) .window-footer{visibility:hidden}
-.popover.skin-picker{inset:auto 0 0;height:43px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;border-radius:0 0 22px 22px;border-top:1px solid var(--separator);box-shadow:none;background:var(--popover);overflow:hidden;animation:none;user-select:none;-webkit-user-select:none}
-#skin-preview-status{flex:0 0 56px;text-align:center;font-size:12px;font-weight:500;white-space:nowrap}
-.skin-samples{display:flex;align-items:center;flex:1;max-width:510px;min-width:0}
-.skin-card{flex:1;min-width:0;height:38px;display:grid;place-items:center;padding:0 3px;position:relative;border-radius:6px}
+#skins-button[aria-expanded=true]{visibility:visible;position:relative;z-index:16}
+.popover.skin-picker{inset:auto 0 0;height:43px;display:flex;align-items:center;justify-content:flex-end;gap:42px;padding:0 16px 0 13px;border-radius:0 0 22px 22px;border-top:1px solid var(--separator);box-shadow:none;background:var(--popover);overflow:hidden;animation:none;user-select:none;-webkit-user-select:none}
+.skin-samples{display:flex;align-items:center;flex:1;min-width:0;height:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+.skin-samples::-webkit-scrollbar{display:none}
+.skin-card{flex:1 0 24px;min-width:24px;max-width:44px;height:38px;display:grid;place-items:center;padding:0 3px;position:relative;border-radius:6px}
+.skin-card:first-child{margin-left:auto}
+@media(prefers-reduced-motion:no-preference){
+  .skin-samples{animation:show-papers 160ms var(--ease-out)}
+  @keyframes show-papers{from{clip-path:inset(0 72% 0 0);opacity:.35}to{clip-path:inset(0);opacity:1}}
+}
 .skin-card:hover{background:transparent}
 .skin-swatch{display:block;width:100%;height:23px;border:1px solid #37261c25;border-radius:5px;background:#faf7f2;box-shadow:0 1px 2px #342e3214;transition:transform .15s var(--ease-out)}
 .skin-card[aria-pressed=true] .skin-swatch{outline:1.5px solid var(--accent);outline-offset:1px}
 .skin-card[aria-pressed=true]::after{content:"";position:absolute;bottom:0;width:6px;height:2px;border-radius:2px;background:var(--accent)}
 .skin-card.is-preview .skin-swatch,.skin-card:focus-visible .skin-swatch{transform:translateY(-2px);box-shadow:0 2px 4px #0002}
 .skin-card:focus-visible{outline-offset:-1px}
-#close-skins{width:25px}
+#close-skins{width:30px}
+#guide-replay{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:33px;margin:4px 0 3px;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 23%,transparent);background:var(--soft);color:var(--accent);font-weight:500}
+#guide-replay svg{width:17px;height:17px;stroke-width:1.8}
+#guide-replay:hover{background:color-mix(in srgb,var(--accent) 19%,var(--paper))}
+#guide-replay:active{background:color-mix(in srgb,var(--accent) 25%,var(--paper))}
 .swatch-grid{background:repeating-linear-gradient(0deg,transparent 0 4px,#8da8b944 4px 5px),repeating-linear-gradient(90deg,#fafbf6 0 4px,#8da8b944 4px 5px)}
 .swatch-cream{background:#fff1d5;border-top:4px solid #b7bd93}
 .swatch-marker{background:linear-gradient(transparent 25%,#b8d6ac 25% 40%,transparent 40% 55%,#efcda0 55% 70%,transparent 70%),#fffdf6}
@@ -58,8 +68,7 @@ body:not(.without-decorations)[data-skin=marker] .editor-shell li[data-type=task
 @media(prefers-reduced-motion:reduce){.skin-swatch{transition:none;transform:none!important}}
 @media(max-width:420px){
   .toolbar-actions{gap:0}
-  .popover.skin-picker{padding-inline:9px;gap:4px}
-  #skin-preview-status{flex-basis:49px;font-size:11px}
+  .popover.skin-picker{padding-left:8px}
   .skin-card{padding-inline:2px}
 }
 body.dark{--selected-surface:color-mix(in srgb,var(--accent) 27%,var(--popover));--selected-text:#fff9f5}
@@ -117,13 +126,15 @@ body:is([data-skin=sakura],[data-skin=manuscript],[data-skin=sea],[data-skin=moo
 /* 工具页仅保留当前主题的纸色和强调色，插画与纹理只出现在书写区域。 */
 body .note-window.has-pane{background-color:var(--paper);transition:none}
 body .note-window.has-pane::before{display:none}
-#empty-page-toast{position:absolute;z-index:18;top:50px;left:50%;transform:translateX(-50%);border-radius:18px;padding:7px 15px;color:var(--text);font-size:12px;background:var(--popover);border:1px solid var(--separator);box-shadow:var(--panel-shadow);pointer-events:none}
+.page-toast{position:absolute;display:flex;align-items:center;gap:4px;white-space:nowrap;z-index:18;top:50px;left:50%;transform:translateX(-50%);border-radius:18px;padding:7px 15px;color:var(--text);font-size:12px;background:var(--popover);border:1px solid var(--separator);box-shadow:var(--panel-shadow);pointer-events:none}
+#turn-toast{padding:3px 6px 3px 14px}
+#turn-undo{pointer-events:auto;color:var(--accent);padding:4px 8px;border-radius:12px;font-weight:500}
 @media(prefers-reduced-motion:no-preference){
-  #empty-page-toast{animation:toast-in 150ms var(--ease-out),toast-out 160ms ease-in 1840ms forwards}
+  .page-toast{animation:toast-in 150ms var(--ease-out),toast-out 160ms ease-in 1840ms forwards}
   @keyframes toast-in{from{opacity:0;transform:translate(-50%,-4px)}}
   @keyframes toast-out{to{opacity:0}}
 }
-#turn-title,#filed-search,#hover-delay{padding:7px 10px;border:1px solid var(--separator);border-radius:8px;background:var(--paper);color:var(--text)}
+#turn-title,#filed-search{padding:7px 10px;border:1px solid var(--separator);border-radius:8px;background:var(--paper);color:var(--text)}
 #turn-title,#filed-search{width:100%}
 #turn-error{color:var(--danger)}
 #filed-list{margin-top:12px;color:var(--text-secondary)}
@@ -131,6 +142,7 @@ body .note-window.has-pane::before{display:none}
 #filed-list strong,#filed-count{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--text);font-weight:500}
 #filed-list small,#filed-restore{flex-shrink:0}
 #filed-preview{height:100%;max-height:none}
+.guide-fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #guide{position:absolute;top:58px;left:50%;transform:translateX(-50%);padding:16px 18px;width:min(304px,100% - 32px);border:1px solid var(--separator);border-radius:16px;background:var(--popover);box-shadow:var(--panel-shadow);z-index:14}
 #guide strong{font-size:14px}
 #guide p{line-height:1.6;margin:7px 0 12px;color:var(--text-secondary)}
@@ -139,9 +151,9 @@ body .note-window.has-pane::before{display:none}
 #guide-skip{margin-right:auto;color:var(--text-secondary)}
 #guide button{border-radius:7px;padding:6px 10px}
 #guide .primary{background:var(--accent);color:var(--paper)}
-body[data-guide=preview] #close,body[data-guide=pages] .page-tabs,body[data-guide=theme] #skins-button,
+body[data-guide=preview] #close,body[data-guide=pages] .page-tabs,body[data-guide=theme] #skins-button[aria-expanded=false],
 body[data-guide=float] #window-mode,body[data-guide=fold] #collapse-note,
-body:is([data-guide=archive],[data-guide=widget]) #notes-button,body[data-guide=task] #format-button{
+body[data-guide=archive] #notes-button,body[data-guide=task] #format-button{
   outline:2px solid var(--accent);outline-offset:1px;border-radius:9px;background:var(--soft)
 }
 body:is([data-guide=theme],[data-guide=archive],[data-guide=widget],[data-guide=task]) #guide{top:auto;bottom:54px;left:auto;right:16px;transform:none}

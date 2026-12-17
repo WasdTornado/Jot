@@ -123,7 +123,7 @@ import Carbon
             for (title, action) in [("打开便签", #selector(showNote)), ("新建无格式正文", #selector(appendNote)), ("退出 Jot", #selector(NSApplication.terminate(_:)))] {
                 let item = NSMenuItem(title: title, action: action, keyEquivalent: ""); item.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self; menu.addItem(item)
             }
-            let updateItem = NSMenuItem(title: "检查更新…", action: #selector(AppUpdater.checkForUpdates(_:)), keyEquivalent: ""); updateItem.target = updater; menu.insertItem(updateItem, at: 2)
+            menu.insertItem(updater.makeUpdateMenuItem(), at: 2)
             statusItem.menu = menu; statusItem.button?.performClick(nil); statusItem.menu = nil; return
         }
         if controller.window.isVisible && controller.window.isKeyWindow { Task { await controller.hide() } }
@@ -187,7 +187,7 @@ import Carbon
         let menu = NSMenu()
         let app = NSMenu(); let root = NSMenuItem(); root.submenu = app; menu.addItem(root)
         let show = NSMenuItem(title: "打开便签", action: #selector(showNote), keyEquivalent: ""); show.target = self; app.addItem(show)
-        let updateItem = NSMenuItem(title: "检查更新…", action: #selector(AppUpdater.checkForUpdates(_:)), keyEquivalent: ""); updateItem.target = updater; app.addItem(updateItem)
+        app.addItem(updater.makeUpdateMenuItem())
         let automatic = NSMenuItem(title: "自动检查更新", action: #selector(AppUpdater.toggleAutomaticChecks(_:)), keyEquivalent: ""); automatic.target = updater; app.addItem(automatic)
         app.addItem(.separator()); app.addItem(withTitle: "退出 Jot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let file = NSMenu(); let fileRoot = NSMenuItem(title: "文件", action: nil, keyEquivalent: ""); fileRoot.submenu = file; menu.addItem(fileRoot)
@@ -197,7 +197,7 @@ import Carbon
         file.addItem(.separator())
         let append = NSMenuItem(title: "新建无格式正文", action: #selector(appendNote), keyEquivalent: ""); append.target = self; file.addItem(append)
         let save = NSMenuItem(title: "立即保存", action: #selector(saveNote), keyEquivalent: "s"); save.target = self; file.addItem(save)
-        let export = NSMenuItem(title: "导出当前页…", action: #selector(exportNote), keyEquivalent: "e"); export.keyEquivalentModifierMask = [.command, .shift]; export.target = self; file.addItem(export)
+        let export = NSMenuItem(title: "导出当前页", action: #selector(exportNote), keyEquivalent: "e"); export.keyEquivalentModifierMask = [.command, .shift]; export.target = self; file.addItem(export)
         let close = NSMenuItem(title: "收起便签", action: #selector(hideSafely), keyEquivalent: "w"); close.target = self; file.addItem(close)
         let edit = NSMenu(); let editRoot = NSMenuItem(title: "编辑", action: nil, keyEquivalent: ""); editRoot.submenu = edit; menu.addItem(editRoot)
         for (title, action, key) in [("撤销", "undo:", "z"), ("剪切", "cut:", "x"), ("拷贝", "copy:", "c"), ("粘贴", "paste:", "v")] { edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key) }

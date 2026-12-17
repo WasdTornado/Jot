@@ -390,12 +390,10 @@ import ServiceManagement
                     next.windowWidth = settings.windowWidth; next.windowHeight = settings.windowHeight; next.hotKey = settings.hotKey; next.shortcuts = settings.shortcuts
                     try next.validate()
                     if next.pageNames != settings.pageNames { try await repository.savePageNames(next.pageNames) }
-                    let widgetChanged = settings.widgetEnabled != next.widgetEnabled || settings.widgetPrivate != next.widgetPrivate ||
-                        settings.pageNames != next.pageNames || settings.skin != next.skin || settings.decorations != next.decorations
+                    let widgetChanged = settings.pageNames != next.pageNames || settings.skin != next.skin || settings.decorations != next.decorations
                     settings = next; onPageNames?(next.pageNames)
                     if widgetChanged { syncWidget() }
                     try persistSettings()
-                    usage.setEnabled(settings.usageStatistics && ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] == nil)
                     onSettings?(); reply("settingsResult", id: id, payload: try json(settings))
                 case "recordHotKey":
                     let key = await hotKeyRecorder.record { self.send(["type": "hotKeyRecording"]) }
@@ -465,7 +463,7 @@ import ServiceManagement
         }
     }
     private func loginStatus() -> [String: Any] {
-        if ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] != nil { return ["enabled": false, "qa": true, "message": "隔离验收模式不修改系统开机启动项"] }
+        if ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] != nil { return ["enabled": false, "qa": true, "message": "体验版不修改系统登录项"] }
         let status = SMAppService.mainApp.status
         let message = status == .requiresApproval ? "请在系统设置 → 通用 → 登录项中允许 Jot 启动" : ""
         return ["enabled": status == .enabled || status == .requiresApproval, "message": message]

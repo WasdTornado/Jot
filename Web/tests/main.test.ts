@@ -480,7 +480,7 @@ test('皮肤预览可用方向键浏览，切换面板或窗口失焦会取消�
   expect(document.body.dataset.skin).toBe("citrus");
   panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
   expect(document.body.dataset.skin).toBe('ink');
-  expect(document.querySelector('#skin-preview-status')!.textContent).toContain('远山水墨');
+  expect(document.querySelector('.skin-card.is-preview')?.getAttribute('aria-label')).toBe('远山水墨');
   panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   expect(document.body.dataset.skin).toBe('citrus');
   document.querySelector<HTMLButtonElement>('#format-button')!.click();
@@ -490,6 +490,34 @@ test('皮肤预览可用方向键浏览，切换面板或窗口失焦会取消�
   window.dispatchEvent(new Event('blur'));
   expect(panel.hidden).toBe(true); expect(document.body.dataset.skin).toBe('default');
   expect(saved).toHaveLength(0);
+});
+
+test.each(['#skins-button', '[data-preview-skin=mint]'])('焦点在 %s 时调色板不拦截翻页快捷键', async selector => {
+  await openNote();
+  const trigger = document.querySelector<HTMLButtonElement>('#skins-button')!;
+  if (selector !== '#skins-button') trigger.click();
+  const control = document.querySelector<HTMLButtonElement>(selector)!;
+  control.focus();
+  control.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'ArrowRight', code: 'ArrowRight', metaKey: true, altKey: true, bubbles: true, cancelable: true,
+  }));
+  expect(document.querySelector<HTMLElement>('#skins')!.hidden).toBe(true);
+  expect(document.body.dataset.skin).toBe('default');
+  await vi.waitFor(() => expect(document.querySelector('[aria-current=page]')?.getAttribute('data-page')).toBe('page-4'));
+});
+
+test('键盘离开纸样到关闭键时还原预览，向左回到最后一款', async () => {
+  await openNote();
+  document.querySelector<HTMLButtonElement>('#skins-button')!.click();
+  document.querySelector<HTMLButtonElement>('[data-preview-skin=mint]')!.focus();
+  const close = document.querySelector<HTMLButtonElement>('#close-skins')!;
+  close.focus();
+  expect(document.body.dataset.skin).toBe('default');
+  close.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+  expect(document.body.dataset.skin).toBe('citrus');
+  expect(document.activeElement).toBe(document.querySelector('.skin-card:last-child'));
+  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+  expect(document.activeElement).toBe(document.querySelector('.skin-card:last-child'));
 });
 
 test('启动恢复置顶且动画帧暂停时仍报告热区，重新呼出时刷新位置', async () => {
@@ -538,18 +566,28 @@ test('顶部热区排除控件和浮层，打开菜单与取消置顶后仍可�
 });
 
 
+test('便签控件和状态不弹出悬停说明，图标保留无障碍名称', async () => {
+  await openNote();
+  window.totNotes.receive({ type: 'windowMode', floating: true, busy: false });
+  document.querySelector<HTMLButtonElement>('#pin-button')!.click();
+  expect(document.querySelector('.note-window [title], [role=tooltip]')).toBeNull();
+  for (const button of document.querySelectorAll('.icon-button, .shortcut-reset, [data-format]')) {
+    expect(button.getAttribute('aria-label') || button.textContent?.trim()).toBeTruthy();
+  }
+});
+
 test('模式切换独立于置顶和正文，忙碌状态阻止重复点击且保留收起入口', async () => {
   const requests: string[] = [];
   const editor = await openNote(null, message => { requests.push(String(message.type)); return false; });
   editor.commands.insertContent('模式切换保留正文'); const content = editor.getJSON();
   const mode = document.querySelector<HTMLButtonElement>('#window-mode')!;
-  expect(mode.title).toContain('跟随菜单栏'); window.totNotes.receive({ type: 'requestWindowMode' });
+  expect(mode.getAttribute('aria-label')).toContain('跟随菜单栏'); window.totNotes.receive({ type: 'requestWindowMode' });
   await vi.waitFor(() => expect(requests.filter(type => type === 'toggleWindowMode')).toHaveLength(1));
   window.totNotes.receive({ type: 'windowMode', floating: true, busy: true });
   expect(mode.disabled).toBe(true); mode.click();
   expect(requests.filter(type => type === 'toggleWindowMode')).toHaveLength(1);
   window.totNotes.receive({ type: 'windowMode', floating: true, busy: false });
-  expect(mode.title).toContain('自由移动'); expect(mode.disabled).toBe(false);
+  expect(mode.getAttribute('aria-label')).toContain('自由移动'); expect(mode.disabled).toBe(false);
   expect(document.querySelector('#pin-button')!.getAttribute('aria-pressed')).toBe('false');
   document.querySelector<HTMLButtonElement>('#close')!.click();
   await vi.waitFor(() => expect(requests).toContain('hide'));
@@ -573,7 +611,7 @@ test('所有内容页保留顶部拖动热区，模态确认时暂停并在关�
 });
 
 
-test('修改查找快捷键同步提示，旧组合失效，新组合打开查找，恢复后还原', async () => {
+test('修改查找快捷键同步无障碍说明，旧组合失效，新组合打开查找，恢复后还原', async () => {
   const { defaultSettings } = await import('../src/pages');
   let shortcuts = { ...defaultSettings.shortcuts };
   await openNote(null, message => {
@@ -586,7 +624,7 @@ test('修改查找快捷键同步提示，旧组合失效，新组合打开查�
   });
   document.querySelector<HTMLButtonElement>('[data-shortcut="search"]')!.click();
   await vi.waitFor(() => expect(document.querySelector('[data-shortcut="search"]')?.textContent).toBe('⇧⌘G'));
-  expect(document.querySelector('#search-button')?.getAttribute('title')).toContain('⇧⌘G');
+  expect(document.querySelector('#search-button')?.getAttribute('aria-description')).toContain('⇧⌘G');
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', metaKey: true, bubbles: true }));
   expect(document.querySelector<HTMLElement>('#search-panel')!.hidden).toBe(true);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'G', code: 'KeyG', metaKey: true, shiftKey: true, bubbles: true }));
@@ -633,7 +671,7 @@ test('底栏快捷键入口可直接开关，从设置切入后返回正文并�
   expect(document.querySelectorAll('#append-button,#backup-button,.skin-options,#decorations-toggle,#reset-appearance,#hotkey-button,#append-shortcut')).toHaveLength(0);
 });
 
-test('加载、滚动、光标移动不产生 DAU，编辑上报不带正文且可关闭', async () => {
+test('加载、滚动、光标移动不产生 DAU，编辑上报不带正文且限频', async () => {
   const sent: Array<Record<string, any>> = [];
   const editor = await openNote(null, message => { sent.push(message); return false; });
   expect(sent.filter(message => message.type === 'usageActivity')).toHaveLength(0);
@@ -643,10 +681,8 @@ test('加载、滚动、光标移动不产生 DAU，编辑上报不带正文且�
   editor.commands.insertContent('这段私人正文不得进入统计事件');
   await vi.waitFor(() => expect(sent.filter(message => message.type === 'usageActivity')).toHaveLength(1));
   expect(sent.find(message => message.type === 'usageActivity')?.payload).toBeUndefined();
-  const toggle = document.querySelector<HTMLInputElement>('#usage-toggle')!;
-  toggle.checked = false; toggle.dispatchEvent(new Event('change'));
-  await vi.waitFor(() => expect(sent.some(message => message.type === 'setSettings' && message.payload.usageStatistics === false)).toBe(true));
-  editor.commands.insertContent('关闭后继续编辑');
+  expect(document.querySelector('#usage-toggle')).toBeNull();
+  editor.commands.insertContent('继续编辑');
   expect(sent.filter(message => message.type === 'usageActivity')).toHaveLength(1);
 });
 
@@ -656,6 +692,7 @@ test('新手提示可重播、跳过，提示不写进正文', async () => {
   const guide = document.querySelector<HTMLElement>('#guide')!;
   document.querySelector<HTMLButtonElement>('#guide-replay')!.click();
   expect(guide.hidden).toBe(false);
+  expect(guide.textContent).toContain('鼠标停在菜单栏的图标上');
   document.querySelector<HTMLButtonElement>('#guide-next')!.click();
   expect(guide.textContent).toContain('圆点');
   document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
@@ -663,7 +700,96 @@ test('新手提示可重播、跳过，提示不写进正文', async () => {
   expect(editor.getJSON()).toEqual(doc);
 });
 
-test('选择新增纸张不改变已输入的内容，预览隐私开关能保存', async () => {
+function reachGuideTask() {
+  document.querySelector<HTMLButtonElement>('#guide-replay')!.click();
+  const next = document.querySelector<HTMLButtonElement>('#guide-next')!;
+  for (let i = 0; i < 7; i++) next.click();
+  expect(next.textContent).toBe('插入待办');
+  return next;
+}
+
+const congratulations = '恭喜你, 你已完成全部教程, 现在开始愉快使用吧!';
+
+test('引导仅在明确完成或插入成功时庆祝，跳过、退出和普通待办不触发', async () => {
+  const editor = await openNote();
+  const effects = await import('../src/guideFireworks');
+  const fireworks = vi.spyOn(effects, 'showFireworks').mockImplementation(() => {});
+  document.querySelector<HTMLButtonElement>('#guide-replay')!.click();
+  document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
+  reachGuideTask();
+  document.querySelector('#editor')!.dispatchEvent(new Event('pointerdown'));
+  expect(fireworks).not.toHaveBeenCalled();
+  reachGuideTask();
+  document.querySelector<HTMLButtonElement>('#guide-skip')!.click();
+  expect(fireworks).toHaveBeenCalledTimes(1);
+  expect(editor.state.doc.textContent).toBe('');
+  const insert = reachGuideTask();
+  editor.setEditable(false, false);
+  insert.click();
+  expect(fireworks).toHaveBeenCalledTimes(1);
+  editor.setEditable(true, false);
+  insert.click();
+  expect(fireworks).toHaveBeenCalledTimes(2);
+  document.querySelector<HTMLButtonElement>('#insert-task')!.click();
+  expect(fireworks).toHaveBeenCalledTimes(2);
+  fireworks.mockRestore();
+});
+
+test('减少动态效果时完成引导仍能插入待办，不创建烟花画布', async () => {
+  const editor = await openNote();
+  const windowBox = document.querySelector<HTMLElement>('.note-window')!;
+  Object.defineProperties(windowBox, { clientWidth: { value: 360 }, clientHeight: { value: 360 } });
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }));
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+  try {
+    reachGuideTask().click();
+    expect(editor.state.doc.textContent).toBe(congratulations);
+    expect(canvas).not.toHaveBeenCalled();
+  } finally { canvas.mockRestore(); vi.unstubAllGlobals(); }
+});
+
+test('引导最后一步在空页只插入一条未完成的祝贺待办，普通插入仍为空', async () => {
+  const editor = await openNote();
+  reachGuideTask().click();
+  expect(document.querySelector<HTMLElement>('#guide')!.hidden).toBe(true);
+  expect(editor.getJSON().content).toEqual([{ type: 'taskList', content: [
+    { type: 'taskItem', attrs: { checked: false }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: congratulations }] }
+    ] }
+  ] }]);
+  expect(editor.commands.undo()).toBe(true);
+  document.querySelector<HTMLButtonElement>('#empty-insert-task')!.click();
+  expect(editor.isActive('taskItem')).toBe(true);
+  expect(editor.state.doc.textContent).toBe('');
+});
+
+test('引导最后一步从格式菜单插入时接在已有待办后面', async () => {
+  const editor = await openNote();
+  editor.chain().toggleTaskList().insertContent('已有的待办').updateAttributes('taskItem', { checked: true }).run();
+  const first = editor.getJSON().content![0].content![0];
+  reachGuideTask();
+  document.querySelector<HTMLButtonElement>('#format-button')!.click();
+  document.querySelector<HTMLButtonElement>('#insert-task')!.click();
+  const list = editor.getJSON().content![0].content!;
+  expect(list).toHaveLength(2);
+  expect(list[0]).toEqual(first);
+  expect(list[1]).toMatchObject({ type: 'taskItem', attrs: { checked: false } });
+  expect(editor.state.selection.$from.parent.textContent).toBe(congratulations);
+});
+
+test('重播引导插入待办时保留选中的正文，单次撤销只移除祝贺待办', async () => {
+  const editor = await openNote();
+  editor.commands.insertContent('已有的正文');
+  editor.commands.selectAll();
+  const original = editor.getJSON();
+  reachGuideTask().click();
+  expect(editor.getJSON().content?.[0]).toEqual(original.content![0]);
+  expect(editor.state.doc.lastChild?.textContent).toBe(congratulations);
+  expect(editor.commands.undo()).toBe(true);
+  expect(editor.getJSON()).toEqual(original);
+});
+
+test('选择新增纸张不改变已输入的内容，保留纸面装饰开关', async () => {
   const saved: Record<string, unknown>[] = [];
   const editor = await openNote(null, message => {
     if (message.type === 'setSettings') saved.push(message.payload as Record<string,unknown>);
@@ -675,8 +801,8 @@ test('选择新增纸张不改变已输入的内容，预览隐私开关能保�
     document.querySelector<HTMLButtonElement>(`[data-preview-skin="${skin}"]`)!.click();
     expect(document.body.dataset.skin).toBe(skin);
   }
-  document.querySelector<HTMLInputElement>('#preview-private')!.click();
-  await vi.waitFor(() => expect(saved.at(-1)).toMatchObject({ hidePreviewText:true, skin:'citrus' }));
+  document.querySelector<HTMLInputElement>('#show-art')!.click();
+  await vi.waitFor(() => expect(saved.at(-1)).toMatchObject({ decorations:false, skin:'citrus' }));
   expect(editor.getText()).toBe('海边的风');
 });
 
@@ -730,6 +856,7 @@ test('新手提示可实操主题、悬浮和折叠，返回后继续且不写�
   press('#guide-next');
   press('#guide-next');
   step('小组件');
+  expect(document.querySelector('#guide')!.textContent).not.toContain('设置里');
   press('#guide-next');
   step('待办');
   press('#guide-skip');
@@ -779,6 +906,84 @@ test('滑过圆点在原位试读，离开还原选区，只有点击才切页�
   expect(document.querySelector<HTMLElement>('#page-preview')!.hidden).toBe(true);
   expect(name.textContent).toBe('灵感');
   expect(sent.filter(type => type === 'setSettings')).toHaveLength(1);
+});
+
+async function setupArchive() {
+  const restores: unknown[] = [];
+  await openNote(null, message => {
+    if (message.type === 'restoreFiledPage') {
+      restores.push(message.payload);
+      const { pageID, expectedRevision } = message.payload as { pageID: string; expectedRevision: number };
+      queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true,
+        payload: { pageID, revision: expectedRevision + 1, selection: { anchor: 1, head: 1 },
+          document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '归档测试' }] }] } } }));
+      return true;
+    }
+    if (message.type !== 'turnPage') return false;
+    const { pageID, expectedRevision } = message.payload as { pageID: string; expectedRevision: number };
+    queueMicrotask(() => window.totNotes.receive({ type: 'result', requestID: message.requestID, ok: true,
+      payload: { id: 'archive', snapshot: { pageID, revision: expectedRevision + 1,
+        document: { type: 'doc', content: [{ type: 'paragraph' }] }, selection: { anchor: 1, head: 1 } } } }));
+    return true;
+  });
+  const dialog = document.querySelector<HTMLDialogElement>('#turn-dialog')!;
+  dialog.showModal = () => dialog.setAttribute('open', '');
+  dialog.close = () => dialog.removeAttribute('open');
+  const archive = document.querySelector<HTMLButtonElement>('#turn-page')!;
+  const toast = document.querySelector<HTMLElement>('#turn-toast')!;
+  const empty = document.querySelector<HTMLElement>('#empty-page-toast')!;
+  const undo = document.querySelector<HTMLButtonElement>('#turn-undo')!;
+  function turnPage() {
+    editors.current!.commands.insertContent('归档测试');
+    archive.click();
+    document.querySelector<HTMLButtonElement>('#turn-form .primary')!.click();
+  }
+  return { toast, empty, archive, undo, restores, turnPage };
+}
+
+test('归档后双击撤销只恢复一次，不遗留操作失败提示', async () => {
+  const { toast, undo, restores, turnPage } = await setupArchive();
+  turnPage();
+  await vi.waitFor(() => expect(toast.hidden).toBe(false));
+  undo.click();
+  undo.click();
+  await vi.waitFor(() => expect(editors.current!.getText()).toBe('归档测试'));
+  expect(restores).toHaveLength(1);
+  expect(document.querySelector<HTMLElement>('#error-banner')!.hidden).toBe(true);
+});
+
+test('归档后切换页的过程中，旧页的撤销按钮不能把用户拉回原页', async () => {
+  const { toast, undo, restores, turnPage } = await setupArchive();
+  turnPage();
+  await vi.waitFor(() => expect(toast.hidden).toBe(false));
+  const target = document.querySelector<HTMLButtonElement>('[data-page=page-2]')!;
+  target.click();
+  undo.click();
+  await vi.waitFor(() => expect(toast.hidden).toBe(true));
+  expect(restores).toHaveLength(0);
+  expect(target.getAttribute('aria-current')).toBe('page');
+  expect(document.querySelector<HTMLElement>('#error-banner')!.hidden).toBe(true);
+});
+
+test('归档成功提示在两秒后关闭，连续操作不会叠加空白页提示', async () => {
+  const { toast, empty, archive, turnPage } = await setupArchive();
+  vi.useFakeTimers();
+  try {
+    for (const repeat of [false, true]) {
+      turnPage();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(toast.hidden).toBe(false);
+      vi.advanceTimersByTime(1999);
+      expect(toast.hidden).toBe(false);
+      if (repeat) {
+        archive.click();
+        expect(empty.hidden).toBe(false);
+      }
+      vi.advanceTimersByTime(1);
+      expect(toast.hidden).toBe(true);
+      expect(empty.hidden).toBe(!repeat);
+    }
+  } finally { vi.useRealTimers(); }
 });
 
 test('空白页归档只显示限时提示，保留正常保存状态', async () => {
@@ -881,4 +1086,53 @@ test('迟到的启动摘要不会覆盖刚编辑的试读内容或提前收起�
   document.querySelector('[data-page=page-1]')!.dispatchEvent(new MouseEvent('pointerenter'));
   expect(document.querySelector('#page-preview')!.textContent).toContain('刚记下的内容');
   expect(toast.hidden).toBe(false);
+});
+
+test('固定调色板二次点击收起，打开不换肤，移出纸样还原', async () => {
+  const sent: string[] = [];
+  await openNote(null, message => { sent.push(String(message.type)); return false; });
+  expect([...document.querySelectorAll('.footer-actions button')].map(el => el.id))
+    .toEqual(['help-button','format-button','skins-button','notes-button']);
+  const trigger = document.querySelector<HTMLButtonElement>('#skins-button')!;
+  trigger.click();
+  expect(document.querySelector('#skin-preview-status')).toBeNull();
+  expect(sent).not.toContain('previewSkin');
+  document.querySelector('[data-preview-skin=moon]')!.dispatchEvent(new MouseEvent('pointerenter'));
+  expect(document.body.dataset.skin).toBe('moon');
+  document.querySelector('.skin-samples')!.dispatchEvent(new MouseEvent('pointerleave'));
+  expect(document.body.dataset.skin).toBe('default');
+  trigger.click();
+  expect(document.querySelector<HTMLElement>('#skins')!.hidden).toBe(true);
+  expect(sent).not.toContain('setSettings');
+});
+
+test('纸样溢出时竖向滚轮横移，横向触控板交给系统，不误选主题', async () => {
+  const saved: unknown[] = [];
+  await openNote(null, m => { if (m.type === 'setSettings') saved.push(m.payload); return false; });
+  document.querySelector<HTMLButtonElement>('#skins-button')!.click();
+  const list = document.querySelector<HTMLElement>('.skin-samples')!;
+  const wheel = (deltaY: number, deltaX = 0, deltaMode = 0) => {
+    const e = new WheelEvent('wheel', {deltaX,deltaY,deltaMode,cancelable:true,bubbles:true});
+    list.firstElementChild!.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  expect(wheel(30)).toBe(false);
+  Object.defineProperties(list,{scrollWidth:{value:600},clientWidth:{value:300}});
+  expect(wheel(64)).toBe(true);
+  expect(list.scrollLeft).toBe(64);
+  expect(wheel(-30)).toBe(true);
+  expect(list.scrollLeft).toBe(34);
+  expect(wheel(2,48)).toBe(false);
+  expect(list.scrollLeft).toBe(34);
+  expect(wheel(1,0,1)).toBe(true);
+  expect(list.scrollLeft).toBeGreaterThan(34);
+  expect(saved).toHaveLength(0);
+});
+test('设置只保留可调整项，菜单按钮不带省略号', async () => {
+  await openNote();
+  expect(document.querySelector('#hover-preview,#hover-delay,#preview-private,#fold-preview,#widget-enabled,#widget-private,#widget-info,#login-message,#usage-hint,#usage-toggle')).toBeNull();
+  expect(document.querySelector('#settings')!.textContent).not.toMatch(/隐私|菜单栏与折叠|桌面小组件/);
+  expect(document.querySelector('#guide-replay svg')).not.toBeNull();
+  expect(document.querySelector('#login-toggle')).not.toBeNull();
+  for (const el of document.querySelectorAll('#notes button,#settings button')) expect(el.textContent).not.toMatch(/…|\.{3}/);
 });

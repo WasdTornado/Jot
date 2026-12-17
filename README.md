@@ -41,7 +41,7 @@ This preview hasn't been notarized by Apple. Check the [SHA-256 checksum](https:
 
 Jot works offline without an account. There is no cloud sync. It keeps up to ten recent snapshots per page. Use the **•••** menu to restore a revision or export a full JSON backup with formatting and page names. Markdown exports are for reading and sharing.
 
-Usage statistics are enabled by default. Turn them off in **Settings → Privacy**. Events contain a random installation ID, date, version and event type. Note text, titles, searches and file paths stay on your Mac. [Analytics details](Analytics/README.md)
+Release builds report usage automatically and do not offer an in-app opt-out. Local preview builds do not send usage events. Events contain a random installation ID, date, version and event type. Note text, titles, searches and file paths stay on your Mac. [Analytics details](Analytics/README.md)
 
 <details>
 <summary>Build the app and website</summary>
