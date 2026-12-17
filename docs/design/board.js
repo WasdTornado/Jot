@@ -1,0 +1,467 @@
+// 每个场景都在同一个编辑器中打开，保留试写、选择的纸样和页码。
+const $ = s => document.querySelector(s);
+const frame = $('#editor');
+const app = s => frame.contentDocument.querySelector(s);
+const send = (type,extra={}) => frame.contentWindow.totNotes.receive({type,...extra});
+const scenes = [
+  ['editor','七页便签','M5 4h14v13l-4 4H5zM14 21v-5h5M9 9h6M9 12h4',
+   '滑过圆点原位试读，点击切页。第五页留作空白样例。拖动小手移动便签，单击小手归位。',
+   {'圆角':'22','顶栏 / 页名行':'52 / 26','正文左右':'25 · 窄屏 21','底栏':'43'}],
+  ['skins','纸张主题','M12 3a9 9 0 1 0 0 18c5 0-2-6 4-6 8 0 5-12-4-12M7 10h.1M11 7h.1M16 9h.1',
+   '调色板保持原位。悬停或用方向键试色，点击或回车选定。移开还原，超宽时纵向滚轮横移。',
+   {'纸样':'11 款','单格宽度':'24 – 44','纸样高度':'23','展开':'160 ms'}],
+  ['format','文字格式','M4 6h16M12 6v13M9 19h6M4 6v3M20 6v3',
+   '选中文字后打开格式菜单。行首输入 / 可选格式，输入 [] 和空格生成待办。',
+   {'正文字号':'14','正文行高':'22.4','格式面板宽':'254','菜单图标':'16 × 16'}],
+  ['search','搜索','M17 17l4 4M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+   '用「海」搜索示例。对照当前页和全部七页，点击结果跳到正文。工具页使用纯纸色。',
+   {'范围':'当前页 / 七页','搜索框高':'32','结果上限':'100','切回':'Esc'}],
+  ['settings','设置','M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',
+   '保留外观、字体、字号、减少透明、纸面装饰、登录启动与引导。插画不透过设置页。',
+   {'顶栏':'52','面板标题行':'43','引导按钮高':'33','按钮圆角':'8'}],
+  ['help','快捷键','M3 5h18v14H3zM7 9h.5m4 0h.5m4 0h.5M7 12h.5m4 0h.5m4 0h.5M9 15h6',
+   '显示 Mac 的键帽和分组。Windows 按平台映射组合键，保留操作顺序、列间距和滚动层级。',
+   {'面板左右':'24','快捷键行高':'≥ 36','键帽高度':'≥ 28','返回':'Esc'}],
+  ['archive','归档与换页','M3 4h18v5H3zM5 10v10h14V10m-9 3h4',
+   '查看示例归档或将当前页归档。保留页名与颜色，恢复时先收好原页已有内容。第五页可试空白提示。',
+   {'归档名称':'≤ 80 字','顶部提示':'2,000 ms','提示上距':'50','提示圆角':'18'}],
+  ['guide','使用引导','M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+   '可按顺序体验八步，或直接跳至最后一步。插入待办会追加祝贺语，完成只放烟花。',
+   {'引导宽度':'≤ 304','卡片圆角':'16','三次起飞':'0 / 260 / 560 ms','总时长':'1,660 ms'}],
+  ['strip','极简折叠','M3 10h18v4H3zM9 3l3 3 3-3M9 21l3-3 3 3',
+   '拖动小条，悬停查看待办。仅点击圆点或放大键展开。拖动后松手和点击留白保持折叠。',
+   {'折叠条':'310 × 46','圆点 / 步距':'10 / 19','放大键':'24 × 24','预览等待':'180 ms'}],
+  ['menu','菜单栏预览','M3 4h18M8 4v3M4 9h16v11H4zM8 13h8M8 16h5',
+   '鼠标停在 Jot 图标上，滑过圆点或滚轮翻页，点摘要打开。Windows 托盘可参考同一摘要层级。',
+   {'尺寸':'334 × 152','圆点 / 步距':'14 / 34','悬停等待':'240 ms','离开间隔':'160 ms'}],
+  ['widget','桌面小组件','M3 4h18v16H3zM3 10h18M11 10v10',
+   '中号小组件示意。勾选任务会回写到样例便签。Mac 系统托管桌面布局，Windows 不要求复刻 WidgetKit。',
+   {'提供尺寸':'小 / 中 / 大','页色点':'9','中号待办':'≤ 3 项','大号待办':'≤ 5 项'}],
+  ['edge','贴边圆点','M4 4h16v16H4zM15 4v16M18 8h.1M18 12h.1M18 16h.1',
+   '沿画板右侧的七颗圆点下滑。上一页纸角收回后下一页再探出。点击圆点或纸角打开，关闭回到贴边。',
+   {'命中区':'16 × 126','圆点 / 步距':'5 / 18','纸角倾斜':'−18°','探出 / 收回':'165 / 78 ms'}],
+];
+const native = ['strip','menu','widget','edge'];
+let scene, initialized=false, skins;
+let edgeMode=false, floating=false;
+const doc = () => frame.contentDocument;
+function click(id) { app('#'+id)?.click(); }
+function text(tag,value) { const node=document.createElement(tag); node.textContent=value;return node; }
+function button(label,action) {
+  const el=text('button',label); el.onclick=action;return el;
+}
+function action(label,fn) { $('#actions').append(button(label,fn)); }
+function select(group,picked) {
+  for(const el of group.children) el.setAttribute('aria-pressed',String(el===picked));
+}
+function currentPage() {
+  return [...doc().querySelectorAll('.page-tab')].findIndex(b=>b.hasAttribute('aria-current'));
+}
+function switchPage(index) { send('selectPage',{index}); }
+function clearPanels() {
+  if (app('dialog[open]')) app('dialog[open]').close();
+  for(let i=0;i<5 && app('.popover:not([hidden]),.content-pane:not([hidden]),#guide:not([hidden])');i++)
+    doc().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+}
+function choose(id,fromWindow=false) {
+  if (!initialized) return;
+  if (!fromWindow) clearPanels();
+  if (id==='edge') edgeMode=true;
+  else if(!fromWindow) edgeMode=false;
+  scene=id;
+  const i=scenes.findIndex(s=>s[0]===id);
+  const [,label,,hint,metrics]=scenes[i];
+  for (const el of document.querySelectorAll('nav button')) {
+    if (el.dataset.scene===id) el.setAttribute('aria-current','page');
+    else el.removeAttribute('aria-current');
+  }
+  $('#number').textContent=String(i+1).padStart(2,'0')+' / '+scenes.length;
+  $('h1').textContent=label;
+  $('#hint').textContent=hint;
+  $('dl').replaceChildren(...Object.entries(metrics).flatMap(([k,v])=>[text('dt',k),text('dd',v)]));
+  $('#actions').replaceChildren();
+  const standalone=native.includes(id);
+  $('#frame').hidden=standalone;
+  $('#preview').hidden=!standalone;
+  $('#kind').textContent=standalone?'系统窗口示意':'客户端界面 · 1× · 逻辑像素';
+  $('#message').textContent=standalone?'逻辑像素 · 系统材质为近似效果':'试写仅在本页保留';
+  for(const el of document.querySelectorAll('#width button,#rulers')) el.disabled=standalone;
+  resetPreview();
+  if(standalone) {
+    showPreview(id,fromWindow);
+    action('回到便签',()=>openPage(currentPage()));
+    return;
+  }
+  if (id==='editor') {
+    action('看空白页',()=>switchPage(4));
+    action('回到日常',()=>switchPage(2));
+  }
+  if (id==='skins'||id==='format'||id==='settings'||id==='help') click(id+'-button');
+  if (id==='search') {
+    click('search-button');
+    const input=app('#search-input');
+    input.value='海';input.dispatchEvent(new Event('input'));
+  }
+  if (id==='archive') {
+    click('notes-button');
+    action('归档并换页',()=>{clearPanels();click('turn-page');});
+    action('查看归档',()=>{clearPanels();click('filed-button');});
+  }
+  if (id==='guide') {
+    click('guide-replay');
+    action('第一步',()=>click('guide-replay'));
+    action('最后一步',()=>{click('guide-replay');for(let n=0;n<7;n++)click('guide-next');});
+  }
+  measureEditor();
+}
+function openPage(index) {
+  const fromEdge=scene==='edge'&&!reduced.matches;
+  const start=fromEdge&&shown===index?getComputedStyle(corner).transform:cornerPose(index,false);
+  choose('editor',true);
+  if(index!==currentPage()) switchPage(index);
+  else send('focusEditor');
+  if(fromEdge){
+    // 从当前纸角的左上角连续展开，保持指针下的纸张位置。
+    const panel=$('#frame'),rect=panel.getBoundingClientRect(),canvas=$('#canvas').getBoundingClientRect();
+    const transform='translate('+(canvas.right-rect.left)+'px,'+(canvas.top+canvas.height/2-rect.top)+'px) '+start;
+    const clipPath='inset(0 '+(rect.width-192)+'px '+(rect.height-175)+'px 0 round 16px)';
+    // 移动中的相邻按钮会经过同一坐标，动画结束后再接收指针，键盘输入不受影响。
+    const opening=panel.animate([{transform,clipPath},{transform:'none',clipPath:'inset(0 0 0 0 round 22px)'}],
+      {duration:290,easing:'cubic-bezier(.18,.85,.22,1)'});
+    panel.style.pointerEvents='none';
+    opening.onfinish=opening.oncancel=()=>{panel.style.pointerEvents='';};
+  }
+}
+for(const [i,[id,label,path]] of scenes.entries()) {
+  if([0,8,11].includes(i)){
+    const group=text('div',i===0?'便签界面':i===8?'Mac 宿主':'Windows 宿主');
+    group.className='label';$('#scenes').append(group);
+  }
+  const el=button(label,()=>choose(id)); el.dataset.scene=id;
+  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>');
+  $('#scenes').append(el);
+}
+function width(el) {
+  $('#frame').style.translate='';
+  $('#canvas').style.setProperty('--width',el.textContent+'px');
+  $('#measure span').textContent=el.textContent;
+  select($('#width'),el);
+  if(initialized)measureEditor();
+}
+for(const el of $('#width').children) el.onclick=()=>width(el);
+if(innerWidth<600) width($('#width button'));
+$('#rulers').onclick=()=>{
+  $('#measure').hidden=!$('#measure').hidden;
+  $('#rulers').setAttribute('aria-pressed',String(!$('#measure').hidden));
+};
+$('#reset').onclick=()=>location.reload();
+for(const el of $('#theme').children) el.onclick=()=>{
+  app('button[data-theme='+el.dataset.value+']').click();
+  if(scene==='menu'||scene==='widget'||scene==='strip') refreshPreview();
+};
+function measureEditor(){
+  if(scene!=='editor'&&scene!=='format')return;
+  const fields=document.querySelectorAll('dl dd');
+  const style=node=>frame.contentWindow.getComputedStyle(node);
+  if(scene==='editor'){
+    fields[2].textContent=parseFloat(style(app('.editor-shell')).paddingLeft);
+    return;
+  }
+  const body=style(app('.tiptap p')||app('.tiptap'));
+  fields[0].textContent=parseFloat(body.fontSize);
+  fields[1].textContent=parseFloat(body.lineHeight).toFixed(1);
+}
+// 将纸色的 color-mix 表达式换算成开发者可直接取用的 sRGB 色值。
+const colorSample=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function hex(value) {
+  colorSample.fillStyle=value;
+  colorSample.fillRect(0,0,1,1);
+  const rgb=colorSample.getImageData(0,0,1,1).data.slice(0,3);
+  return '#'+Array.from(rgb,v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function sync() {
+  const body=doc().body;
+  const dark=body.classList.contains('dark');
+  const skin=body.dataset.skin;
+  const style=frame.contentWindow.getComputedStyle(body);
+  const keys=[['纸面','--paper'],['正文','--text'],['页色','--page-color'],['强调','--accent']];
+  $('#tokens ul').replaceChildren(...keys.map(([label,key])=>{
+    const value=style.getPropertyValue(key).trim();
+    const line=text('li',label), dot=document.createElement('i');
+    dot.style.background=value;line.prepend(dot);line.append(text('code',hex(value)));return line;
+  }));
+  $('#frame').style.setProperty('--paper',style.getPropertyValue('--paper'));
+  $('#preview').classList.toggle('dark',dark);
+  $('#preview').style.setProperty('--art',body.classList.contains('without-decorations')?'none':style.getPropertyValue('--art')||'none');
+  $('#theme button[data-value=light]').disabled=skin==='moon';
+  $('#skin').textContent=skins.find(s=>s.id===skin)?.name;
+  select($('#theme'),$('#theme button[data-value='+(dark?'dark':'light')+']'));
+  select($('#chips'),$('#chips button[data-skin='+skin+']'));
+  measureEditor();
+}
+// 跨 iframe 拖动使用屏幕坐标，避免窗口位置变化时反复叠加位移。
+function bindWindowDrag(toolbar) {
+  const panel=$('#frame');
+  let gesture,moved=false;
+  const blank=e=>!e.target.closest('button,.toolbar-leading,.toolbar-actions,nav,input');
+  toolbar.ondblclick=e=>{if(blank(e)&&!moved)click('collapse-note');};
+  toolbar.onpointerdown=e=>{
+    moved=false;
+    if(e.button!==0||(!blank(e)&&!e.target.closest('#window-mode')))return;
+    const rect=panel.getBoundingClientRect(),bounds=$('#canvas').getBoundingClientRect();
+    gesture={x:e.screenX,y:e.screenY,left:rect.left-bounds.left,top:rect.top-bounds.top,
+      maxX:bounds.width-rect.width,maxY:bounds.height-rect.height,id:e.pointerId};
+    (e.target.closest('button')||toolbar).setPointerCapture(e.pointerId);
+  };
+  toolbar.onpointermove=e=>{
+    if(!gesture||e.pointerId!==gesture.id)return;
+    const {x,y,left,top,maxX,maxY}=gesture;
+    const dx=e.screenX-x,dy=e.screenY-y;
+    if(!moved&&Math.hypot(dx,dy)<4)return;
+    moved=true;
+    const limit=(v,max)=>Math.min(max-36,Math.max(36,v))-max/2;
+    panel.style.translate=limit(left+dx,maxX)+'px '+limit(top+dy,maxY)+'px';
+  };
+  toolbar.onlostpointercapture=()=>{
+    if(gesture&&moved){
+      floating=true;
+      send('windowMode',{floating,moved:true});
+      $('#message').textContent='自由移动 · 单击小手归位';
+    }
+    gesture=null;
+  };
+  toolbar.addEventListener('click',e=>{if(moved&&e.detail&&e.target.closest('#window-mode'))e.stopPropagation();},true);
+  new ResizeObserver(()=>{panel.style.translate='';}).observe($('#canvas'));
+}
+function init(data) {
+  initialized=true;skins=data.skins;
+  for(const {id,name} of skins){
+    const el=button('',()=>{
+      if (native.includes(scene)) choose('editor');
+      app('[data-preview-skin='+id+']').click();
+    });
+    el.dataset.skin=id;el.setAttribute('aria-label',name);
+    el.style.setProperty('--swatch',frame.contentWindow.getComputedStyle(app('.swatch-'+id)).background);
+    el.onpointerenter=()=>$('#skin').textContent=name;
+    el.onpointerleave=sync;
+    $('#chips').append(el);
+  }
+  new MutationObserver(sync).observe(doc().body,{attributes:true,attributeFilter:['data-skin','class','style']});
+  bindWindowDrag(app('#window-drag-region'));
+  initPreview(data.pages);
+  sync();
+  choose('editor');
+}
+window.addEventListener('message',event=>{
+  if (event.source!==frame.contentWindow || !event.data) return;
+  const {type}=event.data;
+  if(type==='ready'&&!initialized) init(event.data);
+  if(type==='refresh'&&scene==='widget') refreshPreview();
+  if(type==='hide') choose(edgeMode?'edge':'menu',true);
+  if(type==='strip') choose('strip',true);
+  if(type==='float') {
+    floating=!floating;
+    if(!floating) $('#frame').style.translate='';
+    send('windowMode',{floating});
+    $('#message').textContent=floating?'自由移动 · 再点小手归位':'跟随菜单栏';
+  }
+  if(type==='native') $('#message').textContent='系统操作请在客户端中体验';
+});
+
+// 原生窗口在画板中取同一套样例正文，更新待办时仍交给真实的编辑会话。
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const quick=$('#quick'),excerpt=$('#excerpt'),edge=$('#edge'),corner=$('#corner');
+const tray=$('#tray'),widget=$('#widget');
+const samples=()=>frame.contentWindow.samplePages();
+let index=2,over,away,drag,dragged,slider,cycle;
+function resetPreview(){
+  clearTimeout(over); clearTimeout(away);clearInterval(cycle);clearTimeout(slider);
+  quick.hidden=tray.hidden=widget.hidden=$('#rail').hidden=true;
+  quick.style.transform='';quick.classList.remove('above');drag=null;dragged=false;
+  point(-1,true);
+}
+function refreshPreview() {
+  const page=samples()[index];
+  const tasks=[],lines=[];
+  function walk(node) {
+    const plain = n=>n.text??n.content?.map(plain).join('')??'';
+    if(node.type==='taskItem') tasks.push({title:plain(node.content[0])||'未命名待办',done:node.attrs?.checked});
+    else if(['paragraph','heading','codeBlock'].includes(node.type)&&plain(node).trim()) lines.push(plain(node));
+    if(node.type!=='taskItem')node.content?.forEach(walk);
+    else node.content.slice(1).forEach(walk);
+  }
+  walk(page.snapshot.document);
+  const pending=tasks.filter(item=>!item.done);
+  const remaining=pending.length+' 项待办';
+  const title=lines[0]||(tasks.length?'待办清单':'空白便签');
+  const meta=document.createElement('div');
+  meta.append(text('span',page.name),text('span',remaining));
+  if(scene==='widget'){
+    widget.style.setProperty('--dot',page.color);
+    widget.replaceChildren(meta,text('b',title));
+    if(!tasks.length) widget.append(text('span',lines[1]||''));
+    tasks.slice(0,3).forEach((task,i)=>{
+      const el=button((task.done?'☑  ':'☐  ')+task.title,()=>{
+        send('widgetToggle',{pageID:page.id,revision:page.snapshot.revision,index:i});
+      });
+      el.setAttribute('role','checkbox');el.setAttribute('aria-checked',String(task.done));widget.append(el);
+    });
+    return;
+  }
+  select($('#dots'),$('#dots').children[index]);
+  $('.quickbar strong').textContent=page.name;
+  $('.quickbar small').textContent=remaining;
+  excerpt.replaceChildren();
+  if(scene==='menu'){
+    meta.firstChild.textContent='0'+(index+1)+'　'+page.name;
+    excerpt.append(meta);
+  }
+  excerpt.append(text('b',title));
+  for(const task of pending.slice(0,scene==='menu'?1:3)) excerpt.append(text('span','○　'+task.title));
+  if(!pending.length)excerpt.append(text('span',lines[1]||(tasks.length?'待办已全部完成':scene==='menu'?'点击开始书写':'')));
+}
+function showPreview(id,fromWindow) {
+  index=Math.max(0,currentPage());
+  samples().forEach((page,i)=>{
+    for(const group of [$('#dots'),edge])group.children[i].setAttribute('aria-label',page.name);
+  });
+  if(id==='edge'){
+    $('#rail').hidden=false;
+    action('演示下滑',()=>{
+      clearInterval(cycle);let i=0;
+      point(i);
+      cycle=setInterval(()=>{if(++i===7){clearInterval(cycle);point(-1);}else point(i);},365);
+    });
+    return;
+  }
+  if(id==='widget'){
+    widget.hidden=false;
+    action('切换便签',()=>{ index=(index+1)%7;refreshPreview(); });
+  } else {
+    const strip=id==='strip';
+    tray.hidden=strip;
+    quick.classList.toggle('strip',strip);
+    quick.hidden=!strip&&fromWindow;excerpt.hidden=strip;
+    excerpt.tabIndex=strip?-1:0;
+    if(strip)excerpt.removeAttribute('role');else excerpt.setAttribute('role','button');
+    if(!quick.hidden)send('quickPanel',{mode:id});
+  }
+  refreshPreview();
+}
+function enter(e){
+  clearTimeout(away); clearTimeout(over);
+  if(!e.buttons) over=setTimeout(()=>{
+    if(scene==='menu'&&quick.hidden){
+      index=Math.max(0,currentPage());refreshPreview();
+      quick.hidden=false;send('quickPanel',{mode:'menu'});
+    }
+    if(scene==='strip'&&!drag)excerpt.hidden=false;
+  },scene==='menu'?240:180);
+}
+function leave(){
+  clearTimeout(over);clearTimeout(away);
+  away=setTimeout(()=>{if(scene==='strip')excerpt.hidden=true;else if(scene==='menu')quick.hidden=true;},160);
+}
+for(const el of [quick,tray]){el.onpointerenter=enter;el.onpointerleave=leave;}
+tray.onclick=()=>openPage(index);
+$('#expand').onclick=()=>openPage(index);
+excerpt.onclick=()=>{if(scene==='menu')openPage(index);};
+excerpt.onkeydown=e=>{if(['Enter',' '].includes(e.key)&&scene==='menu'){e.preventDefault();openPage(index);}};
+let lastWheel=-Infinity;
+quick.onwheel=e=>{
+  if(!e.deltaY||e.ctrlKey||drag)return;
+  e.preventDefault();
+  if(e.timeStamp-lastWheel<180)return;
+  lastWheel=e.timeStamp;
+  index=(index+Math.sign(e.deltaY)+7)%7;refreshPreview();
+};
+function stripTarget(e){
+  const button=e.target.closest('button');
+  if(!button)return null;
+  const r=button.getBoundingClientRect();
+  if(button.id==='expand')return button;
+  return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<=8?button:null;
+}
+let pressed;
+quick.onpointerdown=e=>{
+  dragged=false;
+  if(scene==='strip'&&e.button===0&&e.target.closest('.quickbar')){
+    clearTimeout(over);
+    pressed=stripTarget(e);
+    const rect=quick.getBoundingClientRect();
+    drag={x:e.clientX,y:e.clientY,rect,id:e.pointerId};
+    e.target.closest('button,.quickbar').setPointerCapture(e.pointerId);
+  }
+};
+quick.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!dragged&&Math.hypot(dx,dy)<4)return;
+  dragged=true;excerpt.hidden=true;
+  const bounds=$('#canvas').getBoundingClientRect();
+  const left=Math.max(0,Math.min(bounds.width-310,drag.rect.left-bounds.left+dx));
+  const top=Math.max(0,Math.min(bounds.height-46,drag.rect.top-bounds.top+dy));
+  quick.style.transform='translate('+(left-(bounds.width-310)/2)+'px,'+(top-bounds.height/2+82)+'px)';
+  quick.classList.toggle('above',top+181>bounds.height);
+};
+quick.onlostpointercapture=()=>{drag=null;};
+quick.addEventListener('click',e=>{
+  if(scene==='strip'&&e.detail&&(dragged||!pressed||pressed!==stripTarget(e)))e.stopPropagation();
+},true);
+
+// 固定七个命中区，只有一张纸角。收回期间反复经过其它圆点时只保留最后目标。
+let aimed=-1,shown=-1,motion;
+function cornerPose(k,open) {
+  return 'translate('+(open?-69:12)+'px,'+((k-3)*18-(open?70:53))+'px) rotate('+(open?-18:-25)+'deg)';
+}
+function point(i,immediate=false){
+  if(i===aimed&&!immediate)return;
+  aimed=i;
+  corner.style.pointerEvents='none';
+  edge.classList.toggle('active',i!==-1);
+  [...edge.children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  const instant=immediate||reduced.matches;
+  function install(){
+    shown=aimed;motion=null;
+    corner.hidden=shown===-1;
+    if(corner.hidden)return;
+    corner.style.pointerEvents='auto';
+    const page=samples()[shown];
+    corner.querySelector('span').textContent='0'+(shown+1);
+    corner.querySelector('b').textContent=page.name;
+    corner.style.setProperty('--dot',page.color);
+    corner.style.transform=cornerPose(shown,true);
+    if(!instant)motion=corner.animate([{transform:cornerPose(shown,false)},{transform:cornerPose(shown,true)}],{duration:165,easing:'cubic-bezier(.16,1,.3,1)'});
+  }
+  if(instant||shown===-1){motion?.cancel();install();return;}
+  if(motion?.id==='leaving')return;
+  const start=getComputedStyle(corner).transform;
+  motion?.cancel();
+  motion=corner.animate([{transform:start},{transform:cornerPose(shown,false)}],{duration:78,easing:'ease-in',fill:'forwards'});
+  motion.id='leaving';
+  const leaving=motion;
+  leaving.onfinish=()=>{if(motion===leaving){leaving.cancel();install();}};
+}
+corner.onclick=()=>{if(shown>=0)openPage(shown);};
+for(const element of [edge,corner]){
+  element.onpointerenter=()=>{clearTimeout(slider);clearInterval(cycle);};
+  element.onpointerleave=()=>{slider=setTimeout(()=>point(-1),55);};
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){clearInterval(cycle);point(-1);}});
+function initPreview(pages){
+  pages.forEach(({color,name},i)=>{
+    for(const group of [$('#dots'),edge]){
+      const dot=button('',()=>openPage(i));
+      dot.setAttribute('aria-label',name);
+      if(group===edge)dot.onfocus=()=>{if(dot.matches(':focus-visible'))point(i);};
+      dot.style.setProperty('--dot',color);
+      dot.onpointerenter=e=>{
+        if(e.buttons||drag)return;
+        if(group===edge)point(i);
+        else {index=i;refreshPreview();}
+      };
+      group.append(dot);
+    }
+  });
+}
+frame.srcdoc=window.editorHTML;
