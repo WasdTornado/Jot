@@ -1,5 +1,4 @@
 import { defaultSettings, pages, pageName, type AppSettings } from '../Web/src/pages';
-import type { JSONContent } from '@tiptap/core';
 import type { NoteSnapshot } from '../Web/src/types';
 import { parseMarkdown } from '../Web/src/markdown';
 import { describeNote } from '../Web/src/notePresentation';
@@ -23,7 +22,8 @@ const samples = [
  '# 把周末留给自己\n\n- [ ] 去附近的新咖啡店\n- [ ] 找条没走过的散步路线\n- [ ] 给家里打个电话',
 ];
 // 对齐 Mac 的 PageDigest，标题不包含待办，待办序号按原文顺序计数。
-function digest(snapshot:NoteSnapshot) {
+export function digest(snapshot:NoteSnapshot) {
+ type JSONContent = NoteSnapshot['document'];
  const lines:string[] = [];
  const tasks:{index:number;text:string;done:boolean}[] = [];
  let remaining = 0, index = 0;
@@ -50,12 +50,15 @@ function digest(snapshot:NoteSnapshot) {
   node.content?.forEach(child => visit(child,inTask));
  }
  visit(snapshot.document);
- return {lines,tasks,remaining,revision:snapshot.revision};
+ // 中号小组件先展示未完成项，保留正文中的原始索引供勾选回写。
+ const pending = tasks.filter(task => !task.done);
+ const widgetTasks = pending.concat(tasks.filter(task => task.done)).slice(0,3);
+ return {lines,tasks,widgetTasks,remaining,revision:snapshot.revision};
 }
 
 // 网页沿用应用的编辑与保存协议，数据只存内存，不访问本机便签。
 export function createDemoStore(skin: AppSettings['skin'] = 'default', english = false) {
- let settings: AppSettings = structuredClone({ ...defaultSettings, theme: 'system', skin, fontSize:18 });
+ let settings: AppSettings = structuredClone({ ...defaultSettings, skin });
  const notes = new Map(pages.map((page, index) => [page.id, {
   schemaVersion:1, pageID:page.id, revision:0, updatedAt:new Date().toISOString(),
   document:parseMarkdown((english ? englishSamples : samples)[index]), selection:{anchor:1,head:1,scrollTop:0},

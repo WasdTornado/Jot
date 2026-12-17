@@ -1,5 +1,6 @@
+import { setupQuickPanels, setupWidget } from './quick-panels.js';
 // 兼容旧版官网分享过的段落链接。
-const legacy = {'#questions':'faq','#features':'demo','#window-motion':'demo'};
+const legacy = {'#questions':'faq','#window-motion':'demo'};
 function followLegacyLink() {
   const id = legacy[location.hash];
   if (id) document.getElementById(id)?.scrollIntoView({behavior:'instant'});
@@ -96,6 +97,34 @@ const live = $('#live-demo'), theme = $('#theme-demo'), panel = $('#panel');
 const desk = $('.desktop'), tray = $('#tray'), play = $('#play'), caption = $('#caption');
 const send = (frame, type, extra = {}) => frame.contentWindow.postMessage({type, ...extra}, location.origin);
 let x = 0, y = 0, drag, timer;
+const quick = setupQuickPanels(desk,{
+  toggle(data) { send(live,'jot-widget-toggle',data); },
+  open(index) { stopDemo(); show(true); send(live,'jot-demo-open',{index}); },
+  present(mode) {
+    $('[data-reopen="live-demo"]').hidden = true;
+    send(live,'jot-quick-panel',{mode});
+  },
+  dismiss() { show(false); },
+  interact() { stopDemo(false); },
+  reposition:move,
+});
+const paper = $('.paper');
+const mini = setupQuickPanels(paper,{
+  toggle(data) { send(theme,'jot-widget-toggle',data); },
+  open(index) { revealTheme(); send(theme,'jot-demo-open',{index}); },
+  present(mode) { send(theme,'jot-quick-panel',{mode}); },
+  interact() {},
+});
+function tryDemo(panel, index) {
+  stopDemo();
+  (innerWidth > 930 ? $('.stage') : desk).scrollIntoView({block:innerWidth > 930 ? 'start' : 'center'});
+  move(0,0);
+  show(panel !== 'menu');
+  if (panel === 'menu') quick.show('menu',-102);
+  else send(live,'jot-demo-open',{panel,index});
+}
+const widget = setupWidget(index => tryDemo(null,index), data => send(live,'jot-widget-toggle',data));
+for (const button of document.querySelectorAll('[data-try]')) button.onclick = () => tryDemo(button.dataset.try);
 function move(left, top) {
   const bound = Math.max(0, (desk.clientWidth - panel.offsetWidth) / 2 - 5);
   x = Math.max(-bound, Math.min(left, bound));
@@ -109,12 +138,17 @@ function move(left, top) {
 }
 function detach() { move(-desk.clientWidth * .22, 74); }
 function show(open, focus = false) {
+  quick.hide();
   tray.setAttribute('aria-expanded', String(open));
   panel.classList.toggle('closed', !open);
   panel.inert = !open;
   $('[data-reopen="live-demo"]').hidden = open || !!timer;
   if (open && focus) send(live, 'jot-demo-open');
 }
+tray.onpointerenter = event => {
+  if (panel.inert && !timer && event.pointerType !== 'touch') quick.hover();
+};
+tray.onpointerleave = quick.away;
 tray.onclick = () => {
   const open = panel.inert;
   stopDemo();
@@ -130,15 +164,14 @@ $('#reset').onclick = () => {
 window.addEventListener('resize', () => move(x,y));
 
 // 播放只改变窗口的位置和可见性，保留试写的页码、光标和内容。
-function stopDemo() {
+function stopDemo(restore = true) {
   if (!timer) return;
   clearTimeout(timer);
   timer = null;
   caption.hidden = true;
   play.classList.remove('playing');
   $('#play span').textContent = phrase('观看演示','Watch demo');
-  show(true);
-  move(0, 0);
+  if (restore) { show(true); move(0, 0); }
 }
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') stopDemo();
@@ -147,13 +180,13 @@ function startDemo(automatic) {
   if (!automatic && innerWidth <= 930) desk.scrollIntoView({block:'center'});
   play.classList.add('playing');
   $('#play span').textContent = phrase('停止演示','Stop demo');
-  send(live,'jot-reveal');
   const scenes = [
-    [phrase('点菜单栏图标，唤出 Jot','Click Jot in the menu bar'), () => {move(0,0); show(false);}],
+    [phrase('停在菜单栏图标上，预览便签','Hover over Jot to preview a page'), () => {move(0,0); show(false); quick.show('menu',-102);}],
     [phrase('随时打开，记下一笔','Open a note and start typing'), () => show(true)],
     [phrase('拖动顶部，让小窗停在手边','Drag the top to float the note'), detach],
-    [phrase('点击左上角的模式按钮，回到菜单栏','Click the mode icon to dock it'), () => move(0,0)],
-    [phrase('写完收起，回到刚才的工作','Hide Jot when you’re done'), () => show(false)],
+    [phrase('点图钉左侧的四向箭头，回到菜单栏','Click the arrows next to the pin to dock the note'), () => move(0,0)],
+    [phrase('悬停小条，直接勾选待办','Hover over the strip to check off tasks'), () => {show(false); quick.show('strip');}],
+    [phrase('滑过圆点预览，点击留在这一页','Hover to preview. Click to stay.'), () => show(true)],
   ];
   function advance(index) {
     if (!scenes[index]) return stopDemo();
@@ -170,21 +203,23 @@ motion.addEventListener('change', () => { if (motion.matches) stopDemo(); });
 if (!motion.matches && (!location.hash || location.hash === '#demo')) startDemo(true);
 
 // 主题名称和选中态由应用提供，网页只负责排列色样。
-const colors = {default:'#fff',grid:'#eadfcb',cream:'#ffe69e',marker:'#ceeb91',mint:'#9bd8be',sakura:'#ffc9db',manuscript:'#d4ae8a',sea:'#95caff'};
 function selectTheme(id) {
   for (const button of $('#swatches').children) {
     button.setAttribute('aria-pressed', String(button.dataset.id === id));
-    if (button.dataset.id === id) $('#skin-name').textContent = button.title;
+    if (button.dataset.id === id) $('#skin-name').textContent = button.getAttribute('aria-label');
   }
 }
 function renderThemes(skins, selected) {
-  $('#swatches').replaceChildren(...skins.map(({id,name}) => {
+  $('#swatches').replaceChildren(...skins.map(({id,name,background}) => {
     const button = document.createElement('button');
-    const names={default:'Classic',grid:'Graph Paper',cream:'Buttercream',marker:'Highlighter',mint:'Mint Garden',sakura:'Cherry Blossom',manuscript:'Manuscript',sea:'Sea Salt'};
-    button.title = phrase(name,names[id]);
-    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-label', name);
     button.dataset.id = id;
-    button.style.setProperty('--color',colors[id]);
+    button.style.setProperty('--color',background || 'var(--sheet)');
+    button.onpointerenter = event => {
+      if (theme.hidden || event.pointerType === 'touch') return;
+      $('#skin-name').textContent = name;
+      send(theme,'jot-preview-skin',{skin:id});
+    };
     button.onclick = () => {
       revealTheme();
       send(theme, 'jot-select-skin', {skin:id});
@@ -193,10 +228,15 @@ function renderThemes(skins, selected) {
   }));
   selectTheme(selected);
 }
+$('#swatches').onpointerleave = () => {
+  send(theme,'jot-preview-skin');
+  $('#skin-name').textContent = $('#swatches [aria-pressed=true]')?.getAttribute('aria-label') ?? '';
+};
 function revealTheme() {
+  mini.hide();
+  paper.classList.remove('folded');
   $('[data-reopen="theme-demo"]').hidden = true;
   theme.hidden = false;
-  send(theme,'jot-reveal');
 }
 $('[data-reopen="live-demo"]').onclick = () => show(true,true);
 $('[data-reopen="theme-demo"]').onclick = revealTheme;
@@ -205,6 +245,12 @@ window.addEventListener('message', event => {
   const {type, skin, skins, left, top} = event.data;
   if(type === 'jot-demo-ready') syncTheme();
   if (event.source === theme.contentWindow) {
+    if (type === 'jot-preview') mini.update(event.data);
+    if (type === 'jot-fold') {
+      theme.hidden = true;
+      paper.classList.add('folded');
+      mini.show('strip',0,68);
+    }
     if (type === 'jot-demo-ready') renderThemes(skins, skin);
     if (type === 'jot-skin') selectTheme(skin);
     if (type === 'jot-demo-hidden') {
@@ -215,6 +261,8 @@ window.addEventListener('message', event => {
   }
   if (event.source !== live.contentWindow) return;
   switch(type) {
+    case 'jot-preview': quick.update(event.data); widget(event.data); break;
+    case 'jot-fold': stopDemo(); show(false); quick.show('strip',x,y); break;
     case 'jot-interact': stopDemo(); break;
     case 'jot-demo-hidden': stopDemo(); show(false); tray.focus({preventScroll:true}); break;
     case 'jot-toggle': stopDemo(); if (x || y) move(0,0); else detach(); break;

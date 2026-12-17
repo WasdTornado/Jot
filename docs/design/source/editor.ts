@@ -1,6 +1,7 @@
 // 设计稿专用内存宿主。编辑、排版、切页和引导均使用产品入口。
 import { defaultSettings, pages, pageName, type AppSettings } from '../../../Web/src/pages';
 import { parseMarkdown } from '../../../Web/src/markdown';
+import { digest } from '../../../Website/demo-store';
 import { describeNote } from '../../../Web/src/notePresentation';
 import { skins } from '../../../Web/src/skinPicker';
 import type { NoteSnapshot } from '../../../Web/src/types';
@@ -29,6 +30,7 @@ function preserve(title:string, snapshot:NoteSnapshot) {
   filed.set(id, {id,date:timestamp(),title,snapshot:copy(snapshot)});
   return id;
 }
+history.set('page-1',[{...notes.get('page-1')!, revision:0, document:parseMarkdown('# 海边的周六\n\n早晨在东岸码头集合。')}]);
 preserve('第一次出海',{...notes.get('page-1')!, document:parseMarkdown('# 第一次出海\n\n海上起雾了。下次早点到。')});
 function save(note:NoteSnapshot) {
   const last = notes.get(note.pageID)!;
@@ -68,6 +70,9 @@ function handle({type,payload:p}:any) {
       if (p.undo) filed.delete(p.id);
       return restore(entry.snapshot,current);
     }
+    case 'deleteFiledPage':
+      if (!filed.delete(p.id)) throw Error('找不到该归档');
+      return;
     case 'listFiledPages': return [...filed.values()].reverse();
     case 'listHistory': return (history.get(p.pageID)??[]).map((snapshot,i)=>({id:String(i),snapshot}));
     case 'restoreHistory': return restore(history.get(p.pageID)![Number(p.backupID)],current!);
@@ -92,6 +97,6 @@ window.webkit={messageHandlers:{notes:{postMessage:(raw:unknown)=>{
   try { reply(handle(message)); } catch(error) { reply(undefined,String(error)); }
 }}}};
 Object.assign(window,{samplePages:()=>pages.map(page=>({
-  ...page,name:pageName(settings,page.id),snapshot:copy(notes.get(page.id))
+  ...page,name:pageName(settings,page.id),...digest(notes.get(page.id)!)
 }))});
 void import('../../../Web/src/main');

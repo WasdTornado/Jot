@@ -84,7 +84,7 @@ window.addEventListener('message',event => {
   window.totNotes.receive({type:'windowMode',floating:event.data.floating});
  } else if (type === 'jot-quick-panel') {
   window.totNotes.receive({type:'quickPanel',mode:event.data.mode});
- } else if (type === 'jot-widget-toggle' && desktop) {
+ } else if (type === 'jot-widget-toggle') {
   const {pageID,revision,index} = event.data;
   if (store.load(pageID).snapshot.revision === revision) {
    window.totNotes.receive({type:'widgetToggle',pageID,revision,index});
@@ -106,7 +106,11 @@ window.addEventListener('message',event => {
   const skin = skins.find(item => item.id === event.data.skin);
   if (skin) document.querySelector<HTMLButtonElement>(`[data-preview-skin="${skin.id}"]`)?.click();
  } else if (type === 'jot-demo-open') {
-  const panels: Record<string,string>={archive:'turn-page',guide:'guide-replay',fold:'collapse-note'};
+  // 空白页没有归档入口，此时让用户查看已经收好的内容。
+  const panels: Record<string,string>={
+   archive:document.getElementById('turn-page')!.hidden ? 'history-button' : 'turn-page',
+   history:'history-button',guide:'guide-replay',fold:'collapse-note'
+  };
   if(panels[panel]) document.getElementById(panels[panel])?.click();
   else window.totNotes.receive(typeof index === 'number' ? {type:'selectPage',index} : {type:'focusEditor'});
  } else if(type === 'jot-demo-reset') location.reload();

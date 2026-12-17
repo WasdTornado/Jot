@@ -28,3 +28,5 @@ body{background:transparent}main{padding:0;max-width:none}.workbench{grid-templa
 .note footer .type-label{font-size:17px;line-height:normal;font-weight:400}
 .note footer svg{width:17px;height:17px;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .note footer button:disabled{opacity:.7}
+.playback input:enabled{cursor:pointer}
+.note-header .dots{cursor:default}

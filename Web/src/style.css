@@ -150,7 +150,12 @@ body.dark .tiptap.note-block-selection { --block-selection:color-mix(in srgb,var
 .toolbar-leading,.toolbar-actions{display:flex;align-items:center;gap:0}
 #window-mode[aria-pressed="true"]{color:var(--accent)}
 #window-mode:disabled{opacity:.55}
-.window-toolbar{cursor:grab}.window-toolbar button,.window-toolbar nav{cursor:default}
+/* 顶栏空白和窗口模式键可拖动，圆点及两侧按钮单独命中。 */
+.window-toolbar,#window-mode:enabled{cursor:grab}
+.window-toolbar:active,#window-mode:enabled:active{cursor:grabbing}
+.window-toolbar :is(nav,.toolbar-leading,.toolbar-actions){cursor:default}
+select:enabled,label.setting-row:has(:enabled),.tiptap li[data-type=taskItem]>label:has(input:enabled){cursor:pointer}
+.tiptap[contenteditable=true],input:not([type=checkbox]):enabled{cursor:text}
 
 /* 快捷键优先展示可操作项，说明按需展开。 */
 .pane-head-hint { margin-left:auto; font-size:11px; color:var(--text-secondary); }

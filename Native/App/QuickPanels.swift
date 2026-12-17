@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// 两种只读窗口都不接管当前应用的键盘焦点。
+// 预览和折叠窗口都不接管当前应用的键盘焦点。
 @MainActor private final class ReadingPanel: NSPanel {
     var stripPointer: ((NSEvent) -> Void)?
     var wheel: ((Int) -> Void)?
@@ -59,6 +59,7 @@ import SwiftUI
 
 // 绘制和点击共用同一组尺寸，文字长度不影响两端按钮的位置。
 private enum StripLayout {
+    static let bounds = CGRect(x:0, y:0, width:310, height:46)
     static let leading: CGFloat = 13
     static let trailing: CGFloat = 8
     static let dotWidth: CGFloat = 19
@@ -78,6 +79,18 @@ private enum StripLayout {
                             width: expandSize, height: expandSize)
         return expand.contains(point) ? .expand : nil
     }
+}
+
+// 由系统维护按钮的光标热区，移出窗口或视图销毁时无需手动恢复。
+private struct ActionCursor: NSViewRepresentable {
+    final class Region: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        override func resetCursorRects() {
+            addCursorRect(visibleRect, cursor: .pointingHand)
+        }
+    }
+    func makeNSView(context: Context) -> Region { Region() }
+    func updateNSView(_ view: Region, context: Context) {}
 }
 
 private struct QuickView: View {
@@ -103,6 +116,7 @@ private struct QuickView: View {
                         .frame(width:strip ? StripLayout.dotWidth : 34,height:32).contentShape(Rectangle())
                 }
                 .accessibilityLabel(state.pages[i].name)
+                .background { if !strip { ActionCursor() } }
                 .onHover { over in if over && !state.moving { state.index = i } }
             }
         }
@@ -140,6 +154,7 @@ private struct QuickView: View {
                                     .contentShape(Rectangle())
                             }
                             .accessibilityLabel(task.done ? "取消完成：\(task.text)" : "标记完成：\(task.text)")
+                            .background { ActionCursor() }
                         } else {
                             Label(task.text,systemImage:"circle")
                         }
@@ -170,6 +185,7 @@ private struct QuickView: View {
                 dots.frame(maxWidth:.infinity)
                 Divider()
                 Button { open(state.index) } label: { previewContent }
+                    .background { ActionCursor() }
             } else {
                 previewContent
             }
@@ -187,6 +203,12 @@ private struct QuickView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius:strip ? 15 : 19,style:.continuous))
+        .onContinuousHover { phase in
+            guard strip, !state.moving, case .active(let point) = phase else { return }
+            // 圆点的实际点击范围小于布局占位，沿用按下和松手时的判定。
+            let hit = StripLayout.target(at: point, in: StripLayout.bounds, count: state.pages.count)
+            (hit == nil ? NSCursor.openHand : NSCursor.pointingHand).set()
+        }
         .environment(\.colorScheme,state.dark ? .dark : .light)
     }
 }
@@ -245,6 +267,7 @@ private struct QuickView: View {
         gesture = released ? nil : current
         state.moving = !released
         if let target {
+            if !released { NSCursor.closedHand.set() }
             if !waitForExit {
                 peek.orderOut(nil)
                 overSince = nil
@@ -252,6 +275,10 @@ private struct QuickView: View {
             }
             let screens = NSScreen.screens.map(\.visibleFrame)
             strip.setFrameOrigin((WindowPlacement.floating(frame: target, screens: screens) ?? target).origin)
+            if released {
+                let hit = StripLayout.target(at: point, in: strip.frame, count: state.pages.count)
+                (strip.frame.contains(point) ? (hit == nil ? NSCursor.openHand : .pointingHand) : .arrow).set()
+            }
         } else if released {
             // 在同一控件上按下并松开才展开，留白仍可用来拖动。
             guard let hit = StripLayout.target(at: current.start, in: current.frame, count: state.pages.count),
@@ -298,7 +325,7 @@ private struct QuickView: View {
             guard !controller.window.isVisible else { return }
             state = PreviewState(pages,settings:controller.bridge.settings)
             let top = NSRect(x:frame.midX,y:frame.maxY+5,width:0,height:0)
-            present(strip,mode:.strip,below:top,size:NSSize(width:310,height:46))
+            present(strip,mode:.strip,below:top,size:StripLayout.bounds.size)
             watch()
         }
     }

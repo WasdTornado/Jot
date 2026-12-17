@@ -77,6 +77,15 @@ import WebKit
         [...document.querySelectorAll('.window-toolbar .icon-button')].map(b=>b.id).join(',') ===
             'close,collapse-note,search-button,window-mode,pin-button'
         """)
+    try await until("""
+        (() => {
+            const cursor = selector => getComputedStyle(document.querySelector(selector)).cursor
+            return cursor('.window-toolbar') === 'grab' && cursor('#window-mode') === 'grab' &&
+                ['#close','#collapse-note','#search-button','.page-tab','#pin-button','#skins-button']
+                    .every(selector => cursor(selector) === 'pointer')
+        })()
+        """)
+    print("PASS：顶栏拖动区与模式键为拖拽手，操作按钮与圆点为点击手")
     guard let handle = controller.window.contentView?.subviews.compactMap({ $0 as? WindowDragHandle }).first else {
         print("FAIL：缺少拖动热区"); exit(1)
     }

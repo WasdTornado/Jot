@@ -5,7 +5,7 @@ const app = s => frame.contentDocument.querySelector(s);
 const send = (type,extra={}) => frame.contentWindow.totNotes.receive({type,...extra});
 const scenes = [
   ['editor','七页便签','M5 4h14v13l-4 4H5zM14 21v-5h5M9 9h6M9 12h4',
-   '滑过圆点原位试读，点击切页。第五页留作空白样例。拖动小手移动便签，单击小手归位。',
+   '滑过圆点原位试读，点击切页。第五页留作空白样例。图钉左侧的按钮可拖动，点击可切换吸顶与悬浮。',
    {'圆角':'22','顶栏 / 页名行':'52 / 26','正文左右':'25 · 窄屏 21','底栏':'43'}],
   ['skins','纸张主题','M12 3a9 9 0 1 0 0 18c5 0-2-6 4-6 8 0 5-12-4-12M7 10h.1M11 7h.1M16 9h.1',
    '调色板保持原位。悬停或用方向键试色，点击或回车选定。移开还原，超宽时纵向滚轮横移。',
@@ -14,28 +14,28 @@ const scenes = [
    '选中文字后打开格式菜单。行首输入 / 可选格式，输入 [] 和空格生成待办。',
    {'正文字号':'14','正文行高':'22.4','格式面板宽':'254','菜单图标':'16 × 16'}],
   ['search','搜索','M17 17l4 4M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
-   '用「海」搜索示例。对照当前页和全部七页，点击结果跳到正文。工具页使用纯纸色。',
-   {'范围':'当前页 / 七页','搜索框高':'32','结果上限':'100','切回':'Esc'}],
+   '用「海」搜索示例。切换到「已归档」可找到「第一次出海」，点击结果打开归档预览。',
+   {'范围':'全部七页 / 当前页 / 已归档','搜索框高':'32','结果上限':'100','切回':'Esc'}],
   ['settings','设置','M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',
-   '保留外观、字体、字号、减少透明、纸面装饰、登录启动与引导。插画不透过设置页。',
+   '设置底部的「数据与备份」用于导出和恢复 JSON，包含七页、页名和归档。文件操作需在客户端体验。',
    {'顶栏':'52','面板标题行':'43','引导按钮高':'33','按钮圆角':'8'}],
   ['help','快捷键','M3 5h18v14H3zM7 9h.5m4 0h.5m4 0h.5M7 12h.5m4 0h.5m4 0h.5M9 15h6',
    '显示 Mac 的键帽和分组。Windows 按平台映射组合键，保留操作顺序、列间距和滚动层级。',
    {'面板左右':'24','快捷键行高':'≥ 36','键帽高度':'≥ 28','返回':'Esc'}],
-  ['archive','归档与换页','M3 4h18v5H3zM5 10v10h14V10m-9 3h4',
-   '查看示例归档或将当前页归档。保留页名与颜色，恢复时先收好原页已有内容。第五页可试空白提示。',
-   {'归档名称':'≤ 80 字','顶部提示':'2,000 ms','提示上距':'50','提示圆角':'18'}],
+  ['archive','历史与归档','M3 4h18v5H3zM5 10v10h14V10m-9 3h4',
+   '非空页在页名行右侧提供归档。归档后悬停提示可暂停倒计时。这里可以管理归档，也能查看本页历史。',
+   {'归档名称':'≤ 80 字','撤销时间':'5,000 ms','归档按钮':'24 × 24','本页历史':'最近 10 个版本'}],
   ['guide','使用引导','M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
-   '可按顺序体验八步，或直接跳至最后一步。插入待办会追加祝贺语，完成只放烟花。',
+   '体验切页、悬浮与折叠、主题、待办四步。插入待办会追加祝贺语，完成只放烟花。',
    {'引导宽度':'≤ 304','卡片圆角':'16','三次起飞':'0 / 260 / 560 ms','总时长':'1,660 ms'}],
   ['strip','极简折叠','M3 10h18v4H3zM9 3l3 3 3-3M9 21l3-3 3 3',
-   '拖动小条，悬停查看待办。仅点击圆点或放大键展开。拖动后松手和点击留白保持折叠。',
+   '悬停小条，点待办即可完成并回写，保留折叠状态。仅点击圆点或放大键展开。拖动后松手和点击留白保持折叠。',
    {'折叠条':'310 × 46','圆点 / 步距':'10 / 19','放大键':'24 × 24','预览等待':'180 ms'}],
   ['menu','菜单栏预览','M3 4h18M8 4v3M4 9h16v11H4zM8 13h8M8 16h5',
    '鼠标停在 Jot 图标上，滑过圆点或滚轮翻页，点摘要打开。Windows 托盘可参考同一摘要层级。',
    {'尺寸':'334 × 152','圆点 / 步距':'14 / 34','悬停等待':'240 ms','离开间隔':'160 ms'}],
   ['widget','桌面小组件','M3 4h18v16H3zM3 10h18M11 10v10',
-   '中号小组件示意。勾选任务会回写到样例便签。Mac 系统托管桌面布局，Windows 不要求复刻 WidgetKit。',
+   '中号小组件优先排未完成的待办，点选后立即更新顺序和计数。便签正文仍按原顺序排列。',
    {'提供尺寸':'小 / 中 / 大','页色点':'9','中号待办':'≤ 3 项','大号待办':'≤ 5 项'}],
   ['edge','贴边圆点','M4 4h16v16H4zM15 4v16M18 8h.1M18 12h.1M18 16h.1',
    '沿画板右侧的七颗圆点下滑。上一页纸角收回后下一页再探出。点击圆点或纸角打开，关闭回到贴边。',
@@ -50,7 +50,11 @@ function text(tag,value) { const node=document.createElement(tag); node.textCont
 function button(label,action) {
   const el=text('button',label); el.onclick=action;return el;
 }
-function action(label,fn) { $('#actions').append(button(label,fn)); }
+function action(label,fn) {
+  const el=button(label,fn);
+  $('#actions').append(el);
+  return el;
+}
 function select(group,picked) {
   for(const el of group.children) el.setAttribute('aria-pressed',String(el===picked));
 }
@@ -103,14 +107,21 @@ function choose(id,fromWindow=false) {
     input.value='海';input.dispatchEvent(new Event('input'));
   }
   if (id==='archive') {
-    click('notes-button');
-    action('归档并换页',()=>{clearPanels();click('turn-page');});
-    action('查看归档',()=>{clearPanels();click('filed-button');});
+    const history=()=>{clearPanels();click('history-button');};
+    history();
+    action('归档并换页',()=>{clearPanels();click('turn-page');}).id='archive-current';
+    $('#archive-current').disabled=app('#turn-page').hidden;
+    action('已归档',history);
+    action('本页历史',()=>{history();app('[data-history-tab=snapshots]').click();});
   }
   if (id==='guide') {
     click('guide-replay');
     action('第一步',()=>click('guide-replay'));
-    action('最后一步',()=>{click('guide-replay');for(let n=0;n<7;n++)click('guide-next');});
+    action('最后一步',()=>{
+      click('guide-replay');
+      const total=Number(app('#guide-progress').textContent.split('/')[1]);
+      for(let n=1;n<total&&doc().body.dataset.guide!=='task';n++)click('guide-next');
+    });
   }
   measureEditor();
 }
@@ -226,7 +237,7 @@ function bindWindowDrag(toolbar) {
     if(gesture&&moved){
       floating=true;
       send('windowMode',{floating,moved:true});
-      $('#message').textContent='自由移动 · 单击小手归位';
+      $('#message').textContent='自由移动 · 点击四向箭头归位';
     }
     gesture=null;
   };
@@ -247,6 +258,10 @@ function init(data) {
     $('#chips').append(el);
   }
   new MutationObserver(sync).observe(doc().body,{attributes:true,attributeFilter:['data-skin','class','style']});
+  new MutationObserver(()=>{
+    const entry=$('#archive-current');
+    if(entry)entry.disabled=app('#turn-page').hidden;
+  }).observe(app('#turn-page'),{attributes:true,attributeFilter:['hidden']});
   bindWindowDrag(app('#window-drag-region'));
   initPreview(data.pages);
   sync();
@@ -256,14 +271,14 @@ window.addEventListener('message',event=>{
   if (event.source!==frame.contentWindow || !event.data) return;
   const {type}=event.data;
   if(type==='ready'&&!initialized) init(event.data);
-  if(type==='refresh'&&scene==='widget') refreshPreview();
+  if(type==='refresh'&&(scene==='widget'||scene==='strip')) refreshPreview();
   if(type==='hide') choose(edgeMode?'edge':'menu',true);
   if(type==='strip') choose('strip',true);
   if(type==='float') {
     floating=!floating;
     if(!floating) $('#frame').style.translate='';
     send('windowMode',{floating});
-    $('#message').textContent=floating?'自由移动 · 再点小手归位':'跟随菜单栏';
+    $('#message').textContent=floating?'自由移动 · 点击四向箭头归位':'跟随菜单栏';
   }
   if(type==='native') $('#message').textContent='系统操作请在客户端中体验';
 });
@@ -282,17 +297,10 @@ function resetPreview(){
 }
 function refreshPreview() {
   const page=samples()[index];
-  const tasks=[],lines=[];
-  function walk(node) {
-    const plain = n=>n.text??n.content?.map(plain).join('')??'';
-    if(node.type==='taskItem') tasks.push({title:plain(node.content[0])||'未命名待办',done:node.attrs?.checked});
-    else if(['paragraph','heading','codeBlock'].includes(node.type)&&plain(node).trim()) lines.push(plain(node));
-    if(node.type!=='taskItem')node.content?.forEach(walk);
-    else node.content.slice(1).forEach(walk);
-  }
-  walk(page.snapshot.document);
+  const {tasks,lines}=page;
+  const toggle=task=>send('widgetToggle',{pageID:page.id,revision:page.revision,index:task.index});
   const pending=tasks.filter(item=>!item.done);
-  const remaining=pending.length+' 项待办';
+  const remaining=page.remaining+' 项待办';
   const title=lines[0]||(tasks.length?'待办清单':'空白便签');
   const meta=document.createElement('div');
   meta.append(text('span',page.name),text('span',remaining));
@@ -300,10 +308,8 @@ function refreshPreview() {
     widget.style.setProperty('--dot',page.color);
     widget.replaceChildren(meta,text('b',title));
     if(!tasks.length) widget.append(text('span',lines[1]||''));
-    tasks.slice(0,3).forEach((task,i)=>{
-      const el=button((task.done?'☑  ':'☐  ')+task.title,()=>{
-        send('widgetToggle',{pageID:page.id,revision:page.snapshot.revision,index:i});
-      });
+    page.widgetTasks.forEach(task=>{
+      const el=button((task.done?'☑  ':'☐  ')+task.text,()=>toggle(task));
       el.setAttribute('role','checkbox');el.setAttribute('aria-checked',String(task.done));widget.append(el);
     });
     return;
@@ -317,7 +323,14 @@ function refreshPreview() {
     excerpt.append(meta);
   }
   excerpt.append(text('b',title));
-  for(const task of pending.slice(0,scene==='menu'?1:3)) excerpt.append(text('span','○　'+task.title));
+  for(const task of pending.slice(0,scene==='menu'?1:3)){
+    if(scene==='menu')excerpt.append(text('span','○　'+task.text));
+    else {
+      const el=button(task.text,()=>toggle(task));
+      el.setAttribute('aria-label','标记完成：'+task.text);
+      excerpt.append(el);
+    }
+  }
   if(!pending.length)excerpt.append(text('span',lines[1]||(tasks.length?'待办已全部完成':scene==='menu'?'点击开始书写':'')));
 }
 function showPreview(id,fromWindow) {
@@ -397,16 +410,16 @@ quick.onpointermove=e=>{
   if(!drag||e.pointerId!==drag.id)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!dragged&&Math.hypot(dx,dy)<4)return;
-  dragged=true;excerpt.hidden=true;
+  dragged=true;quick.classList.add('dragging');excerpt.hidden=true;
   const bounds=$('#canvas').getBoundingClientRect();
   const left=Math.max(0,Math.min(bounds.width-310,drag.rect.left-bounds.left+dx));
   const top=Math.max(0,Math.min(bounds.height-46,drag.rect.top-bounds.top+dy));
   quick.style.transform='translate('+(left-(bounds.width-310)/2)+'px,'+(top-bounds.height/2+82)+'px)';
   quick.classList.toggle('above',top+181>bounds.height);
 };
-quick.onlostpointercapture=()=>{drag=null;};
+quick.onlostpointercapture=()=>{drag=null;quick.classList.remove('dragging');};
 quick.addEventListener('click',e=>{
-  if(scene==='strip'&&e.detail&&(dragged||!pressed||pressed!==stripTarget(e)))e.stopPropagation();
+  if(scene==='strip'&&e.detail&&!excerpt.contains(e.target)&&(dragged||!pressed||pressed!==stripTarget(e)))e.stopPropagation();
 },true);
 
 // 固定七个命中区，只有一张纸角。收回期间反复经过其它圆点时只保留最后目标。

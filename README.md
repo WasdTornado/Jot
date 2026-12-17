@@ -16,7 +16,7 @@
 Press **Control + Option + Space** to open Jot over the app you're using. Write down a thought, press the shortcut again and pick up where you left off. Jot saves your notes on your Mac.
 
 - **Keep your place.** Give each coloured dot a name. Switch from your shopping list to a draft and back. Each page remembers its cursor, scroll position and undo history.
-- **Keep a note in sight.** Drag the window away from the menu bar to keep a checklist beside your work. Click the mode button to dock it again.
+- **Keep a note in sight.** Drag the window away from the menu bar to keep a checklist beside your work. Click the four-way arrow next to the pin to dock it again.
 - **Find a line you remember.** Search all seven pages or filed notes, including completed tasks. Export the current page as Markdown when you want to share or archive it elsewhere.
 
 [Try the eleven themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. In 0.3.0, look for the handwritten J and green spark in your menu bar. Already using Jot? Right-click its icon and choose **Check for Updates** (检查更新).
