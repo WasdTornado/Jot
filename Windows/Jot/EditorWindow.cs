@@ -46,6 +46,10 @@ internal sealed partial class EditorWindow : Window
         ?? Forms.Screen.PrimaryScreen!;
     private bool Pinned => settings["pinned"]!.GetValue<bool>();
 
+    private DispatcherFrame? sessionFrame;
+    private bool sessionFlushed, sessionApproved;
+    private string PageTitle(int index) => Notes.DisplayName(settings, pages[index].Id, pages[index].Name);
+
     public EditorWindow(string root, string? qa)
     {
         this.root = root;
@@ -53,18 +57,14 @@ internal sealed partial class EditorWindow : Window
         notes = new(root);
         var defaults = Disk.Read<JsonObject>(Path.Combine(Assets,"defaults.json"));
         pages = defaults["pages"]!.Deserialize<Page[]>(Disk.Json)!;
-        settings = File.Exists(notes.PreferencesPath) ? Disk.Read<JsonObject>(notes.PreferencesPath) : defaults["settings"]!.DeepClone().AsObject();
-        settings.Remove("namesFolder");
+        var saved = File.Exists(notes.PreferencesPath) ? Disk.Read<JsonObject>(notes.PreferencesPath) : null;
+        settings = Preferences.Load(defaults["settings"]!.AsObject(), saved);
         enabled = settings["edgeEnabled"]?.GetValue<bool>() ?? true;
-        settings["edgeEnabled"] = enabled;
-        dock = settings["dock"]?.Deserialize<Dock>(Disk.Json) ?? Dock.Default;
-        preferredWidth = settings["windowWidth"]?.GetValue<double>() ?? 480;
-        preferredHeight = settings["windowHeight"]?.GetValue<double>() ?? 468;
-        // 旧版沿用 Mac 的菜单栏占位，只迁移旧默认组合。
-        if (preferredWidth == 480 && preferredHeight == 478) preferredHeight = 468;
-        settings["windowHeight"] = preferredHeight;
+        dock = Preferences.ReadDock(settings["dock"]);
+        preferredWidth = settings["windowWidth"]!.GetValue<double>();
+        preferredHeight = settings["windowHeight"]!.GetValue<double>();
         settings["pageNames"] = JsonSerializer.SerializeToNode(notes.Names);
-        edge = new(pages, i => settings["pageNames"]?[pages[i].Id]?.GetValue<string>() ?? pages[i].Name,
+        edge = new(pages, PageTitle,
             (i,pose) => Open(index:i, pose:pose), MoveDock);
 
         Title = qa == null ? "Jot" : "Jot QA " + qa;
@@ -74,7 +74,7 @@ internal sealed partial class EditorWindow : Window
         AllowsTransparency = true;
         Background = Brushes.Transparent;
         ShowInTaskbar = false;
-        Topmost = Pinned;
+        ApplyTopmost(Pinned);
         Width = 480; Height = 468;
         SizeChanged += (_,_) => UpdateClip();
         LocationChanged += (_,_) => PositionBackdrop();
@@ -136,10 +136,19 @@ internal sealed partial class EditorWindow : Window
             };
             FinishWarmup();
             core.Navigate(Origin);
+            _ = WatchStartupAsync();
             monitor.Start();
             RefreshEdge();
         }
         catch (Exception ex) { Fail("无法启动本地编辑器。请检查 WebView2 Runtime。\n" + ex.Message); }
+    }
+
+    // 页面脚本若在发出就绪信号前异常中断，超时解除加载锁，保证失焦与关闭仍可正常响应。
+    private async Task WatchStartupAsync()
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(8), lifetime.Token); }
+        catch (TaskCanceledException) { return; }
+        if (!ready && loading && !closing) loading = false;
     }
 
     // 后台启动时的透明窗口只用于加载 WebView2。提前唤起后，加载结束不能再次隐藏便签。
@@ -237,6 +246,7 @@ internal sealed partial class EditorWindow : Window
         }
         else if (!IsVisible) Post(new {type="quickPanel", mode="menu"});
         trayBlur.Stop();
+        sessionApproved = false;
         flushID = null;
         var foreground = Desktop.GetForegroundWindow();
         if (foreground != hwnd && foreground != IntPtr.Zero) previous = foreground;
@@ -276,7 +286,8 @@ internal sealed partial class EditorWindow : Window
         if (value == floating) return;
         if (value) priorPin = Pinned;
         floating = value;
-        settings["pinned"] = Topmost = value || priorPin;
+        settings["pinned"] = value || priorPin;
+        ApplyTopmost(Pinned);
         if (!value) Position(false);
         Post(new { type="nativeSettings", settings });
         Post(new { type="windowMode", floating });
@@ -290,7 +301,7 @@ internal sealed partial class EditorWindow : Window
         string? image=settings["decorations"]?.GetValue<bool>()!=false &&
             settings["skin"]?.ToString() is string skin && skin is "sea" or "ink" or "moon" or "citrus" or "sakura" or "manuscript"
             ? Path.Combine(Assets,"assets","skins",skin+".webp") : null;
-        strip = new FoldWindow(pages, i => settings["pageNames"]?[pages[i].Id]?.ToString() ?? pages[i].Name,
+        strip = new FoldWindow(pages, PageTitle,
             i => notes.Load(pages[i].Id).Snapshot is { } note ? FoldPreview.Read(note.Document,note.Revision) : new("空白便签",[]),
             i=>Open(index:i),
             (i,revision,index,request)=>Post(new {type="widgetToggle",pageID=pages[i].Id,revision,index,request}),
@@ -299,11 +310,59 @@ internal sealed partial class EditorWindow : Window
         strip.Fold(anchor, Math.Max(0,Array.FindIndex(pages,p=>p.Id==settings["pageID"]?.ToString())));
     }
 
+    // 系统注销、关机或安装器请求关闭时，在会话结束前推进消息循环完成最后一次落盘。
+    public bool FlushForSessionEnd()
+    {
+        if (closing || !ready || sessionApproved) return true;
+        if (sessionFrame != null)
+        {
+            Dispatcher.PushFrame(sessionFrame);
+            return sessionFlushed;
+        }
+        trayBlur.Stop();
+        var frame = new DispatcherFrame();
+        sessionFrame = frame;
+        sessionFlushed = false;
+        flushID = Guid.NewGuid().ToString("N");
+        var timeout = new DispatcherTimer(DispatcherPriority.Send, Dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(2500)
+        };
+        timeout.Tick += (_,_) => { timeout.Stop(); frame.Continue = false; };
+        timeout.Start();
+        try
+        {
+            Post(new { type = "requestFlush", requestID = flushID });
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timeout.Stop();
+            sessionFrame = null;
+        }
+        if (sessionFlushed) sessionApproved = true;
+        else if (!closing)
+        {
+            flushID = null;
+            if (!IsVisible) Open();
+            else if (IsActive) FocusContent();
+        }
+        return sessionFlushed;
+    }
+
     private void RequestClose(bool exit, bool active, bool fold = false)
     {
         if (modal || closing || (retracting && !exit)) return;
         trayBlur.Stop();
-        if (!ready) { if (exit && !loading) Shutdown(); return; }
+        switch (Preferences.DecideClose(ready, exit, active, fold))
+        {
+            case CloseDecision.ShutdownNow: Shutdown(); return;
+            case CloseDecision.HideNow:
+                FinishWarmup();
+                if (IsVisible) { Hide(); RefreshEdge(); }
+                return;
+            case CloseDecision.Ignore: return;
+        }
         quit |= exit;
         if (exit || flushID == null) folding = fold && !exit;
         if (flushID != null) return;
@@ -316,6 +375,12 @@ internal sealed partial class EditorWindow : Window
     {
         if (id == null || id != flushID) return;
         flushID = null;
+        if (sessionFrame != null)
+        {
+            sessionFlushed = ok;
+            sessionFrame.Continue = false;
+            return;
+        }
         if (!ok) { installing = folding = quit = false; if (!IsVisible) Open(); else if (IsActive) FocusContent(); return; }
         if (quit) {
             if (StartInstaller()) Shutdown();
@@ -342,9 +407,11 @@ internal sealed partial class EditorWindow : Window
         });
     }
 
-    private void Shutdown()
+    public void ReleaseResources()
     {
+        if (closing) return;
         closing = true;
+        if (sessionFrame != null) sessionFrame.Continue = false;
         lifetime.Cancel();
         trayBlur.Stop();
         monitor.Stop();
@@ -352,8 +419,13 @@ internal sealed partial class EditorWindow : Window
         Desktop.UnregisterHotKey(hwnd, 3);
         tray.Visible = false;
         tray.Dispose(); menu.Dispose();
-        strip?.Close(); edge.Close(); web.Dispose();
+        strip?.Close(); edge.Close(); backdrop?.Close(); web.Dispose();
         target?.Dispose(); compositor?.Dispose();
-        Application.Current.Shutdown();
+    }
+
+    private void Shutdown()
+    {
+        ReleaseResources();
+        Application.Current?.Shutdown();
     }
 }

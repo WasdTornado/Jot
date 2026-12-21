@@ -28,6 +28,13 @@ internal sealed partial class EditorWindow
     // 将系统模糊作为带圆角裁剪的合成图层，主窗由系统保持在它上方。
     private Window? backdrop;
     private bool backdropUnavailable;
+    // 主窗与毛玻璃底窗必须始终处于同一置顶层，避免普通窗口插入两者之间导致模糊失效。
+    private void ApplyTopmost(bool value)
+    {
+        Topmost = value;
+        if (backdrop != null && backdrop.Topmost != value) backdrop.Topmost = value;
+    }
+
     private void PositionBackdrop()
     {
         if (backdrop == null || !IsVisible) return;
@@ -77,7 +84,8 @@ internal sealed partial class EditorWindow
             var dpi=(float)VisualTreeHelper.GetDpi(this).DpiScaleX;
             shape!.CornerRadius=new((float)CornerRadius*dpi);
             target.Root.Size=shape.Size=new System.Numerics.Vector2((float)ActualWidth,(float)ActualHeight)*dpi;
-            if (!backdrop!.IsVisible)
+            if (backdrop!.Topmost != Topmost) backdrop.Topmost = Topmost;
+            if (!backdrop.IsVisible)
             {
                 PositionBackdrop();
                 backdrop.Show();

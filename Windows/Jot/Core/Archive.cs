@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -9,6 +10,18 @@ namespace Jot;
 
 internal record Archive(string Format, int Version, DateTimeOffset CreatedAt, Dictionary<string,string> PageNames, Note[] Notes, FiledPage[]? FiledPages = null)
 {
+    public const long MaxBytes = 20 * 1024 * 1024;
+
+    public static Archive ReadFile(string path)
+    {
+        var info = new FileInfo(path);
+        if (info.Length > MaxBytes)
+            throw new InvalidDataException("备份超过 20 MB，无法导入。");
+        var archive = Disk.Read<Archive>(path);
+        archive.Validate();
+        return archive;
+    }
+
     public void Validate()
     {
         if (Format != "tot-notes-backup" || Version != 1 || CreatedAt == default ||
@@ -86,10 +99,16 @@ internal sealed partial class Notes
         foreach (var (id, name) in names)
         {
             CheckID(id);
-            if (name == null || name.EnumerateRunes().Count() > 20 || name.Any(char.IsControl))
-                throw new InvalidDataException("页名最多 20 字且不能包含控制字符。");
+            // 与 Mac 端一致拒绝空白页名，并按字素簇计长以兼容组合 Emoji。
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 400 ||
+                new StringInfo(name).LengthInTextElements > 20 || name.Any(char.IsControl))
+                throw new InvalidDataException("页名不能为空，最多 20 字且不能包含控制字符。");
         }
     }
+
+    public static string DisplayName(JsonObject? settings, string pageID, string fallback) =>
+        settings?["pageNames"]?[pageID] is JsonValue value && value.TryGetValue<string>(out var custom) &&
+        !string.IsNullOrWhiteSpace(custom) && !custom.Any(char.IsControl) ? custom : fallback;
 
     private static Dictionary<string,string> ReadNames(JsonObject preferences)
     {

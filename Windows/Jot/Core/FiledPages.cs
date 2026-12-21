@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -10,8 +11,10 @@ internal record FiledPage(Guid Id, string Title, DateTimeOffset Date, Note Snaps
 {
     public void Validate()
     {
+        // 按字素簇计长，兼容从 Mac 导入的组合 Emoji 归档标题。
         if (Id == Guid.Empty || Date == default || string.IsNullOrWhiteSpace(Title) ||
-            Title.EnumerateRunes().Count() > 80 || Title.Any(char.IsControl) || Snapshot == null)
+            Title.Length > 1600 || new StringInfo(Title).LengthInTextElements > 80 ||
+            Title.Any(char.IsControl) || Snapshot == null)
             throw new InvalidDataException("归档信息无效，原文件已保留。");
         Snapshot.Validate(Snapshot.PageID);
     }
@@ -94,7 +97,8 @@ internal sealed partial class Notes
     {
         var current = CheckedPage(pageID,expectedRevision);
         title = title.Trim();
-        if (Blank(current) || title.Length == 0 || title.EnumerateRunes().Count() > 80 || title.Any(char.IsControl))
+        if (Blank(current) || title.Length == 0 || title.Length > 1600 ||
+            new StringInfo(title).LengthInTextElements > 80 || title.Any(char.IsControl))
             throw new InvalidDataException("请确认便签有内容，归档名称在 1 至 80 字之间。");
         var blank = Note.Empty(pageID) with { Revision = expectedRevision + 1 };
         return new(ReplacePage(current,blank,title),blank);

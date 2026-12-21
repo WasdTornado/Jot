@@ -17,5 +17,9 @@
       <ComponentRef Id="MenuShortcut"/>
       <Files Include="..\.build\publish\**" Directory="INSTALLFOLDER"/>
     </Feature>
+    <CustomAction Id="CleanupRunRegistry" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]Jot.Update.exe&quot; --cleanup-run" Execute="immediate" Return="ignore"/>
+    <InstallExecuteSequence>
+      <Custom Action="CleanupRunRegistry" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE"/>
+    </InstallExecuteSequence>
   </Package>
 </Wix>

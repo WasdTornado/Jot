@@ -65,18 +65,14 @@ internal sealed partial class EditorWindow
         return settings;
     }
 
-    private void SavePreferences(JsonObject value)
+    private void SavePreferences(JsonObject value, bool fromWeb = false)
     {
-        value["dock"] = JsonSerializer.SerializeToNode(dock, Disk.Json);
-        value["windowWidth"] = preferredWidth;
-        value["windowHeight"] = preferredHeight;
-        value["usageStatistics"] = false;
-        var persisted = value.DeepClone().AsObject();
-        if (floating) persisted["pinned"] = priorPin;
+        var (runtime, persisted) = Preferences.PrepareSave(
+            settings, value, dock, preferredWidth, preferredHeight, floating, ref priorPin, fromWeb);
         notes.SavePreferences(persisted);
-        settings = value;
-        enabled = edgeToggle.Checked = value["edgeEnabled"]?.GetValue<bool>() ?? true;
-        Topmost = Pinned;
+        settings = runtime;
+        enabled = edgeToggle.Checked = runtime["edgeEnabled"]?.GetValue<bool>() ?? true;
+        ApplyTopmost(Pinned);
         RefreshEdge();
         UpdateGlass();
     }
@@ -101,6 +97,18 @@ internal sealed partial class EditorWindow
 
     private IntPtr Messages(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled)
     {
+        // 拦截发往顶层窗口的系统关机、注销或安装器会话关闭请求，先完成最后一次保存。
+        if (msg == 0x0011)
+        {
+            handled = true;
+            return FlushForSessionEnd() ? new IntPtr(1) : IntPtr.Zero;
+        }
+        if (msg == 0x0016)
+        {
+            if (w == IntPtr.Zero) sessionApproved = false;
+            else { handled = true; Shutdown(); }
+            return IntPtr.Zero;
+        }
         if (msg == 0x1A && hwnd != IntPtr.Zero) Dispatcher.BeginInvoke(UpdateGlass);
         if (msg == 0x84 && IsVisible && !retracting)
         {

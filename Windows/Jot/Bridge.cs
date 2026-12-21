@@ -36,6 +36,7 @@ internal sealed partial class EditorWindow
                 CompleteClose(id,message["ok"]?.GetValue<bool>() == true);
                 return;
             }
+            sessionApproved = false;
             object? result;
             if (type == "checkForUpdates") { await CheckUpdate(); result=null; }
             else if (type is "exportMarkdown" or "exportAll" or "exportArchive" or "chooseArchive" or "chooseRecoveryArchive")
@@ -89,8 +90,7 @@ internal sealed partial class EditorWindow
                 Guid.ParseExact(Field("id"),"D"),p["undo"]?.GetValue<bool>() ?? false);
             case "restoreHistory": return notes.RestoreHistory(PageID(),Field("backupID"),p["expectedRevision"]!.GetValue<long>());
             case "setSettings":
-                Notes.CheckID(PageID());
-                SavePreferences(p.DeepClone().AsObject());
+                SavePreferences(p.DeepClone().AsObject(), fromWeb: true);
                 break;
             case "keyCapture": recordingKey=p["active"]!.GetValue<bool>(); break;
             case "setShortcut": return SetKey(Field("action"),p["key"]!);
@@ -144,10 +144,13 @@ internal sealed partial class EditorWindow
             {
                 var dialog = new OpenFileDialog { Filter="Jot 备份|*.json" };
                 if (dialog.ShowDialog(this) != true) return null;
-                preview = Disk.Read<Archive>(dialog.FileName);
+                preview = Archive.ReadFile(dialog.FileName);
             }
-            else preview = notes.Recovery();
-            preview.Validate();
+            else
+            {
+                preview = notes.Recovery();
+                preview.Validate();
+            }
             token = Guid.NewGuid().ToString("N");
             return new { token, archive=preview };
         }

@@ -27,6 +27,8 @@ internal static class Program
             var editor = new EditorWindow(root, qa);
             var wakeup = ThreadPool.RegisterWaitForSingleObject(signal, (_,_) =>
                 app.Dispatcher.BeginInvoke(() => editor.Open()), null, -1, false);
+            app.SessionEnding += (_,e) => { if (!editor.FlushForSessionEnd()) e.Cancel = true; };
+            app.Exit += (_,_) => editor.ReleaseResources();
             app.Startup += async (_,_) => await editor.Start(quiet);
             app.Run();
             wakeup.Unregister(null);

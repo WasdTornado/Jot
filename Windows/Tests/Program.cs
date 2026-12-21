@@ -355,5 +355,102 @@ try
         }
         Check(Enumerable.Range(24,100).All(d=>Pull(d+1)>Pull(d)), $"从 {edge} 拖出圆环不滞留，缩放 {scale}");
     }
+
+    var baseDefaults = JsonNode.Parse("""
+      {"guideSeen":false,"hoverDelay":240,"autoUpdate":false,"edgeEnabled":true,"edgeSkin":"classic",
+       "pageNames":{},"hideCompleted":false,"pageID":"page-1","theme":"system","skin":"default",
+       "fontFamily":"auto","decorations":true,"fontSize":16,"pinned":false,"reduceTransparency":false,
+       "usageStatistics":true,"windowWidth":480,"windowHeight":468,
+       "hotKey":{"keyCode":74,"modifiers":3,"label":"Ctrl+Alt+J"},
+       "shortcuts":{
+         "search":{"keyCode":70,"modifiers":2,"label":"Ctrl+F"},
+         "previous":{"keyCode":37,"modifiers":3,"label":"Ctrl+Alt+←"},
+         "next":{"keyCode":39,"modifiers":3,"label":"Ctrl+Alt+→"},
+         "export":{"keyCode":69,"modifiers":6,"label":"Ctrl+Shift+E"}}}
+      """)!.AsObject();
+    var mergedLegacy = Preferences.Load(baseDefaults, JsonNode.Parse("""
+      {"pinned":true,"edgeSkin":"none","skin":"invalid","fontSize":99,"windowWidth":480,"windowHeight":478,
+       "dock":{"side":0,"fraction":-3,"device":""},"namesFolder":"notes"}
+      """)!.AsObject());
+    Check(mergedLegacy["pinned"]!.GetValue<bool>() &&
+        mergedLegacy["pageID"]!.GetValue<string>() == "page-1" &&
+        mergedLegacy["edgeSkin"]!.GetValue<string>() == "classic" &&
+        mergedLegacy["skin"]!.GetValue<string>() == "default" &&
+        mergedLegacy["fontSize"]!.GetValue<int>() == 16 &&
+        mergedLegacy["windowHeight"]!.GetValue<double>() == 468 &&
+        !mergedLegacy["usageStatistics"]!.GetValue<bool>() &&
+        !mergedLegacy.ContainsKey("namesFolder") &&
+        mergedLegacy["hotKey"]!["keyCode"]!.GetValue<int>() == 74 &&
+        mergedLegacy["shortcuts"]!["search"]!["modifiers"]!.GetValue<int>() == 2 &&
+        Preferences.ReadDock(mergedLegacy["dock"]) == Dock.Default,
+        "旧版或缺字段设置合并默认值并回退越界项");
+
+    bool priorPin = false;
+    var activeSettings = Preferences.Load(baseDefaults, null);
+    activeSettings["hotKey"] = System.Text.Json.JsonSerializer.SerializeToNode(new Key(75, 3, "Ctrl+Alt+K"), Disk.Json);
+    activeSettings["pinned"] = true; // 模拟进入自由移动后窗口自动置顶
+    var staleWebPayload = Preferences.Load(baseDefaults, null);
+    staleWebPayload["pinned"] = true;
+    staleWebPayload["fontSize"] = 18;
+    staleWebPayload["windowWidth"] = 999;
+    var (runtimeKeep, persistedKeep) = Preferences.PrepareSave(
+        activeSettings, staleWebPayload, Dock.Default, 500, 460, floating: true, ref priorPin, fromWeb: true);
+    Check(!priorPin && runtimeKeep["pinned"]!.GetValue<bool>() && !persistedKeep["pinned"]!.GetValue<bool>() &&
+        runtimeKeep["hotKey"]!["keyCode"]!.GetValue<int>() == 75 &&
+        runtimeKeep["windowWidth"]!.GetValue<double>() == 500,
+        "自由移动中仅改字号不覆盖原置顶意图，且保留原生最新快捷键与尺寸");
+
+    priorPin = true;
+    var unpinPayload = runtimeKeep.DeepClone().AsObject();
+    unpinPayload["pinned"] = false;
+    var (runtimeUnpin, persistedUnpin) = Preferences.PrepareSave(
+        runtimeKeep, unpinPayload, Dock.Default, 500, 460, floating: true, ref priorPin, fromWeb: true);
+    Check(!priorPin && !runtimeUnpin["pinned"]!.GetValue<bool>() && !persistedUnpin["pinned"]!.GetValue<bool>(),
+        "自由移动中主动取消置顶同步更新归位与落盘状态");
+
+    var repinPayload = runtimeUnpin.DeepClone().AsObject();
+    repinPayload["pinned"] = true;
+    var (runtimeRepin, persistedRepin) = Preferences.PrepareSave(
+        runtimeUnpin, repinPayload, Dock.Default, 500, 460, floating: true, ref priorPin, fromWeb: true);
+    Check(priorPin && runtimeRepin["pinned"]!.GetValue<bool>() && persistedRepin["pinned"]!.GetValue<bool>(),
+        "自由移动中主动开启置顶后归位与重启均保留置顶");
+
+    var badSkinPayload = runtimeRepin.DeepClone().AsObject();
+    badSkinPayload["skin"] = "unknown";
+    Reject(() => Preferences.PrepareSave(runtimeRepin, badSkinPayload, Dock.Default, 480, 468, false, ref priorPin, true),
+        "设置接口拒绝无效皮肤枚举");
+
+    Reject(() => Notes.CheckNames(new() { ["page-1"] = "" }), "拒绝空字符串页名以对齐 Mac 备份校验");
+    Reject(() => Notes.CheckNames(new() { ["page-1"] = "   " }), "拒绝纯空白页名以对齐 Mac 备份校验");
+    string familyEmoji = "\U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466";
+    string twentyClusters = string.Concat(Enumerable.Repeat(familyEmoji, 20));
+    string eightyClusters = string.Concat(Enumerable.Repeat(familyEmoji, 80));
+    Notes.CheckNames(new() { ["page-1"] = twentyClusters });
+    Check(true, "兼容 Mac 导出的 20 个组合 Emoji 字素簇页名");
+    Reject(() => Notes.CheckNames(new() { ["page-1"] = twentyClusters + "多" }), "超过 20 个字素簇的页名仍被拒绝");
+    var emojiFiling = new Notes(Path.Combine(root.FullName, "emoji-filing"));
+    emojiFiling.Save(note);
+    var emojiTurn = emojiFiling.TurnPage("page-1", 2, eightyClusters);
+    Check(emojiFiling.FiledPages().Single().Id == emojiTurn.Id, "兼容 80 个组合 Emoji 字素簇的归档标题");
+    Reject(() => (new FiledPage(Guid.NewGuid(), eightyClusters + "超", DateTimeOffset.UtcNow, note)).Validate(),
+        "超过 80 个字素簇的归档标题仍被拒绝");
+    Check(Notes.DisplayName(new JsonObject { ["pageNames"] = new JsonObject { ["page-1"] = "   " } }, "page-1", "日常") == "日常" &&
+        Notes.DisplayName(new JsonObject { ["pageNames"] = new JsonObject { ["page-1"] = "工作台" } }, "page-1", "日常") == "工作台",
+        "原生浮窗遇到空白页名回退默认名称");
+
+    Check(Preferences.DecideClose(ready: false, exit: true, active: false, fold: false) == CloseDecision.ShutdownNow &&
+        Preferences.DecideClose(ready: false, exit: false, active: true, fold: false) == CloseDecision.HideNow &&
+        Preferences.DecideClose(ready: false, exit: false, active: false, fold: false) == CloseDecision.Ignore &&
+        Preferences.DecideClose(ready: false, exit: false, active: true, fold: true) == CloseDecision.Ignore &&
+        Preferences.DecideClose(ready: true, exit: true, active: false, fold: false) == CloseDecision.Flush,
+        "编辑器未就绪或加载失败时退出不死锁，主动关闭可收起，被动失焦不闪退");
+
+    var archivePath = Path.Combine(root.FullName, "valid-archive.json");
+    Disk.Write(archivePath, store.Export());
+    Check(Archive.ReadFile(archivePath).Notes.Length == 7, "正常体积备份通过文件读取校验");
+    var hugePath = Path.Combine(root.FullName, "huge-archive.json");
+    using (var huge = new FileStream(hugePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        huge.SetLength(Archive.MaxBytes + 1);
+    Reject(() => Archive.ReadFile(hugePath), "拒绝超过 20 MB 的备份文件");
 }
 finally { root.Delete(true); }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 // 在安装目录外运行，等待编辑器正常退出。独立使用 Windows 自带的 .NET Framework。
 internal static class Installer
@@ -10,11 +11,26 @@ internal static class Installer
     [STAThread]
     static int Main(string[] args)
     {
+        var client = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Programs", "Jot", "Jot.exe");
+        // 仅在系统完整卸载时清理指向本安装路径的登录自启项，版本升级保留原设置。
+        if (args.Length == 1 && args[0] == "--cleanup-run")
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                {
+                    var current = key == null ? null : key.GetValue("Jot") as string;
+                    if (current != null && current.IndexOf(client, StringComparison.OrdinalIgnoreCase) >= 0)
+                        key.DeleteValue("Jot", false);
+                }
+            }
+            catch { }
+            return 0;
+        }
         if (args.Length != 2 || !System.Text.RegularExpressions.Regex.IsMatch(args[1], "^[A-F0-9]{64}$")) return 2;
         var folder = AppDomain.CurrentDomain.BaseDirectory;
         var package = Path.Combine(folder, "Jot-Windows-x64.msi");
-        var client = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Programs", "Jot", "Jot.exe");
         try
         {
             Process parent = null;
