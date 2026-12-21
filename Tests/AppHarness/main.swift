@@ -4,7 +4,7 @@ import WebKit
 @MainActor func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap { descendants($0) } }
 @MainActor func checkSkinGlass() {
     let surface = GlassSurface(frame: NSRect(x: 0, y: 0, width: 480, height: 478))
-    for skin in ["default", "grid", "cream", "marker", "mint", "sakura", "manuscript", "sea"] {
+    for skin in AppSettings.skinIDs {
         for dark in [false, true] {
             surface.setSolid(false, dark: dark, skin: skin)
             guard !surface.material.isHidden,
@@ -27,7 +27,7 @@ import WebKit
         assert(copy.paperColor == surface.paperColor, "拖拽覆盖层必须继承当前页的颜色")
     }
     assert(colors.count == 7, "默认皮肤七页必须具有不同的纸张染色")
-    print("PASS：八种皮肤深浅模式均启用玻璃，减少透明效果恢复实色")
+    print("PASS：全部皮肤深浅模式均启用玻璃，减少透明效果恢复实色")
 }
 @MainActor func checkPointerSeam() {
     let surface = GlassSurface(frame: NSRect(x: 0, y: 0, width: 480, height: 478))
@@ -103,6 +103,13 @@ import WebKit
 }
 MainActor.assumeIsolated {
     NSApplication.shared.setActivationPolicy(.prohibited)
+    let updater = AppUpdater(prepare: { true })
+    let updateItem = updater.makeUpdateMenuItem()
+    guard updateItem.title == "检查更新", updateItem.target === updater,
+          updateItem.action == #selector(AppUpdater.checkForUpdates(_:)) else { print("FAIL：检查更新菜单初始化错误"); exit(1) }
+    _ = updater.validateMenuItem(updateItem)
+    guard updateItem.title == "检查更新" else { print("FAIL：原生菜单刷新后更新文案不一致", updateItem.title); exit(1) }
+    print("PASS：原生菜单刷新后更新文案保持一致")
     checkSkinGlass()
     checkPointerSeam()
     checkMotionOverlays()

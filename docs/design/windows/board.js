@@ -44,7 +44,7 @@ function initWindowsBoard(scenes) {
   document.addEventListener('keydown',e=>{if(e.key==='Escape')menu.hidden=true;});
   const dialog=$('#win-dialog');
   function update(step=0) {
-    const prompts=['发现 Jot 0.4.8（示例版本）。现在下载吗？','Jot 0.4.8 已校验。现在保存便签、安装并重启吗？',
+    const prompts=['发现 Jot 0.3.2（示例版本）。现在下载吗？','Jot 0.3.2 已校验。现在保存便签、安装并重启吗？',
       '演示结束。客户端收到保存成功的回执后才会启动安装。','已是最新版本。','Windows 更新源尚未发布。当前版本仍可正常使用。'];
     dialog.querySelector('p').textContent=prompts[step];
     const footer=dialog.querySelector('footer');

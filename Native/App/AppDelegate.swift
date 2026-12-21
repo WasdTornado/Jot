@@ -3,6 +3,7 @@ import Carbon
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: WindowController!
+    private let quickPanels = QuickPanels()
     private var statusItem: NSStatusItem!
     private let hotKeyBinding = HotKeyRegistration<EventHotKeyRef>(register: { key in
         var reference: EventHotKeyRef?
@@ -23,10 +24,17 @@ import Carbon
     private var pageMenuItems: [NSMenuItem] = []
     private var eventHandler: EventHandlerRef?
     private var updater: AppUpdater!
+    private var pendingLink: URL?
+    func application(_ application:NSApplication, open urls:[URL]) {
+        guard let url = urls.first, url.scheme == WidgetSnapshot.scheme else { return }
+        guard controller != nil else { pendingLink = url; return }
+        controller.bridge.widgetLink(url)
+    }
     private var terminationPending = false
     private var terminationApproved = false
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller = WindowController()
+        controller.bridge.onWidgetOpen = { [weak self] in self?.showNote() }
         updater = AppUpdater(prepare: { [weak self] in
             guard let self else { return false }
             return await self.controller.prepareToHide()
@@ -37,8 +45,18 @@ import Carbon
         applyShortcuts(controller.bridge.settings.shortcuts)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
+            quickPanels.bind(button,to:controller)
+            quickPanels.open = { [weak self] index in
+                self?.showNote()
+                self?.controller.selectPage(index)
+            }
+            quickPanels.toggleTask = { [weak self] page, taskIndex in
+                self?.controller.bridge.toggleTaskFromQuickPanel(pageID: page.id, revision: page.revision, index: taskIndex)
+            }
+            controller.bridge.onQuickPanelRefresh = { [weak self] in self?.quickPanels.refreshDigests() }
+            controller.bridge.onCollapse = { [weak self] in self?.quickPanels.fold() }
             button.image = StatusIcon.make()
-            button.toolTip = "Jot · ⌃⌥空格"
+            button.setAccessibilityLabel("Jot")
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.target = self; button.action = #selector(toggleNote)
         }
@@ -59,7 +77,7 @@ import Carbon
                 if let previousAppend { try? self.appendBinding.apply(previousAppend) }
                 throw error
             }
-            self.statusItem.button?.toolTip = "Jot · " + key.label + " · 右键打开操作菜单"
+            self.statusItem.button?.setAccessibilityHelp( "Jot · " + key.label + " · 右键打开操作菜单")
             self.controller.bridge.appendShortcut = "菜单栏右键 → 新建无格式正文"
             if key.modifiers & UInt32(shiftKey) == 0 {
                 var append = key; append.modifiers |= UInt32(shiftKey); append.label = "⇧" + key.label
@@ -67,15 +85,20 @@ import Carbon
             }
         }
         controller.bridge.onPageNames = { [weak self] names in
-            let ids = ["page-2", "page-3", "page-1", "page-4", "page-5", "page-6", "page-7"]
-            let defaults = ["灵感", "工作", "日常", "阅读", "草稿", "随想", "生活"]
+            let ids = PageDigest.ids
+            let defaults = PageDigest.names
             for (index, item) in (self?.pageMenuItems ?? []).enumerated() { item.title = names[ids[index]] ?? defaults[index] }
         }
-        registerHotKey()
+        if WidgetSnapshot.preview {
+            statusItem.length = 42
+            statusItem.button?.title = " β"
+            statusItem.button?.imagePosition = .imageLeading
+        } else { registerHotKey() }
         let launch = NSAppleEventManager.shared().currentAppleEvent
         let reason = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
         let userOpened = launch?.eventID == kAEOpenApplication && reason != keyAELaunchedAsLogInItem && reason != keyAELaunchedAsServiceItem
         presentNote(recordActivity: userOpened)
+        if let link = pendingLink { pendingLink = nil; controller.bridge.widgetLink(link) }
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if terminationApproved { return .terminateNow }
@@ -98,12 +121,13 @@ import Carbon
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { showNote(); return true }
     @objc private func toggleNote() {
+        quickPanels.dismiss()
         if NSApp.currentEvent?.type == .rightMouseUp {
             let menu = NSMenu()
             for (title, action) in [("打开便签", #selector(showNote)), ("新建无格式正文", #selector(appendNote)), ("退出 Jot", #selector(NSApplication.terminate(_:)))] {
                 let item = NSMenuItem(title: title, action: action, keyEquivalent: ""); item.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self; menu.addItem(item)
             }
-            let updateItem = NSMenuItem(title: "检查更新…", action: #selector(AppUpdater.checkForUpdates(_:)), keyEquivalent: ""); updateItem.target = updater; menu.insertItem(updateItem, at: 2)
+            menu.insertItem(updater.makeUpdateMenuItem(), at: 2)
             statusItem.menu = menu; statusItem.button?.performClick(nil); statusItem.menu = nil; return
         }
         if controller.window.isVisible && controller.window.isKeyWindow { Task { await controller.hide() } }
@@ -128,6 +152,7 @@ import Carbon
         presentNote(recordActivity: true)
     }
     private func presentNote(recordActivity: Bool) {
+        quickPanels.dismiss()
         controller.show(recordActivity: recordActivity) { [weak self] in
             guard let button = self?.statusItem?.button, let window = button.window, let screen = window.screen else { return nil }
             return (window.convertToScreen(button.convert(button.bounds, to: nil)), screen)
@@ -166,7 +191,7 @@ import Carbon
         let menu = NSMenu()
         let app = NSMenu(); let root = NSMenuItem(); root.submenu = app; menu.addItem(root)
         let show = NSMenuItem(title: "打开便签", action: #selector(showNote), keyEquivalent: ""); show.target = self; app.addItem(show)
-        let updateItem = NSMenuItem(title: "检查更新…", action: #selector(AppUpdater.checkForUpdates(_:)), keyEquivalent: ""); updateItem.target = updater; app.addItem(updateItem)
+        app.addItem(updater.makeUpdateMenuItem())
         let automatic = NSMenuItem(title: "自动检查更新", action: #selector(AppUpdater.toggleAutomaticChecks(_:)), keyEquivalent: ""); automatic.target = updater; app.addItem(automatic)
         app.addItem(.separator()); app.addItem(withTitle: "退出 Jot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let file = NSMenu(); let fileRoot = NSMenuItem(title: "文件", action: nil, keyEquivalent: ""); fileRoot.submenu = file; menu.addItem(fileRoot)
@@ -176,7 +201,7 @@ import Carbon
         file.addItem(.separator())
         let append = NSMenuItem(title: "新建无格式正文", action: #selector(appendNote), keyEquivalent: ""); append.target = self; file.addItem(append)
         let save = NSMenuItem(title: "立即保存", action: #selector(saveNote), keyEquivalent: "s"); save.target = self; file.addItem(save)
-        let export = NSMenuItem(title: "导出当前页…", action: #selector(exportNote), keyEquivalent: "e"); export.keyEquivalentModifierMask = [.command, .shift]; export.target = self; file.addItem(export)
+        let export = NSMenuItem(title: "导出当前页", action: #selector(exportNote), keyEquivalent: "e"); export.keyEquivalentModifierMask = [.command, .shift]; export.target = self; file.addItem(export)
         let close = NSMenuItem(title: "收起便签", action: #selector(hideSafely), keyEquivalent: "w"); close.target = self; file.addItem(close)
         let edit = NSMenu(); let editRoot = NSMenuItem(title: "编辑", action: nil, keyEquivalent: ""); editRoot.submenu = edit; menu.addItem(editRoot)
         for (title, action, key) in [("撤销", "undo:", "z"), ("剪切", "cut:", "x"), ("拷贝", "copy:", "c"), ("粘贴", "paste:", "v")] { edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key) }

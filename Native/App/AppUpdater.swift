@@ -16,6 +16,12 @@ import Sparkle
         if ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] == nil { start() }
     }
     private func start() { guard !started else { return }; controller.startUpdater(); started = true }
+    private var updateTitle: String { pendingInstall == nil ? "检查更新" : "保存并继续更新" }
+    func makeUpdateMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: updateTitle, action: #selector(checkForUpdates(_:)), keyEquivalent: "")
+        item.target = self
+        return item
+    }
     @objc func checkForUpdates(_ sender: Any?) {
         if pendingInstall != nil { resumeInstallation(); return }
         start()
@@ -29,7 +35,7 @@ import Sparkle
             item.state = controller.updater.automaticallyChecksForUpdates ? .on : .off
             return true
         }
-        item.title = pendingInstall == nil ? "检查更新…" : "保存并继续更新…"
+        item.title = updateTitle
         return !preparing && (pendingInstall != nil || controller.updater.canCheckForUpdates)
     }
     func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem, untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {

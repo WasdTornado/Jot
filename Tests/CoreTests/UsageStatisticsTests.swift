@@ -62,7 +62,7 @@ import XCTest
         XCTAssertEqual(UsageEvent.day(formatter.date(from:"2026-10-29T16:00:00Z")!), "2026-10-30")
         let legacy = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         XCTAssertTrue(legacy.usageStatistics)
-        var disabled = legacy; disabled.usageStatistics = false
-        XCTAssertFalse(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(disabled)).usageStatistics)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"usageStatistics":false}"#.utf8))
+        XCTAssertTrue(old.usageStatistics)
     }
 }

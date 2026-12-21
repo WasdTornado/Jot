@@ -1,4 +1,5 @@
 import AppKit
+import WidgetKit
 import WebKit
 import UniformTypeIdentifiers
 import ServiceManagement
@@ -30,11 +31,61 @@ import ServiceManagement
     var onCheckForUpdates: (() -> Void)?
     var onHide: (() async -> Void)?
     var onSettings: (() -> Void)?
-    var onDragRegion: ((CGRect?, [CGRect]) -> Void)?
+    var onDragRegion: ((CGRect?, [CGRect], CGRect?) -> Void)?
     var onWindowMode: (() -> Bool)?
+    var onCollapse: (() -> Void)?
     var onToggleWindowMode: (() -> Void)?
     var onPreviewSkin: ((String?) -> Void)?
     var onPageNames: (([String: String]) -> Void)?
+    private var widgetUpdate: Task<Void,Never>?
+    private var pendingWidgetURL: URL?
+    private var widgetAvailable: Bool {
+        (WidgetSnapshot.preview || ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] == nil) &&
+        Bundle.main.object(forInfoDictionaryKey:"JotGroup") != nil
+    }
+    var onWidgetOpen: (() -> Void)?
+    var onQuickPanelRefresh: (() -> Void)?
+    func toggleTaskFromQuickPanel(pageID: String, revision: Int64, index: Int) {
+        guard editorInitialized else { return }
+        send(["type": "widgetToggle", "pageID": pageID, "index": index, "revision": revision])
+    }
+    func widgetLink(_ url: URL) {
+        guard widgetAvailable, settings.widgetEnabled else { return }
+        guard editorInitialized else { pendingWidgetURL = url; return }
+        guard let action = WidgetSnapshot.read()?.action(url) else {
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
+            return
+        }
+        if let index = action.task {
+            guard !settings.widgetPrivate else { return }
+            send(["type":"widgetToggle","pageID":action.page.id,"index":index,"revision":action.page.revision])
+        } else if let i = PageDigest.ids.firstIndex(of:action.page.id) {
+            onWidgetOpen?()
+            send(["type":"selectPage","index":i])
+        }
+    }
+    private func syncWidget() {
+        guard widgetAvailable else { return }
+        widgetUpdate?.cancel()
+        let enabled = settings.widgetEnabled, redact = settings.widgetPrivate
+        if !enabled || (redact && WidgetSnapshot.read()?.pages.contains(where: { !$0.hidden }) == true) {
+            do { try WidgetSnapshot.clear() } catch { NSLog("清除小组件摘要失败") }
+            WidgetCenter.shared.reloadTimelines(ofKind:WidgetSnapshot.kind)
+        }
+        guard enabled else { return }
+        widgetUpdate = Task { [weak self] in
+            guard let self else { return }
+            let pages = await repository.digests(names:settings.pageNames, redact:redact)
+            guard !Task.isCancelled else { return }
+            let skin = settings.decorations ? settings.skin : "default"
+            let previous = WidgetSnapshot.read()
+            if let previous, previous.pages == pages && previous.skin == skin { return }
+            do {
+                try WidgetSnapshot.updated(pages: pages, skin: skin, previous: previous).write()
+                WidgetCenter.shared.reloadTimelines(ofKind:WidgetSnapshot.kind)
+            } catch { send(["type":"widgetError"]) }
+        }
+    }
     private var pendingArchive: (token: String, archive: WorkspaceArchive)?
     var onShortcuts: (([String: HotKeySettings]) -> Void)?
     var onHotKey: ((HotKeySettings) throws -> Void)?
@@ -46,6 +97,9 @@ import ServiceManagement
     private(set) var settings: AppSettings
     private let preferenceKey: String
     private let repository: NoteRepository
+    func digests() async -> [PageDigest] {
+        await repository.digests(names:settings.pageNames,redact:settings.hidePreviewText)
+    }
     private var pending: [String: CheckedContinuation<Void, Error>] = [:]
     private var webReady = false
     private var editorInitialized = false
@@ -204,6 +258,8 @@ import ServiceManagement
             guard requestGeneration == loadGeneration || type == "save" else { return }
             do {
                 switch type {
+                case "refreshWidget":
+                    syncWidget(); onQuickPanelRefresh?(); reply(type,id:id)
                 case "usageActivity":
                     if editorInitialized, window?.isVisible == true { recordUsage() }
                     reply(type, id: id)
@@ -213,10 +269,13 @@ import ServiceManagement
                     if let names = try await repository.storedPageNames() { settings.pageNames = names; try persistSettings() }
                     onPageNames?(settings.pageNames)
                     let loaded = try await repository.load(pageID: settings.pageID)
-                    reply("load", id: id, payload: ["snapshot": try loaded.map { try json($0.snapshot) } ?? NSNull(), "recovered": loaded?.recovered ?? false, "settings": try json(settings), "hotKeyError": hotKeyError ?? "", "appendShortcut": appendShortcut, "floating": onWindowMode?() ?? false])
+                    reply("load", id: id, payload: ["widgetAvailable":widgetAvailable, "firstUse": !settings.guideSeen && loaded == nil && UserDefaults.standard.data(forKey: preferenceKey) == nil, "snapshot": try loaded.map { try json($0.snapshot) } ?? NSNull(), "recovered": loaded?.recovered ?? false, "settings": try json(settings), "hotKeyError": hotKeyError ?? "", "appendShortcut": appendShortcut, "floating": onWindowMode?() ?? false])
                     onSettings?()
                 case "editorReady":
+                    let first = !editorInitialized
                     editorDidInitialize(); reply("editorReadyResult", id: id)
+                    if first, settings.widgetEnabled { syncWidget() }
+                    if let url = pendingWidgetURL { pendingWidgetURL = nil; widgetLink(url) }
                     if appendPending { appendPending = false; send(["type": "requestAppend"]) }
                 case "loadPage":
                     let idPage = try pageID(body["payload"])
@@ -276,6 +335,24 @@ import ServiceManagement
                     reply("archiveRestoreResult", id: id, payload: try json(restored))
                 case "discardArchive":
                     pendingArchive = nil; reply("discardArchiveResult", id: id)
+                case "listFiledPages":
+                    reply(type, id: id, payload: try json(await repository.filedPages()))
+                case "turnPage", "restoreFiledPage":
+                    let page = try pageID(body["payload"])
+                    guard let payload = body["payload"] as? [String: Any],
+                          let revision = payload["expectedRevision"] as? NSNumber else { throw NoteError.invalidDocument }
+                    if type == "turnPage", let title = payload["title"] as? String {
+                        let result = try await repository.turnPage(pageID: page, expectedRevision: revision.int64Value, title: title)
+                        reply(type, id: id, payload: try json(result))
+                    } else if type == "restoreFiledPage", let key = payload["id"] as? String, let entryID = UUID(uuidString: key) {
+                        let result = try await repository.restoreFiledPage(id: entryID, pageID: page, expectedRevision: revision.int64Value, undo: payload["undo"] as? Bool == true)
+                        reply(type, id: id, payload: try json(result))
+                    } else { throw NoteError.invalidDocument }
+                case "deleteFiledPage":
+                    guard let payload = body["payload"] as? [String: Any], let key = payload["id"] as? String,
+                          let entryID = UUID(uuidString: key) else { throw NoteError.invalidDocument }
+                    try await repository.deleteFiledPage(id: entryID)
+                    reply(type, id: id)
                 case "listHistory":
                     let entries = try await repository.history(pageID: pageID(body["payload"]))
                     reply("historyResult", id: id, payload: try json(entries))
@@ -285,6 +362,8 @@ import ServiceManagement
                           let revision = payload["expectedRevision"] as? NSNumber else { throw NoteError.invalidDocument }
                     let restored = try await repository.restore(pageID: page, backupID: backupID, expectedRevision: revision.int64Value)
                     reply("restoreResult", id: id, payload: try json(restored))
+                case "collapseNote":
+                    reply(type, id: id); onCollapse?()
                 case "toggleWindowMode":
                     onToggleWindowMode?(); reply("windowModeResult", id: id)
                 case "windowDragRegion":
@@ -297,14 +376,17 @@ import ServiceManagement
                        x + width <= webView.bounds.width + 1, y + height <= 120 {
                         let controls = payload["controls"] as? [[String: Double]] ?? []
                         guard controls.count <= 16 else { throw NoteError.invalidDocument }
-                        let excluded = try controls.map { control -> CGRect in
+                        let viewWidth = webView.bounds.width
+                        func checkedRect(_ control: [String: Double]) throws -> CGRect {
                             guard let cx = control["x"], let cy = control["y"], let cw = control["width"], let ch = control["height"],
                                   [cx, cy, cw, ch].allSatisfy(\.isFinite), cx >= 0, cy >= 0, cw >= 0, ch >= 0,
-                                  cx + cw <= webView.bounds.width + 1, cy + ch <= 120 else { throw NoteError.invalidDocument }
+                                  cx + cw <= viewWidth + 1, cy + ch <= 120 else { throw NoteError.invalidDocument }
                             return CGRect(x: cx, y: cy, width: cw, height: ch)
                         }
-                        onDragRegion?(CGRect(x: x, y: y, width: width, height: height), excluded)
-                    } else { onDragRegion?(nil, []) }
+                        let excluded = try controls.map(checkedRect)
+                        let handle = try (payload["handle"] as? [String: Double]).map(checkedRect)
+                        onDragRegion?(CGRect(x: x, y: y, width: width, height: height), excluded, handle)
+                    } else { onDragRegion?(nil, [], nil) }
                     reply("windowDragRegionResult", id: id)
                 case "previewSkin":
                     guard let payload = body["payload"] as? [String: Any] else { throw NoteError.invalidDocument }
@@ -318,9 +400,10 @@ import ServiceManagement
                     next.windowWidth = settings.windowWidth; next.windowHeight = settings.windowHeight; next.hotKey = settings.hotKey; next.shortcuts = settings.shortcuts
                     try next.validate()
                     if next.pageNames != settings.pageNames { try await repository.savePageNames(next.pageNames) }
+                    let widgetChanged = settings.pageNames != next.pageNames || settings.skin != next.skin || settings.decorations != next.decorations
                     settings = next; onPageNames?(next.pageNames)
+                    if widgetChanged { syncWidget() }
                     try persistSettings()
-                    usage.setEnabled(settings.usageStatistics && ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] == nil)
                     onSettings?(); reply("settingsResult", id: id, payload: try json(settings))
                 case "recordHotKey":
                     let key = await hotKeyRecorder.record { self.send(["type": "hotKeyRecording"]) }
@@ -385,11 +468,12 @@ import ServiceManagement
                     reply("exportResult", id: id)
                 default: break
                 }
+                if settings.widgetEnabled && ["save","restoreArchive","restoreHistory","turnPage","restoreFiledPage"].contains(type) { syncWidget() }
             } catch { reply(type == "ready" ? "load" : type + "Result", id: id, error: error) }
         }
     }
     private func loginStatus() -> [String: Any] {
-        if ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] != nil { return ["enabled": false, "qa": true, "message": "隔离验收模式不修改系统开机启动项"] }
+        if ProcessInfo.processInfo.environment["TOT_NOTES_DATA_DIR"] != nil { return ["enabled": false, "qa": true, "message": "体验版不修改系统登录项"] }
         let status = SMAppService.mainApp.status
         let message = status == .requiresApproval ? "请在系统设置 → 通用 → 登录项中允许 Jot 启动" : ""
         return ["enabled": status == .enabled || status == .requiresApproval, "message": message]

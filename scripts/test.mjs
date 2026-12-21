@@ -12,5 +12,6 @@ for (const [command, args] of [
   [node, ['--test', 'Analytics/worker.test.mjs']],
   ['xcrun', ['swift', 'test']],
   [node, ['scripts/test-native-recovery.mjs']],
+  [node, ['scripts/test-native-features.mjs']],
 ]) execFileSync(command, args, { cwd: root, env, stdio: 'inherit' });
 console.log('核心自动化检查通过。');

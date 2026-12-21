@@ -15,22 +15,31 @@ struct AppSettings: Codable, Equatable {
     var hideCompleted = false
     var pageID = "page-1"
     var theme = "system"
-    static let skinIDs = ["default", "grid", "cream", "marker", "mint", "sakura", "manuscript", "sea"]
+    static let skinIDs = ["default", "grid", "cream", "marker", "mint", "sakura", "manuscript", "sea", "moon", "ink", "citrus"]
+    // 这些行为固定为产品默认值，解码旧偏好时忽略旧开关。
+    let hoverPreview = true
+    let hoverDelay = 240
+    let hidePreviewText = false
+    let foldPreview = true
+    let widgetEnabled = true
+    let widgetPrivate = false
+    let usageStatistics = true
+    var guideSeen = false
     var skin = "default"
     var fontFamily = "auto"
     var decorations = true
     var fontSize = 16
     var pinned = false
     var reduceTransparency = false
-    var usageStatistics = true
     var hotKey = HotKeySettings()
     var shortcuts = AppShortcuts.defaults
     var windowWidth = 480
     var windowHeight = 478
     init() { }
-    enum CodingKeys: String, CodingKey { case pageNames, hideCompleted, pageID, theme, skin, fontFamily, decorations, fontSize, pinned, reduceTransparency, usageStatistics, hotKey, shortcuts, windowWidth, windowHeight }
+    enum CodingKeys: String, CodingKey { case hoverPreview, hoverDelay, hidePreviewText, foldPreview, guideSeen, widgetEnabled, widgetPrivate, pageNames, hideCompleted, pageID, theme, skin, fontFamily, decorations, fontSize, pinned, reduceTransparency, usageStatistics, hotKey, shortcuts, windowWidth, windowHeight }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        guideSeen = try values.decodeIfPresent(Bool.self, forKey: .guideSeen) ?? guideSeen
         pageNames = try values.decodeIfPresent([String: String].self, forKey: .pageNames) ?? [:]
         hideCompleted = try values.decodeIfPresent(Bool.self, forKey: .hideCompleted) ?? false
         pageID = try values.decodeIfPresent(String.self, forKey: .pageID) ?? pageID
@@ -41,7 +50,6 @@ struct AppSettings: Codable, Equatable {
         fontSize = try values.decodeIfPresent(Int.self, forKey: .fontSize) ?? fontSize
         pinned = try values.decodeIfPresent(Bool.self, forKey: .pinned) ?? pinned
         reduceTransparency = try values.decodeIfPresent(Bool.self, forKey: .reduceTransparency) ?? reduceTransparency
-        usageStatistics = try values.decodeIfPresent(Bool.self, forKey: .usageStatistics) ?? usageStatistics
         hotKey = try values.decodeIfPresent(HotKeySettings.self, forKey: .hotKey) ?? hotKey
         shortcuts = try values.decodeIfPresent([String: HotKeySettings].self, forKey: .shortcuts) ?? shortcuts
         windowWidth = try values.decodeIfPresent(Int.self, forKey: .windowWidth) ?? windowWidth

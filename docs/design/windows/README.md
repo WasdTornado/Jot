@@ -1,4 +1,4 @@
-# Windows 交互稿 · 0.4.7
+# Windows 交互稿 · 0.3.1
 
 [打开 Windows 画板](../index.html?platform=windows) · [共同规范](../UI-PARITY.md) · [界面对照](../../verification/2026-12-17-windows-045.md) · [本轮验收](../../verification/2026-12-17-windows-047.md)
 

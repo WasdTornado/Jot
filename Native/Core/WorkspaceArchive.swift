@@ -6,6 +6,7 @@ struct WorkspaceArchive: Codable {
     var createdAt: Date
     var pageNames: [String: String]
     var notes: [NoteSnapshot]
+    var filedPages: [FiledPage]? = nil
     static func decode(_ data: Data) throws -> WorkspaceArchive {
         do {
             let archive = try NoteSnapshot.decoder().decode(WorkspaceArchive.self, from: data)
@@ -15,9 +16,18 @@ struct WorkspaceArchive: Codable {
         }
     }
     func validate() throws {
+        let pageIDs = Set(notes.map(\.pageID))
         guard format == "tot-notes-backup", version == 1, notes.count == 7,
-              Set(notes.map(\.pageID)) == Set((1...7).map { "page-\($0)" }) else { throw NoteError.invalidDocument }
+              pageIDs == Set((1...7).map { "page-\($0)" }) else { throw NoteError.invalidDocument }
         var settings = AppSettings(); settings.pageNames = pageNames; try settings.validate()
         for note in notes { try note.validate() }
+        if let filedPages {
+            guard Set(filedPages.map(\.id)).count == filedPages.count else { throw NoteError.invalidDocument }
+            for entry in filedPages {
+                let name = entry.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard pageIDs.contains(entry.snapshot.pageID), !name.isEmpty, entry.title.count <= 80 else { throw NoteError.invalidDocument }
+                try entry.snapshot.validate()
+            }
+        }
     }
 }

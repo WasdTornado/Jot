@@ -1,6 +1,6 @@
 # Jot 桌面便签设计稿
 
-[打开交互稿](index.html) · [尺寸、交互与 Windows 验收](UI-PARITY.md) · Mac 设计基准 `75fc3e7` · Windows 0.4.7
+[打开交互稿](index.html) · [尺寸、交互与 Windows 验收](UI-PARITY.md) · Mac / Windows 0.3.1
 
 双击 `docs/design/index.html` 打开画板，页头可切换 Mac 与 Windows。切换平台时保留共有场景，专属场景回到七页便签。内存样例会重置。也可以直接打开 [Windows 画板](index.html?platform=windows) 或查看 [Windows 场景与实机对照](windows/README.md)。GitHub 文件页只展示源码。无需启动服务、安装依赖或运行 Mac 客户端。请保留仓库的相对目录，纸张和字体使用 [Web/assets](../../Web/assets)，应用图标使用 [jot.svg](../../Website/assets/jot.svg)。
 

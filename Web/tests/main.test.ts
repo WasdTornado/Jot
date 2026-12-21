@@ -1205,6 +1205,38 @@ test('切换未完成时不能以原页的标题归档新页', async () => {
   expect(dialog.showModal).not.toHaveBeenCalled();
 });
 
+test('小组件后台保存失败时可在当前页重试保存，不会重复勾选待办', async () => {
+  const note: NoteSnapshot = {schemaVersion:1, pageID:'page-2', revision:3, updatedAt:new Date().toISOString(),
+    selection:{anchor:3,head:3}, document:{type:'doc',content:[{type:'taskList',content:[
+      {type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',content:[{type:'text',text:'买花'}]}]}
+    ]}]}};
+  const writes: NoteSnapshot[] = [];
+  await openNote(null, message => {
+    const reply = (ok: boolean, payload?: unknown) => queueMicrotask(() =>
+      window.totNotes.receive({type:'result',requestID:message.requestID,ok,payload,error:'只读目录'}));
+    if (message.type === 'loadPage') { reply(true,{snapshot:note,recovered:false}); return true; }
+    if (message.type === 'save' && (message.payload as NoteSnapshot).pageID === note.pageID) {
+      writes.push(message.payload as NoteSnapshot);
+      reply(writes.length > 1,message.payload); return true;
+    }
+    return false;
+  });
+  window.totNotes.receive({type:'widgetToggle',pageID:note.pageID,revision:note.revision,index:0});
+  const button = document.querySelector<HTMLButtonElement>('#retry')!;
+  await vi.waitFor(() => expect(button.hidden).toBe(false));
+  expect(button.textContent).toBe('重试保存');
+  const dialog = document.querySelector<HTMLDialogElement>('#error-dialog')!;
+  dialog.showModal = () => dialog.setAttribute('open', '');
+  dialog.close = () => dialog.removeAttribute('open');
+  document.querySelector<HTMLButtonElement>('#error-details-button')!.click();
+  expect(document.querySelector('#error-guidance')!.textContent).toContain('灵感');
+  expect(document.querySelector<HTMLButtonElement>('#error-export')!.hidden).toBe(true);
+  document.querySelector<HTMLButtonElement>('#error-retry')!.click();
+  await vi.waitFor(() => expect(button.hidden).toBe(true));
+  expect(writes).toHaveLength(2);
+  expect(writes[1].document.content![0].content![0].attrs!.checked).toBe(true);
+  expect(document.querySelector('[aria-current="page"]')?.getAttribute('data-page')).toBe('page-1');
+});
 
 test('迟到的启动摘要不会覆盖刚编辑的试读内容或提前收起空页提示', async () => {
   let requestID: unknown;

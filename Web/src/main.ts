@@ -11,7 +11,7 @@ import { appendTask, insertTask, isBlankPage } from './editor';
 import { applyFormat, formatActive, formats, type Format } from './formatting';
 import { connectNative, windows, windowsDefaults, prepareWindows, matchesWindowsKey, keyLabel, recordWindowsKey, edgeSkin } from './platform';
 import { NoteWorkspace, type LoadedPage, type NoteSession } from './workspace';
-import { defaultSettings, pages, pageName, type AppSettings, type HotKeySettings } from './pages';
+import { defaultSettings, fixedSettings, pages, pageName, type AppSettings, type HotKeySettings } from './pages';
 import type { SaveReceipt, NoteSnapshot } from './types';
 import { beginHistoryLoad, showHistory, type HistoryEntry } from './history';
 import { describeNote, exportName } from './notePresentation';
@@ -701,9 +701,14 @@ async function loadNote(): Promise<void> {
   tabs.querySelectorAll<HTMLButtonElement>('button').forEach(button => { button.disabled = true; });
   try {
     const result = await bridge.request<LoadedPage & { settings?: AppSettings; firstUse?: boolean; hotKeyError?: string; appendShortcut?: string; floating?: boolean }>('ready');
-    settings = { ...defaults, ...result.settings, ...(windows ? { usageStatistics: false } : {}) };
+    const legacyMac = !windows && !!result.settings?.hotKey && !('guideSeen' in result.settings) && result.firstUse === undefined;
+    settings = windows
+      ? { ...defaults, ...result.settings, usageStatistics: false }
+      : legacyMac
+        ? { ...defaultSettings, ...result.settings }
+        : { ...defaultSettings, ...result.settings, ...fixedSettings };
     // 旧版 Mac 宿主只接受八款皮肤，不具备单页归档和折叠能力。
-    if (!windows && result.settings?.hotKey && !('guideSeen' in result.settings) && result.firstUse === undefined) {
+    if (legacyMac) {
       document.querySelectorAll<HTMLElement>('#collapse-note,#turn-page,#filed-button,#guide-replay,[data-preview-skin=moon],[data-preview-skin=ink],[data-preview-skin=citrus]').forEach(el => el.remove());
       const row = document.createElement('label');
       row.className = 'setting-row';
