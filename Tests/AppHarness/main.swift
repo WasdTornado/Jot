@@ -101,6 +101,48 @@ import WebKit
     guard calls == 1 else { print("FAIL：原生输入框焦点被误当成正文"); exit(1) }
     window.makeFirstResponder(view); field.removeFromSuperview()
 }
+// 通过真实窗口验证图标收起、重现与再次移动，不修改系统菜单栏。
+@MainActor func checkHiddenMenuItem() {
+    guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) else {
+        print("FAIL：找不到指针所在屏幕"); exit(1)
+    }
+    let controller = WindowController()
+    let window = controller.window
+    guard let surface = window.contentView as? GlassSurface else { exit(1) }
+    defer { window.orderOut(nil) }
+    controller.bridge.setPinned(true)
+    var anchor: CGRect?
+    func waitFor(_ message: String, _ ready: () -> Bool) {
+        let deadline = Date().addingTimeInterval(2.6)
+        while !ready() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+        }
+        guard ready() else { print("FAIL：", message, window.frame, window.isVisible); exit(1) }
+    }
+    let visible = screen.visibleFrame
+    controller.show { nil }
+    RunLoop.main.run(until: Date().addingTimeInterval(2.25))
+    guard !window.isVisible else { print("FAIL：后台启动不应在角落弹窗"); exit(1) }
+    controller.show(userInitiated: true) { anchor.map { ($0, screen) } }
+    guard !window.isVisible else { print("FAIL：首帧坐标未就绪时需要等待布局"); exit(1) }
+    waitFor("图标隐藏时，主动打开应在指针屏幕右上角显示") {
+        window.isVisible && !surface.showsPointer && visible.contains(window.frame) &&
+        abs(visible.maxX - window.frame.maxX - 8) < 1 && abs(visible.maxY - window.frame.maxY - 8) < 1
+    }
+    for x in [visible.midX, visible.midX - 45] {
+        anchor = CGRect(x: x - 12, y: screen.frame.maxY - 28, width: 24, height: 24)
+        waitFor("图标重现或移动后应重新吸附") {
+            window.isVisible && surface.showsPointer && abs(window.frame.midX - x) < 1
+        }
+    }
+    window.orderOut(nil)
+    controller.show(userInitiated: true) { anchor.map { ($0, screen) } }
+    guard window.isVisible, surface.showsPointer, abs(window.frame.midX - (visible.midX - 45)) < 1 else {
+        print("FAIL：图标可见时应立即吸附"); exit(1)
+    }
+    print("PASS：后台不弹窗，图标隐藏时右上角呼出，图标重现后恢复角标并跟随移动")
+}
+
 MainActor.assumeIsolated {
     NSApplication.shared.setActivationPolicy(.prohibited)
     let updater = AppUpdater(prepare: { true })
@@ -113,6 +155,7 @@ MainActor.assumeIsolated {
     checkSkinGlass()
     checkPointerSeam()
     checkMotionOverlays()
+    checkHiddenMenuItem()
     let controller = WindowController()
     checkSelectAllRouting(controller.bridge.webView, in: controller.window)
     print("PASS：正文 ⌘A 使用统一入口，其他快捷键和原生输入框不被截获")

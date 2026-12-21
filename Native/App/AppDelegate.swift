@@ -97,7 +97,7 @@ import Carbon
         let launch = NSAppleEventManager.shared().currentAppleEvent
         let reason = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
         let userOpened = launch?.eventID == kAEOpenApplication && reason != keyAELaunchedAsLogInItem && reason != keyAELaunchedAsServiceItem
-        presentNote(recordActivity: userOpened)
+        presentNote(userInitiated: userOpened)
         if let link = pendingLink { pendingLink = nil; controller.bridge.widgetLink(link) }
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -149,11 +149,11 @@ import Carbon
     @objc func saveNote() { controller.bridge.send(["type": "requestSave"]) }
     @objc func exportNote() { controller.exportNote() }
     @objc func showNote() {
-        presentNote(recordActivity: true)
+        presentNote(userInitiated: true)
     }
-    private func presentNote(recordActivity: Bool) {
+    private func presentNote(userInitiated: Bool) {
         quickPanels.dismiss()
-        controller.show(recordActivity: recordActivity) { [weak self] in
+        controller.show(userInitiated: userInitiated) { [weak self] in
             guard let button = self?.statusItem?.button, let window = button.window, let screen = window.screen else { return nil }
             return (window.convertToScreen(button.convert(button.bounds, to: nil)), screen)
         }

@@ -104,19 +104,22 @@ import WebKit
         let settings = bridge.settings
         window.appearance = settings.theme == "system" ? nil : NSAppearance(named: settings.theme == "dark" ? .darkAqua : .aqua)
         window.level = settings.pinned ? .floating : .normal
-        if !dragging && !transitioning && tearTimer == nil { surface.showsPointer = floatingFrame == nil }
+        if !dragging && !transitioning && tearTimer == nil { surface.showsPointer = floatingFrame == nil && !waitingForIcon }
         layoutDragHandle()
         let dark = window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let solid = settings.reduceTransparency || NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         surface.setSolid(solid, dark: dark, skin: previewSkin ?? settings.skin, pageID: settings.pageID)
         bridge.sendEnvironment(dark: dark, solid: solid)
     }
-    private var pendingUsageOpen = false
-    func show(recordActivity: Bool = false, anchorProvider: @escaping () -> (rect: NSRect, screen: NSScreen)?) {
+    private var pendingUserOpen = false
+    private var waitingForIcon = false
+    func show(userInitiated: Bool = false, anchorProvider: @escaping () -> (rect: NSRect, screen: NSScreen)?) {
         visibility.shown()
-        pendingUsageOpen = recordActivity
+        pendingUserOpen = userInitiated
         self.anchorProvider = anchorProvider
-        pendingPresentation = true; anchorDeadline = Date().addingTimeInterval(2)
+        pendingPresentation = true
+        // 先给菜单栏留出布局时间。主动打开时不必等满后台启动的两秒。
+        anchorDeadline = Date().addingTimeInterval(userInitiated ? 0.3 : 2)
         if anchorTimer == nil {
             // 图标会在首帧、应用激活、菜单栏排列或显示器变化时重新布局。
             // 仅在等待显示或窗口可见期间跟踪，收起后停止；不反复抢焦点。
@@ -131,8 +134,9 @@ import WebKit
         guard !dragging, !transitioning else { return }
         guard pendingPresentation || window.isVisible else { stopAnchorTracking(); return }
         guard !window.inLiveResize, window.attachedSheet == nil else { return }
+        let size = NSSize(width: bridge.settings.windowWidth, height: bridge.settings.windowHeight)
         if let stored = floatingFrame {
-            let desired = CGRect(origin: stored.origin, size: CGSize(width: bridge.settings.windowWidth, height: bridge.settings.windowHeight))
+            let desired = CGRect(origin: stored.origin, size: size)
             if let frame = WindowPlacement.floating(frame: desired, screens: NSScreen.screens.map(\.visibleFrame)) {
                 if window.frame != frame { window.setFrame(frame, display: true) }
                 floatingFrame = frame; if tearTimer == nil { surface.showsPointer = false }
@@ -142,17 +146,18 @@ import WebKit
         let snapshot = anchorProvider?()
         // 使用图标所属的显示器，不能从临时坐标猜测或退回当前主屏幕。
         let placement = snapshot.flatMap {
-            WindowPlacement.frame(anchor: $0.rect, screen: $0.screen.frame, visible: $0.screen.visibleFrame, size: NSSize(width: bridge.settings.windowWidth, height: bridge.settings.windowHeight))
+            WindowPlacement.frame(anchor: $0.rect, screen: $0.screen.frame, visible: $0.screen.visibleFrame, size: size)
         }
         guard let snapshot, let frame = placement else {
             if pendingPresentation && Date() >= anchorDeadline {
-                // 并排体验时，菜单栏管理器可能将第二个图标收起。仍可通过程序坞打开体验窗口。
-                if WidgetSnapshot.preview, let screen = NSScreen.main {
-                    let visible = screen.visibleFrame
-                    let fallback = NSRect(x:visible.maxX-window.frame.width-30,y:visible.maxY-window.frame.height-30,
-                                          width:window.frame.width,height:window.frame.height)
+                // 图标被收起时暂借指针所在屏幕的右上角，保留吸附模式和图标跟踪。
+                let pointer = NSEvent.mouseLocation
+                if pendingUserOpen,
+                   let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) }) ?? NSScreen.main,
+                   let frame = WindowPlacement.corner("topRight", screen: screen.visibleFrame, size: size) {
+                    waitingForIcon = true
                     surface.showsPointer = false
-                    window.setFrame(fallback,display:true)
+                    window.setFrame(frame, display: true)
                     presentIfNeeded()
                     return
                 }
@@ -161,9 +166,9 @@ import WebKit
             }
             return
         }
+        waitingForIcon = false
+        surface.showsPointer = true
         let anchor = snapshot.rect
-        // 原生保存面板显示时保持其位置，面板关闭后再跟随图标。
-        guard window.attachedSheet == nil else { return }
         if window.frame != frame {
             window.setFrame(frame, display: true)
             if ProcessInfo.processInfo.environment["TOT_NOTES_TRACE_PLACEMENT"] == "1" {
@@ -178,7 +183,7 @@ import WebKit
             pendingPresentation = false
             NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
             window.makeFirstResponder(bridge.webView); bridge.send(["type": "focusEditor"])
-            if pendingUsageOpen { pendingUsageOpen = false; bridge.recordUsage() }
+            if pendingUserOpen { pendingUserOpen = false; bridge.recordUsage() }
         }
     }
     private func stopAnchorTracking() {
@@ -203,6 +208,7 @@ import WebKit
         if changedMode {
             pinnedBeforeFloating = bridge.settings.pinned
             UserDefaults.standard.set(pinnedBeforeFloating, forKey: positionKey + ".pin")
+            waitingForIcon = false
             floatingFrame = frame; bridge.setPinned(true)
         }
         floatingFrame = frame
@@ -227,7 +233,7 @@ import WebKit
         dragging = true; dragStartFrame = window.frame
         dragPointerX = surface.pointerX ?? window.frame.width / 2
         dragTip = CGPoint(x: window.frame.minX + dragPointerX, y: window.frame.maxY)
-        if floatingFrame == nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if floatingFrame == nil && !waitingForIcon && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             surface.showsPointer = false
             overlay = WindowMotionOverlay(level: window.level)
         }
@@ -241,7 +247,9 @@ import WebKit
         window.setFrame(requested, display: true)
         overlay?.triangle(tip: dragTip, base: CGPoint(x: window.frame.minX + dragPointerX, y: window.frame.maxY - 11), halfWidth: 14, surface: surface)
         if WindowMotion.detached(delta) {
-            placeFloating(window.frame); retractTriangle()
+            let hadPointer = !waitingForIcon
+            placeFloating(window.frame)
+            if hadPointer { retractTriangle() }
         }
     }
     private func endDrag() {
@@ -381,7 +389,7 @@ import WebKit
         CATransaction.flush()
         overlay?.close(); overlay = nil
         transitioning = false; dragging = false
-        surface.pointerHeight = 10; surface.showsPointer = floatingFrame == nil
+        surface.pointerHeight = 10; surface.showsPointer = floatingFrame == nil && !waitingForIcon
         layoutDragHandle(); sendWindowMode()
     }
     @objc private func screensChanged() { cancelMotion(); updateAnchor() }

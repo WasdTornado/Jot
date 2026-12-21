@@ -1,3 +1,4 @@
+import { buildPlayground } from './build-playground.mjs';
 import { analyticsEndpoint } from './analytics-config.mjs';
 const statisticsEndpoint = analyticsEndpoint();
 import {mkdir,rm,readFile,writeFile,copyFile,cp,readdir} from 'node:fs/promises';
@@ -55,7 +56,7 @@ for (const source of ['home','download','changelog']) {
   const url=canonical+(file==='index.html'?'':file);
   const title=html.match(/<title>(.+?)<\/title>/)[1];
   const description=html.match(/name="description" content="([^"]+)"/)[1];
-  const structured=JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'Jot',operatingSystem:'macOS 14+',applicationCategory:'ProductivityApplication',url,description});
+  const structured=JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'Jot',operatingSystem:['macOS 14+','Windows x64'],applicationCategory:'ProductivityApplication',url,description});
   html=html.replace('</head>',`<link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${canonical+en}">
 <link rel="alternate" hreflang="zh-CN" href="${canonical+(home?'':zh)}">
@@ -75,7 +76,7 @@ const demo=path.join(output,'demo');
 await mkdir(demo,{recursive:true});
 const bundled=await build({entryPoints:[path.join(root,'Website/demo.ts')],bundle:true,format:'iife',target:'safari17',metafile:true,outfile:path.join(demo,'demo.js')});
 const appHTML=(await readFile(path.join(root,'Web/index.html'),'utf8')).replaceAll('__APP_VERSION__','网页试写')
- .replace('src="editor.js"','src="demo.js"').replace('</head>','<link rel="stylesheet" href="demo.css"></head>');
+ .replace('src="editor.js"','src="demo.js"').replace('</head>','<link rel="stylesheet" href="windows.css"><link rel="stylesheet" href="demo.css"></head>');
 await writeFile(path.join(demo,'index.html'),appHTML);
 // 仅在构建英文演示时翻译界面常量，不读取或替换用户键入的文字。
 const words=JSON.parse(await readFile(path.join(website,'demo-en.json'),'utf8'));
@@ -112,7 +113,7 @@ actions=actions.replace(/<svg(?![^>]*viewBox)/g,'<svg viewBox="0 0 24 24"');
 motionHTML=motionHTML.replace(/<!-- APP_FOOTER_START -->[\s\S]*?<!-- APP_FOOTER_END -->/,`<div class="footer-actions">${actions}</div>`);
 await writeFile(path.join(output,'window-motion.html'),motionHTML);
 
-for(const file of ['style.css','appearance.css']) await copyFile(path.join(root,'Web/src',file),path.join(demo,file));
+for(const file of ['style.css','appearance.css','windows.css']) await copyFile(path.join(root,'Web/src',file),path.join(demo,file));
 await copyFile(path.join(root,'Website/demo.css'),path.join(demo,'demo.css'));
 await cp(path.join(root,'Web/assets'),path.join(demo,'assets'),{recursive:true});
 const packages=new Set();
@@ -150,7 +151,12 @@ async function stamp(entry, files) {
  }
  await writeFile(target,source);
 }
-await stamp('demo/en.html',['demo-en.js','demo.css','style.css','appearance.css']);
-await stamp('demo/index.html',['demo.js','demo.css','style.css','appearance.css']);
+await buildPlayground(root,output);
+for (const page of ['download.html','download-en.html']) {
+  await stamp(page,['assets/install/dmg.png','assets/install/privacy-security.png','assets/install/note.png']);
+}
+await stamp('design/index.html',['board.css','board.js','windows/board.js','playground.css','playground.js','generated/editor.js','generated/windows-editor.js']);
+await stamp('demo/en.html',['demo-en.js','demo.css','style.css','appearance.css','windows.css']);
+await stamp('demo/index.html',['demo.js','demo.css','style.css','appearance.css','windows.css']);
 for(const file of published) await stamp(file,['jot.css','jot.js','install.css','assets/jot.svg']);
 console.log(output);

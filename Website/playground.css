@@ -1,0 +1,38 @@
+/* 体验视图强调操作，设计视图保留原稿的测量、色值和可选窗口宽度。 */
+#home{margin-left:auto;color:var(--muted);text-decoration:none;font-size:13px}
+#home:hover,#platform a:hover{color:var(--lime)}
+a:focus-visible{outline:2px solid #87b5ff;outline-offset:3px}
+#view button{padding-inline:12px}
+#view [aria-pressed=true]{color:var(--lime)}
+.experience :is(#measure,#width,#rulers,aside dl,#tokens,#kind){display:none}
+.experience #theme{margin-left:auto}
+.experience #status{justify-content:center;text-align:center;line-height:1.3}
+.experience #viewport #canvas{min-width:0;grid-template-columns:minmax(0,1fr)}
+.experience #frame{max-width:calc(100% - 36px)}
+.experience #widget{max-width:calc(100% - 12px)}
+.experience #quick{max-width:calc(100% - 10px)}
+.experience .workspace{background:#151618}
+.experience #canvas{background:radial-gradient(ellipse at 50% 54%,#424d52,#272c30 45%,#191b1e 94%)}
+@media(min-width:971px) and (max-width:1080px),(min-width:811px) and (max-width:870px){
+ .tools{padding-inline:8px;gap:6px}
+ #view button{padding-inline:7px}
+}
+@media(max-width:600px){
+ header{gap:6px}
+ #reset{margin:0;width:30px;padding:0}
+ .workspace{grid-template-rows:auto minmax(0,1fr) 32px}
+ .tools{padding-block:8px;flex-wrap:wrap}
+ #view button{padding-inline:9px}
+ #width{order:3}
+ #rulers{order:4}
+ #status{padding-inline:8px}
+ .experience .workspace{min-height:0;height:clamp(562px,70dvh,600px)}
+ .experience #canvas{min-height:480px}
+ .experience #frame{max-width:calc(100% - 12px)}
+ .experience #canvas:has(#rail:not([hidden])) #frame{max-width:calc(100% - 32px);margin-right:14px}
+}
+@media(max-width:380px){header b{display:none}#view button{padding-inline:6px}}
+
+/* 便签按客户端的最小宽度等比例缩放，给右侧的贴边圆点留出操作空间。 */
+@media(max-width:389px){.experience #frame{zoom:.9}}
+@media(max-width:355px){.experience #frame{zoom:.8}}

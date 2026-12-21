@@ -108,7 +108,7 @@ function choose(id,fromWindow=false) {
   $('#frame').hidden=standalone;
   $('#preview').hidden=!standalone;
   $('#kind').textContent=standalone?'系统窗口示意':'客户端界面 · 1× · 逻辑像素';
-  $('#message').textContent=standalone?'逻辑像素 · 系统材质为近似效果':'试写仅在本页保留';
+  $('#message').textContent=$('#status').dataset.notice || (standalone?'逻辑像素 · 系统材质为近似效果':'试写仅在本页保留');
   for(const el of document.querySelectorAll('#width button,#rulers')) el.disabled=standalone;
   resetPreview();
   if(host?.show(id,fromWindow))return;
@@ -305,9 +305,13 @@ function init(data) {
   bindWindowDrag(app('#window-drag-region'));
   initPreview(data.pages);
   sync();
+  openLinkedScene();
+}
+function openLinkedScene(){
   const requested=location.hash.slice(1);
   choose(scenes.some(s=>s[0]===requested)?requested:'editor');
 }
+window.addEventListener('hashchange',openLinkedScene);
 window.addEventListener('message',event=>{
   if (event.source!==frame.contentWindow || !event.data) return;
   const {type}=event.data;
@@ -535,10 +539,9 @@ function initPreview(pages){
     }
   });
 }
-if(windowsBoard){
-  const bundle=document.createElement('script');
-  bundle.src='generated/windows-editor.js';
-  bundle.onload=()=>{frame.srcdoc=window.windowsEditorHTML;};
-  bundle.onerror=()=>{$('#message').textContent='缺少 Windows 离线编辑器，请重新生成设计稿';};
-  document.head.append(bundle);
-}else frame.srcdoc=window.editorHTML;
+// 离线稿和官网共用入口，只取当前平台的内存编辑器。
+const bundle=document.createElement('script');
+bundle.src=document.currentScript.dataset[windowsBoard?'windows':'mac'];
+bundle.onload=()=>{frame.srcdoc=windowsBoard?window.windowsEditorHTML:window.editorHTML;};
+bundle.onerror=()=>{$('#message').textContent='画板加载失败，请刷新重试';};
+document.head.append(bundle);

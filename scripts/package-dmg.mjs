@@ -1,3 +1,5 @@
+import {renderAppIcon} from './build-icons.mjs';
+import {existsSync} from 'node:fs';
 import {ensureSparkle} from './sparkle.mjs';
 import {verifyMacGroup} from './release.mjs';
 import {mkdir,mkdtemp,rm,writeFile,copyFile,readFile} from 'node:fs/promises';
@@ -40,15 +42,27 @@ const output=isolated ? await mkdtemp(path.join(root,'dist',`mac-${version}-`)) 
 const staging=path.join(root,'.build/dmg-staging');
 await rm(staging,{recursive:true,force:true});await mkdir(staging,{recursive:true});await mkdir(output,{recursive:true});
 execFileSync('ditto',['dist/Build.noindex/Jot.app',path.join(staging,'Jot.app')]);
-execFileSync('ln',['-s','/Applications',path.join(staging,'Applications')]);
-await writeFile(path.join(staging,'安装说明.txt'),`Jot ${version}\n\n将 Jot.app 拖入 Applications。需要 macOS 14 或更新系统，支持 Apple 芯片和 Intel。\n\n${preview?'这是未完成 Apple Developer ID 公证的预览版，macOS 可能阻止首次打开。请勿用于大规模正式分发。':'此版本已完成 Developer ID 签名和 Apple 公证。'}\n便签仅保存在本机。更新前请正常退出旧版；应用内“检查更新”会验证下载签名。\n`);
 if(!preview) {
  const zip=path.join(root,'.build/notarize.zip');execFileSync('ditto',['-c','-k','--keepParent','dist/Build.noindex/Jot.app',zip]);
  execFileSync('xcrun',['notarytool','submit',zip,'--keychain-profile',process.env.JOTLET_NOTARY_PROFILE,'--wait'],{stdio:'inherit'});
  execFileSync('xcrun',['stapler','staple',path.join(staging,'Jot.app')],{stdio:'inherit'});
 }
 const name=`Jot-${version}${preview?'-preview':''}.dmg`, dmg=path.join(output,name);
-execFileSync('hdiutil',['create','-volname','Jot','-srcfolder',staging,'-ov','-format','UDZO',dmg],{stdio:'inherit'});
+// 将布局和背景写入映像的 Finder 元数据，无需控制用户的 Finder 或修改显示偏好。
+const requirements=path.join(root,'scripts/dmg-requirements.txt');
+const lock=createHash('sha256').update(await readFile(requirements)).digest('hex').slice(0,12);
+const tools=path.join(root,'.build','dmg-tools-'+lock);
+if(!existsSync(path.join(tools,'.ready'))) {
+  execFileSync('python3',['-m','pip','install','--disable-pip-version-check','--only-binary=:all:',
+    '--target',tools,'--require-hashes','-r',requirements],{stdio:'inherit'});
+  await writeFile(path.join(tools,'.ready'),lock);
+}
+const source=path.join(root,'Assets/Installer/background.svg');
+const background=path.join(staging,'background.png');
+await renderAppIcon(source,background,620);
+await renderAppIcon(source,path.join(staging,'background@2x.png'),1240);
+execFileSync('python3',[path.join(root,'scripts/dmg-layout.py'),staging,dmg],
+  {env:{...process.env,PYTHONPATH:tools},stdio:'inherit'});
 if(!preview) {
  execFileSync('codesign',['--sign',process.env.JOTLET_SIGN_IDENTITY,'--timestamp',dmg],{stdio:'inherit'});
  execFileSync('xcrun',['notarytool','submit',dmg,'--keychain-profile',process.env.JOTLET_NOTARY_PROFILE,'--wait'],{stdio:'inherit'});

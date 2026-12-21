@@ -1,3 +1,5 @@
+import { setupInstallGuides } from './install-guide.js';
+import { setupPlatform, setupEdge } from './platform-preview.js';
 import { setupQuickPanels, setupWidget } from './quick-panels.js';
 // 兼容旧版官网分享过的段落链接。
 const legacy = {'#questions':'faq','#window-motion':'demo'};
@@ -12,6 +14,13 @@ const $ = selector => document.querySelector(selector);
 const english = document.documentElement.lang === 'en';
 const phrase = (zh, en) => english ? en : zh;
 const root = document.documentElement;
+const windows = () => root.dataset.platform === 'windows';
+const localFile = location.protocol === 'file:';
+const targetOrigin = localFile ? '*' : location.origin;
+let changeDesktop;
+const stopGuide = setupInstallGuides();
+setupPlatform(() => { stopGuide(); changeDesktop?.(); });
+window.addEventListener('pagehide',stopGuide);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const isLight = () => root.dataset.theme === 'light';
 function syncTheme() {
@@ -19,7 +28,7 @@ function syncTheme() {
   $('#mode').title = label;
   $('#mode').setAttribute('aria-label',label);
   for (const frame of document.querySelectorAll('iframe')) {
-    frame.contentWindow.postMessage({type:'jot-appearance',dark:!isLight()},location.origin);
+    frame.contentWindow.postMessage({type:'jot-appearance',dark:!isLight()},targetOrigin);
   }
 }
 $('#mode').onclick = () => {
@@ -33,7 +42,9 @@ $('#mode').onclick = () => {
 };
 syncTheme();
 function matchAnchor(){
-  $('#language').hash = location.hash;
+  // 保留站内相对路径，让后续切换平台仍能更新语言入口。
+  const language = $('#language');
+  language.setAttribute('href',language.getAttribute('href').split('#')[0]+location.hash);
 }
 matchAnchor();
 window.addEventListener('hashchange',matchAnchor);
@@ -95,8 +106,23 @@ document.addEventListener('keydown', event => {
 if ($('#live-demo')) {
 const live = $('#live-demo'), theme = $('#theme-demo'), panel = $('#panel');
 const desk = $('.desktop'), tray = $('#tray'), play = $('#play'), caption = $('#caption');
-const send = (frame, type, extra = {}) => frame.contentWindow.postMessage({type, ...extra}, location.origin);
+const send = (frame, type, extra = {}) => frame.contentWindow.postMessage({type, ...extra}, targetOrigin);
 let x = 0, y = 0, drag, timer;
+const edge = $('.desktop .edge');
+const updateEdge = setupEdge(edge, index => tryDemo(null,index));
+const updateEdgeDemo = setupEdge($('#edge-demo .edge'), index => tryDemo(null,index));
+const syncPlatform = () => {
+  for (const frame of [live,theme]) send(frame,'jot-platform',{windows:windows()});
+};
+changeDesktop = () => {
+  stopDemo();
+  show(true);
+  move(0,0);
+  syncPlatform();
+};
+edge.addEventListener('pointerdown', () => stopDemo());
+edge.addEventListener('focusin', () => stopDemo());
+
 const quick = setupQuickPanels(desk,{
   toggle(data) { send(live,'jot-widget-toggle',data); },
   open(index) { stopDemo(); show(true); send(live,'jot-demo-open',{index}); },
@@ -126,9 +152,11 @@ function tryDemo(panel, index) {
 const widget = setupWidget(index => tryDemo(null,index), data => send(live,'jot-widget-toggle',data));
 for (const button of document.querySelectorAll('[data-try]')) button.onclick = () => tryDemo(button.dataset.try);
 function move(left, top) {
-  const bound = Math.max(0, (desk.clientWidth - panel.offsetWidth) / 2 - 5);
-  x = Math.max(-bound, Math.min(left, bound));
-  y = Math.max(0, Math.min(top, desk.clientHeight - panel.offsetHeight - panel.offsetTop - 10));
+  const origin = panel.offsetLeft - panel.offsetWidth / 2;
+  const right = windows() ? edge.offsetLeft - 5 : desk.clientWidth;
+  const bottom = windows() ? tray.parentElement.offsetTop : desk.clientHeight;
+  x = Math.max(-origin, Math.min(left, Math.max(0,right-origin-panel.offsetWidth)));
+  y = Math.max(0, Math.min(top, bottom-panel.offsetHeight-panel.offsetTop-5));
   panel.style.transform = `translate(${x}px,${y}px)`;
   const floating = x !== 0 || y !== 0;
   if (panel.classList.contains('floating') !== floating) {
@@ -136,7 +164,7 @@ function move(left, top) {
     send(live, 'jot-mode', {floating});
   }
 }
-function detach() { move(-desk.clientWidth * .22, 74); }
+function detach() { move(-desk.clientWidth * .22, windows() ? 32 : 74); }
 function show(open, focus = false) {
   quick.hide();
   tray.setAttribute('aria-expanded', String(open));
@@ -146,7 +174,7 @@ function show(open, focus = false) {
   if (open && focus) send(live, 'jot-demo-open');
 }
 tray.onpointerenter = event => {
-  if (panel.inert && !timer && event.pointerType !== 'touch') quick.hover();
+  if (!windows() && panel.inert && !timer && event.pointerType !== 'touch') quick.hover();
 };
 tray.onpointerleave = quick.away;
 tray.onclick = () => {
@@ -168,6 +196,7 @@ function stopDemo(restore = true) {
   if (!timer) return;
   clearTimeout(timer);
   timer = null;
+  edge.classList.remove('tour');
   caption.hidden = true;
   play.classList.remove('playing');
   $('#play span').textContent = phrase('观看演示','Watch demo');
@@ -181,10 +210,16 @@ function startDemo(automatic) {
   play.classList.add('playing');
   $('#play span').textContent = phrase('停止演示','Stop demo');
   const scenes = [
-    [phrase('停在菜单栏图标上，预览便签','Hover over Jot to preview a page'), () => {move(0,0); show(false); quick.show('menu',-102);}],
-    [phrase('随时打开，记下一笔','Open a note and start typing'), () => show(true)],
+    windows()
+      ? [phrase('滑过贴边圆点，露出便签一角','Glide over the dots to peek at a page'), () => {
+        move(0,0);
+        show(false);
+        edge.classList.add('tour');
+      }]
+      : [phrase('停在菜单栏图标上，预览便签','Hover over Jot to preview a page'), () => {move(0,0); show(false); quick.show('menu',-102);}],
+    [phrase('随时打开，记下一笔','Open a note and start typing'), () => { edge.classList.remove('tour'); show(true); }],
     [phrase('拖动顶部，让小窗停在手边','Drag the top to float the note'), detach],
-    [phrase('点图钉左侧的四向箭头，回到菜单栏','Click the arrows next to the pin to dock the note'), () => move(0,0)],
+    [windows() ? phrase('点四向箭头，让便签回到托盘上方','Click the arrows to return to the tray') : phrase('点图钉左侧的四向箭头，回到菜单栏','Click the arrows next to the pin to dock the note'), () => move(0,0)],
     [phrase('悬停小条，直接勾选待办','Hover over the strip to check off tasks'), () => {show(false); quick.show('strip');}],
     [phrase('滑过圆点预览，点击留在这一页','Hover to preview. Click to stay.'), () => show(true)],
   ];
@@ -195,12 +230,17 @@ function startDemo(automatic) {
     caption.textContent = scenes[index][0];
     scenes[index][1]();
   }
-  // 入场动效已经从菜单栏展开小窗，自动播放直接衔接展开后的场景。
-  advance(automatic ? 1 : 0);
+  // Mac 从菜单栏展开。Windows 先扫过贴边圆点，再打开原来选中的便签。
+  advance(automatic && !windows() ? 1 : 0);
 }
 play.onclick = () => timer ? stopDemo() : startDemo(false);
 motion.addEventListener('change', () => { if (motion.matches) stopDemo(); });
-if (!motion.matches && (!location.hash || location.hash === '#demo')) startDemo(true);
+// 等编辑器就绪才播放，避免首屏加载慢时只看到空壳。任何主动操作都取消这次自动播放。
+let autoPlay = !motion.matches && (!location.hash || location.hash === '#demo');
+const cancelAutoPlay = () => { autoPlay = false; };
+document.addEventListener('pointerdown',cancelAutoPlay,{once:true,capture:true});
+document.addEventListener('keydown',cancelAutoPlay,{once:true,capture:true});
+
 
 // 主题名称和选中态由应用提供，网页只负责排列色样。
 function selectTheme(id) {
@@ -241,9 +281,10 @@ function revealTheme() {
 $('[data-reopen="live-demo"]').onclick = () => show(true,true);
 $('[data-reopen="theme-demo"]').onclick = revealTheme;
 window.addEventListener('message', event => {
-  if (event.origin !== location.origin || !event.data) return;
+  if ((!localFile && event.origin !== location.origin) || !event.data) return;
+  if (event.source !== theme.contentWindow && event.source !== live.contentWindow) return;
   const {type, skin, skins, left, top} = event.data;
-  if(type === 'jot-demo-ready') syncTheme();
+  if(type === 'jot-demo-ready') { syncTheme(); syncPlatform(); }
   if (event.source === theme.contentWindow) {
     if (type === 'jot-preview') mini.update(event.data);
     if (type === 'jot-fold') {
@@ -261,9 +302,18 @@ window.addEventListener('message', event => {
   }
   if (event.source !== live.contentWindow) return;
   switch(type) {
-    case 'jot-preview': quick.update(event.data); widget(event.data); break;
+    case 'jot-preview':
+      quick.update(event.data);
+      widget(event.data);
+      updateEdge(event.data);
+      updateEdgeDemo(event.data);
+      if (autoPlay && !motion.matches) {
+        autoPlay = false;
+        startDemo(true);
+      }
+      break;
     case 'jot-fold': stopDemo(); show(false); quick.show('strip',x,y); break;
-    case 'jot-interact': stopDemo(); break;
+    case 'jot-interact': cancelAutoPlay(); stopDemo(); break;
     case 'jot-demo-hidden': stopDemo(); show(false); tray.focus({preventScroll:true}); break;
     case 'jot-toggle': stopDemo(); if (x || y) move(0,0); else detach(); break;
     case 'jot-start':

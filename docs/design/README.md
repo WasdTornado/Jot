@@ -35,6 +35,6 @@ node --check docs/design/board.js
 node --check docs/design/windows/board.js
 ```
 
-[构建脚本](source/build.mjs) 将客户端 HTML、CSS、TypeScript 与 [内存模拟接口](source/editor.ts) 及[官网共用的摘要生成逻辑](../../Website/demo-store.ts) 打包为离线页面使用的 [editor.js](generated/editor.js)，同时生成 [第三方许可](generated/ThirdPartyLicenses.txt)。字体许可见 [OFL.txt](../../Web/assets/fonts/OFL.txt)。生成文件仅由设计稿引用，不接入产品构建。
+[构建脚本](source/build.mjs) 将客户端 HTML、CSS、TypeScript 与 [内存模拟接口](source/editor.ts) 及[官网共用的摘要生成逻辑](../../Website/demo-store.ts) 打包为离线页面使用的 [editor.js](generated/editor.js)，同时生成 [第三方许可](generated/ThirdPartyLicenses.txt)。字体许可见 [OFL.txt](../../Web/assets/fonts/OFL.txt)。离线设计稿和官网交互画板共用生成文件，桌面应用单独构建。
 
 更新时同步核对 [画板场景](board.js)、[界面规范](UI-PARITY.md) 和页头基准提交号。用干净的仓库副本离线打开一次，确认字体和插画随仓库交付。

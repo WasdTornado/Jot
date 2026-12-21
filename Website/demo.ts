@@ -1,6 +1,7 @@
 import { createDemoStore } from './demo-store';
 import { skins } from '../Web/src/skinPicker';
-import type { AppSettings } from '../Web/src/pages';
+import { defaultSettings, type AppSettings } from '../Web/src/pages';
+import { windowsDefaults } from '../Web/src/platform';
 import type { NoteSnapshot } from '../Web/src/types';
 
 const english = new URLSearchParams(location.search).has('en');
@@ -8,7 +9,8 @@ if (english) document.documentElement.lang = 'en';
 const desktop = new URLSearchParams(location.search).has('desktop');
 const initialSkin = new URLSearchParams(location.search).get('skin');
 const store = createDemoStore(skins.find(skin => skin.id === initialSkin)?.id,english);
-const notify = (type: string, extra = {}) => parent.postMessage({type,...extra},location.origin);
+const localFile = location.protocol === 'file:';
+const notify = (type: string, extra = {}) => parent.postMessage({type,...extra},localFile ? '*' : location.origin);
 function updatePreview() {
  const { pageID,skin,decorations,theme,hoverDelay } = store.settings;
  notify('jot-preview',{pages:store.digests(),pageID,skin,decorations,theme,hoverDelay});
@@ -56,7 +58,7 @@ window.webkit = {messageHandlers:{notes:{postMessage:raw => {
    }
    case 'restoreHistory': reply(store.restore(message.payload.pageID,message.payload.backupID,message.payload.expectedRevision)); updatePreview(); break;
    case 'exportMarkdown': download(message.payload.text,message.payload.name); reply(); break;
-   case 'loginStatus': reply({enabled:false,qa:true,message:'登录后启动仅适用于 Mac 应用'}); break;
+   case 'loginStatus': reply({enabled:false,qa:true,message:'登录后启动仅适用于桌面应用'}); break;
    case 'hide': case 'quit': flush('hide'); reply(); break;
    case 'collapseNote': flush('fold'); reply(); break;
    case 'flushResult':
@@ -68,15 +70,49 @@ window.webkit = {messageHandlers:{notes:{postMessage:raw => {
    case 'editorReady': ready(); reply(); break;
    case 'refreshWidget': updatePreview(); reply(); break;
    case 'usageActivity': case 'checkpoint': case 'windowDragRegion': case 'previewSkin': reply(); break;
-   default: reply(undefined,'此功能需要在 Mac 应用中使用');
+   default: reply(undefined,'此功能需要在桌面应用中使用');
   }
  } catch(error) { reply(undefined,error instanceof Error ? error.message : '演示操作失败'); }
 }}}};
+// 官网试写始终复用同一编辑器。平台名称和键帽取自桌面应用的默认配置。
+function syncPlatformLabels() {
+ const windows = document.body.classList.contains('windows');
+ const defaults = windows ? windowsDefaults : defaultSettings;
+ const keys = { global:defaults.hotKey,...defaults.shortcuts };
+ for (const button of document.querySelectorAll<HTMLElement>('[data-shortcut]')) {
+  const label = keys[button.dataset.shortcut as keyof typeof keys]?.label;
+  if (label && button.textContent !== label) button.textContent = label;
+ }
+ const search = document.querySelector('#search-button')!;
+ search.setAttribute('aria-description',keys.search.label);
+ const exportKey = document.querySelector('#export span')!;
+ if (exportKey.textContent !== keys.export.label) exportKey.textContent = keys.export.label;
+
+ const mode = document.querySelector('#window-mode')!;
+ const floating = mode.getAttribute('aria-pressed') === 'true';
+ const dock = windows ? '已归位 · 点击悬浮，拖动可移动便签' : '跟随菜单栏 · 点击悬浮，拖动可移动便签';
+ const free = windows ? '自由移动 · 点击归位，拖动可移动便签' : '自由移动 · 点击回到菜单栏，拖动可移动便签';
+ mode.setAttribute('aria-label',floating ? free : dock);
+ if (document.body.dataset.guide === 'float') {
+  const guide = document.querySelector('#guide p')!;
+  const text = windows ? '拖动顶部让便签自由悬浮。点图钉左侧的按钮可切换悬浮和归位。双击顶部空白处折成小条，悬停就能勾选待办。' : '往下拖动顶部，让便签悬浮。点图钉左侧的按钮可切换悬浮和吸顶。双击顶部空白处折成小条，悬停就能勾选待办。';
+  if (guide.textContent !== text) guide.textContent = text;
+ }
+}
+
 let externalPreview = false;
 window.addEventListener('message',event => {
- if (event.source !== parent || event.origin !== location.origin || !event.data) return;
+ if (event.source !== parent || (!localFile && event.origin !== location.origin) || !event.data) return;
  const {type,index,panel} = event.data;
- if (type === 'jot-request-state') {
+ if (type === 'jot-platform') {
+  document.body.classList.toggle('windows',!!event.data.windows);
+  syncPlatformLabels();
+  for (const el of document.querySelectorAll<HTMLElement>('kbd, #quit span')) {
+   el.dataset.originalKey ??= el.textContent ?? '';
+   const key = el.dataset.originalKey;
+   el.textContent = event.data.windows ? key.replaceAll('⇧⌘','⌘⇧').replaceAll('⌘','Ctrl+').replaceAll('⌥','Alt+').replaceAll('⇧','Shift+').replaceAll('↵','Enter') : key;
+  }
+ } else if (type === 'jot-request-state') {
   ready();
  } else if (type === 'jot-appearance') {
   window.totNotes?.receive({type:'environment',dark:event.data.dark});
@@ -121,15 +157,19 @@ void import('../Web/src/main').then(() => {
  for (const selector of ['#window-mode','#pin-button','#check-updates','#backup-export','#backup-import']) {
   if (desktop && selector === '#window-mode') continue;
   const button=document.querySelector<HTMLButtonElement>(selector)!; button.disabled=true;
-  button.setAttribute('aria-description','仅在 Mac 应用中可用');
+  button.setAttribute('aria-description','仅在桌面应用中可用');
   new MutationObserver(() => {if(!button.disabled) button.disabled=true;}).observe(button,{attributes:true,attributeFilter:['disabled']});
  }
  const shortcutPanel=document.querySelector('#help-panel')!;
  const updateShortcuts=() => {
-  shortcutPanel.querySelectorAll<HTMLButtonElement>('[data-shortcut],.shortcut-reset,.shortcut-key').forEach(button => { button.disabled=true; button.setAttribute('aria-description','快捷键修改仅在 Mac 应用中可用'); });
+  shortcutPanel.querySelectorAll<HTMLButtonElement>('[data-shortcut],.shortcut-reset,.shortcut-key').forEach(button => { button.disabled=true; button.setAttribute('aria-description','快捷键修改仅在桌面应用中可用'); });
  };
- updateShortcuts(); new MutationObserver(updateShortcuts).observe(document.querySelector('#editable-shortcuts')!,{childList:true,subtree:true});
- document.querySelector('.shortcut-section-title span')!.textContent='Mac 应用支持修改';
+ updateShortcuts();
+ const labels = new MutationObserver(() => { updateShortcuts(); syncPlatformLabels(); });
+ labels.observe(document.querySelector('#editable-shortcuts')!,{childList:true,subtree:true});
+ labels.observe(document.querySelector('#window-mode')!,{attributes:true,attributeFilter:['aria-pressed']});
+ labels.observe(document.querySelector('#guide p')!,{childList:true});
+ document.querySelector('.shortcut-section-title span')!.textContent='桌面应用支持修改';
  document.querySelector('#shortcut-message')!.textContent='网页使用默认编辑快捷键；部分组合可能由浏览器保留。';
  document.querySelector('#quit')!.childNodes.forEach(node => {if(node.nodeType===Node.TEXT_NODE) node.textContent='收起演示 ';});
  const historyMessage=document.querySelector('#history-message')!;

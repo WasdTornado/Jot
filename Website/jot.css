@@ -135,8 +135,6 @@ footer :first-child{margin-right:auto;color:var(--ink)}
 .closing:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(assets/night.webp) center 75%/cover;mask-image:linear-gradient(transparent,rgba(0,0,0,.68) 57%,transparent)}
 [data-theme=light] .closing:before{background-image:url(assets/day.webp)}
 .closing img,.download-intro img{filter:drop-shadow(0 6px 10px #0002)}
-.download-page .install-shot,.download-page .download-section .install-note{background:var(--mist);border:0;border-radius:14px}
-.download-page .install-shot figcaption{background:transparent;font-size:12px}
 .download-page .privacy{margin-bottom:38px;line-height:1.8}
 .download-page footer{border-top:1px solid var(--line)}
 .download-intro .button{margin-inline:auto}
@@ -318,3 +316,71 @@ footer :first-child{margin-right:auto;color:var(--ink)}
   .timeline p{font-size:15px}
   footer{font-size:12px;gap:10px;flex-wrap:wrap}
 }
+
+/* 两端的专属功能随桌面切换，编辑器不重载。 */
+:root:not([data-platform=windows]) .win-only,[data-platform=windows] .mac-only{display:none!important}
+.os-switch{display:flex;align-items:center;gap:3px;width:max-content;margin:0 auto 20px;padding:4px;border-radius:32px;background:var(--kbd);box-shadow:inset 0 0 0 1px var(--line)}
+.os-switch button{display:flex;align-items:center;gap:8px;padding:8px 20px;border-radius:24px;font-size:14px;font-weight:550;color:var(--soft)}
+.os-switch svg{width:16px;height:16px}
+.os-switch button:hover{color:var(--link)}
+.os-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.download-intro .os-switch{margin-top:24px}
+.windows-download{display:grid;justify-items:center;gap:18px;padding-top:10px}
+.windows-download h2{font-size:26px}
+.windows-download p{max-width:460px;color:var(--soft);text-wrap:balance}
+[data-platform=windows] .desktop{--top:7px}
+[data-platform=windows] .bar{bottom:70px;gap:16px;z-index:1}
+[data-platform=windows] .bar>svg{color:#5bbaff;width:19px;height:19px}
+[data-theme=light][data-platform=windows] .bar>svg{color:#0068b6}
+[data-platform=windows] .bar>div svg:nth-of-type(n+3){display:none}
+[data-platform=windows] .panel{width:min(480px,100% - 62px);transform-origin:85% 100%}
+[data-platform=windows] .panel:before{display:none}
+[data-platform=windows] .panel.closed{transform:translateY(24px) scale(.08)!important}
+.edge{position:absolute;top:calc(var(--note)/2 + var(--top));translate:0 -50%;right:0;z-index:2;display:grid;padding:6px 0;border-radius:18px;background:var(--sheet);box-shadow:var(--float)}
+.edge button{width:28px;height:29px;position:relative;display:grid;place-items:center;border-radius:50%}
+.edge button:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--dot);transition:scale .18s}
+.edge button[aria-pressed=true]:before{outline:1.5px solid var(--dot);outline-offset:3px}
+.edge button:is(:hover,:focus-visible):before{scale:1.15}
+.edge span{position:absolute;right:100%;top:4px;padding:9px 18px 14px 12px;border-radius:10px 0 0 0;box-shadow:0 6px 20px #0002;pointer-events:none;background:color-mix(in srgb,var(--dot) 15%,var(--sheet));font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;transform-origin:100% 0;transform:rotate(10deg) scale(.65);opacity:0;transition:opacity .16s,transform .28s var(--ease)}
+.edge button:is(:hover,:focus-visible) span{opacity:1;transform:rotate(-7deg)}
+.edge.tour button:nth-child(-n+3) span{animation:peek-page .46s var(--ease) both}
+.edge.tour button:nth-child(2) span{animation-delay:.36s}
+.edge.tour button:nth-child(3) span{animation-delay:.72s}
+@keyframes peek-page{0%,100%{opacity:0;transform:rotate(10deg) scale(.65)}35%,74%{opacity:1;transform:rotate(-7deg)}}
+@media(max-width:570px){
+  [data-platform=windows] .panel{width:calc(100% - 34px);left:calc(50% - 17px)}
+  .os-switch button{padding:7px 16px}
+  .os-switch{margin-bottom:16px}
+  .actions{flex-wrap:wrap}
+}
+
+/* 画板独立打开，首页保留试写和滚动位置。 */
+.feature-heading{display:flex;align-items:baseline;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.board-link{white-space:nowrap}
+main .board-link{color:var(--link);font-weight:540;display:inline-flex;align-items:center;gap:.3em;min-height:40px}
+main .board-link:hover{text-decoration:underline;text-underline-offset:4px}
+.feature-list .board-link{margin-top:auto}
+.widget-section small{display:block}
+.widget-section .board-link{margin-top:12px}
+@media(min-width:931px){#links{gap:clamp(14px,2vw,36px);white-space:nowrap}}
+@media(min-width:931px) and (max-width:1080px){:lang(en) #links{gap:12px;font-size:13px}}
+
+/* 贴边演示使用试写小窗的实时摘要，同时只展开一个纸角。 */
+.desktop .edge small{display:none}
+.edge-scene{overflow:hidden;isolation:isolate}
+.edge-scene .edge{top:calc(50% - 20px);border-radius:16px 0 0 16px;right:0}
+.edge-scene .edge span{width:178px;max-width:none;top:0;right:17px;z-index:-1;padding:15px 24px 21px 15px;text-align:left;box-shadow:0 7px 25px #0003;transform-origin:right center;transform:translateX(70%) rotate(-2deg);background:linear-gradient(120deg,color-mix(in srgb,var(--dot) 14%,#fffdf9),#fffdf9);color:#353236;border-radius:16px 0 0 7px;transition:opacity 75ms,transform 95ms var(--ease)}
+.edge-scene .edge b,.edge-scene .edge small{display:block;overflow:hidden;text-overflow:ellipsis}
+.edge-scene .edge small{color:#504b50;font-size:13px;margin-top:6px}
+.edge-scene .edge b:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--dot);margin-right:7px}
+.edge-scene .edge button:before{position:relative;z-index:1}
+.edge-scene .edge:not(:has(button:hover,button:focus-visible)) button[aria-pressed=true] span,
+.edge-scene .edge button:hover span,.edge-scene .edge:not(:hover) button:focus-visible span{opacity:1;transform:translateY(-45%) rotate(-14deg);transition:opacity .13s .06s,transform .24s var(--ease) .06s}
+.edge-scene .edge:has(button:hover) button:focus-visible:not(:hover) span{opacity:0}
+.taskbar{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:15px;height:42px;padding-inline:20px;background:var(--bar);color:var(--bar-fg);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);font:12px system-ui}
+.taskbar svg{width:18px;height:18px;color:#62b6ff;margin-right:auto}
+[data-theme=light] .taskbar svg{color:#0068b6}
+.taskbar button{display:grid;place-items:center;width:36px;height:36px;border-radius:7px}
+.taskbar button:hover{background:var(--line)}
+@media(max-width:600px){.edge-scene .edge button{height:24px}.edge-scene .edge span{padding-block:10px}.edge-scene .edge{top:calc(50% - 30px)}}
+@media(prefers-reduced-motion:reduce){.edge span{transition:none!important;animation:none!important}}
