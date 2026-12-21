@@ -1,5 +1,9 @@
 # Jot for Windows 开发交接
 
+当前双端版本为 **0.3.1**。拉取 `release/0.3.1` 后，先看[Windows 构建、验收及回传清单](docs/verification/2026-12-21-windows-031.md)。仓库已包含[合成的 Mac 备份](fixtures/mac-backup.json)，原签名账号可双击 `scripts/package-windows.cmd` 打包。
+
+## 内部开发记录
+
 分支 `feature/windows` 从 Jot 0.3.0 对应的 `main` 提交 `a7322bf` 开始。现有 C#、WPF 和 WebView2 的 Windows x64 本地预览版。参考[实施计划](.scratch/windows/plan.md)和[验收记录](docs/verification/2026-12-16-windows.md)。
 
 ## 安装与使用

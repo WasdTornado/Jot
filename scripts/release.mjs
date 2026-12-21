@@ -1,0 +1,116 @@
+import { createHash, createPublicKey, verify } from 'node:crypto';
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const read = file => readFileSync(path.resolve(root, file), 'utf8');
+const installer = 'Jot-Windows-x64.msi';
+const digest = data => createHash('sha256').update(data).digest('hex');
+function check(ok, why) { if (!ok) throw Error(why); }
+function extract(text, re) {
+  const matches = [...text.matchAll(new RegExp(re, 'g'))];
+  check(matches.length === 1, '字段缺失或重复 ' + re);
+  return matches[0][1];
+}
+export function versions() {
+  const info = read('Native/App/Info.plist');
+  const plist = key => extract(info, '<key>' + key + '</key>\\s*<string>([^<]+)</string>');
+  const version = plist('CFBundleShortVersionString');
+  const build = plist('CFBundleVersion');
+  check(/^\d+\.\d+\.\d+$/.test(version) && /^[1-9]\d*$/.test(build), 'Mac 版本格式错误');
+  const base = 'https://wasdtornado.github.io/Jot/';
+  check(plist('SUFeedURL') === base + 'appcast.xml' && read('Windows/Jot/Updates.cs').includes('"' + base + '"'), '更新源地址不一致');
+  check(extract(read('Windows/Jot/Jot.csproj'), /<Version>([^<]+)<\/Version>/) === version, 'Windows 客户端版本不匹配');
+  check(extract(read('Windows/Jot.wxs'), /<Package\b[^>]*\bVersion="([^"]+)"/) === version, 'MSI 版本不匹配');
+  check(extract(read('Windows/Jot/app.manifest'), /<assemblyIdentity\b[^>]*version="([^"]+)"/) === version + '.0', 'Windows 清单版本不匹配');
+  check(read('Website/releases/' + version + '.html').includes('Jot ' + version), '缺少对应更新说明');
+  return {version, build, base, macKey:plist('SUPublicEDKey'), winKey:read('Windows/update-public.pem')};
+}
+
+export function verifyWindows(manifest, data, {version,winKey}) {
+  const {size,sha256,signature} = manifest;
+  check(manifest.version === version, 'Windows 包版本不匹配');
+  check(size === data.length && size > 0 && size <= 268435456, 'MSI 长度错误');
+  check(sha256 === digest(data).toUpperCase(), 'MSI 校验和错误');
+  const message = Buffer.from(['Jot-Windows-x64',version,size,sha256].join('\n'));
+  check(typeof signature === 'string' && signature.length === 88 &&
+    verify('sha256', message, {key:winKey,dsaEncoding:'ieee-p1363'}, Buffer.from(signature,'base64')), 'Windows 更新签名错误');
+}
+
+export function verifyMac(xml, data, {version,build,base,macKey}, filename) {
+  // 只接受本次独立打包生成的一条更新，禁止把旧条目拼入候选目录。
+  check((xml.match(/<item\b/g) ?? []).length === 1, '更新源必须仅包含一个候选版本');
+  const entry = extract(xml, /<enclosure\s+([^>]+)>/);
+  check(extract(xml, /<sparkle:version>([^<]+)</) === build &&
+    extract(xml, /<sparkle:shortVersionString>([^<]+)</) === version, 'Mac 版本不匹配');
+  check(extract(entry,/\burl="([^"]+)"/) === base + 'downloads/' + filename, 'Mac 下载地址错误');
+  check(extract(entry,/\blength="(\d+)"/) === String(data.length), 'DMG 长度错误');
+  const signature = Buffer.from(extract(entry,/sparkle:edSignature="([^"]+)"/),'base64');
+  const key = createPublicKey({key:{kty:'OKP',crv:'Ed25519',x:Buffer.from(macKey,'base64').toString('base64url')},format:'jwk'});
+  check(verify(null, data, key, signature), 'Sparkle 更新签名错误');
+}
+
+function windows(dir, config) {
+  const json = read(path.join(dir,'windows.json'));
+  const data = readFileSync(path.join(dir,installer));
+  verifyWindows(JSON.parse(json),data,config);
+  return {json,data};
+}
+function mac(dir, config) {
+  const xml = read(path.join(dir,'appcast.xml'));
+  const name = 'Jot-' + config.version + (xml.includes('-preview.dmg"') ? '-preview' : '') + '.dmg';
+  const data = readFileSync(path.join(dir,name));
+  verifyMac(xml,data,config,name);
+  check(read(path.join(dir,'SHA256SUMS.txt')).trim() === digest(data) + '  ' + name, 'DMG 校验和错误');
+  return {xml,name,data};
+}
+function run() {
+  const [action, first, second] = process.argv.slice(2);
+  const config = versions();
+  console.log('Jot ' + config.version + ' · Mac Build ' + config.build + ' · Windows x64');
+  if (action === 'check') return;
+  if (action === 'mac-preview') {
+    check(process.platform === 'darwin', '请在 Mac 上打包');
+    const env = {...process.env, JOTLET_UNIVERSAL:'1', JOTLET_UPDATE_DOWNLOAD_URL:config.base+'downloads/'};
+    check(env.JOT_WIDGET_TEAM && (env.JOTLET_SIGN_IDENTITY || env.JOT_LOCAL_SIGN_IDENTITY), '请指定签名身份和 JOT_WIDGET_TEAM');
+    for (const file of ['scripts/test.mjs','scripts/build.mjs']) {
+      execFileSync(process.execPath,[file],{env,stdio:'inherit'});
+    }
+    const log = execFileSync(process.execPath,['scripts/package-dmg.mjs','--isolated','--preview','--sign-updates'],
+      {env,encoding:'utf8',stdio:['ignore','pipe','inherit']});
+    const dmg = log.trim().split('\n').at(-1);
+    mac(path.dirname(dmg),config);
+    execFileSync('hdiutil',['verify',dmg],{stdio:'pipe'});
+    return console.log('本地预览包通过校验 '+dmg);
+  }
+  if (action === 'windows') {
+    windows(first || 'dist',config);
+    return console.log('Windows 更新签名和安装包通过校验');
+  }
+  if (action === 'mac' || action === 'assemble') {
+    check(first, '请指定本次 Mac 独立打包目录');
+    const m = mac(first,config);
+    if (process.platform === 'darwin') execFileSync('hdiutil',['verify',path.join(first,m.name)],{stdio:'pipe'});
+    console.log(m.name + ' 更新签名和安装包通过校验');
+    if (action === 'mac') return;
+    check(second,'缺少 Windows 交接目录，未组装双端文件');
+    const w = windows(second,config);
+    // 验签所用字节直接写入，避免检查后又复制到另一个同名包。
+    mkdirSync('dist',{recursive:true});
+    const out = mkdtempSync('dist/dual-' + config.version + '-');
+    mkdirSync(out + '/downloads');
+    writeFileSync(out + '/downloads/' + m.name,m.data);
+    writeFileSync(out + '/downloads/' + installer,w.data);
+    writeFileSync(out + '/downloads/SHA256SUMS.txt',digest(m.data)+'  '+m.name+'\n'+digest(w.data)+'  '+installer+'\n');
+    writeFileSync(out + '/appcast.xml',m.xml);
+    writeFileSync(out + '/windows.json',w.json);
+    return console.log('仅生成离线候选文件 ' + out);
+  }
+  throw Error('用法 node scripts/release.mjs check | mac-preview | mac <目录> | windows <目录> | assemble <Mac目录> <Windows目录>');
+}
+if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.chdir(root);
+  try { run(); } catch (error) { console.error(error.message); process.exitCode = 1; }
+}

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleSupportedPlatforms</key>
+    <array><string>MacOSX</string></array>
+    <key>DTPlatformName</key>
+    <string>macosx</string>
     <key>CFBundleIdentifier</key><string>local.totnotes.core.widget</string>
     <key>CFBundleName</key><string>JotWidget</string>
     <key>CFBundleDisplayName</key><string>Jot 随记</string>
