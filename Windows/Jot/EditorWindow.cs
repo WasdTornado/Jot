@@ -41,6 +41,7 @@ internal sealed partial class EditorWindow : Window
     private string? flushID;
     private bool quit, restoreFocus, resizing, retracting;
     private double preferredWidth, preferredHeight;
+    private int scaleChange;
     private Dock dock;
     private Forms.Screen DockScreen => Forms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName == dock.Device)
         ?? Forms.Screen.PrimaryScreen!;
@@ -78,7 +79,7 @@ internal sealed partial class EditorWindow : Window
         Width = 480; Height = 468;
         SizeChanged += (_,_) => UpdateClip();
         LocationChanged += (_,_) => PositionBackdrop();
-        DpiChanged += (_,_) => UpdateClip();
+        DpiChanged += RefreshEditorScale;
         sheet.Background = cover;
         sheet.Children.Add(web);
         Content = sheet;
@@ -91,6 +92,19 @@ internal sealed partial class EditorWindow : Window
         trayBlur.Tick += (_,_) => CloseOnBlur(true);
         SetupTray();
         monitor.Tick += (_,_) => RefreshEdge();
+    }
+
+    private async void RefreshEditorScale(object sender, DpiChangedEventArgs e)
+    {
+        UpdateClip();
+        // 等显示设置稳定后再刷新，避免 WebView2 重建合成面时沿用上一档的像素尺寸。
+        var change = ++scaleChange;
+        await Task.Delay(500);
+        if (change != scaleChange || closing || !web.IsLoaded || web.ActualWidth <= 1 || web.ActualHeight <= 1) return;
+        // 逻辑尺寸未变时没有 SizeChanged。让编辑器短暂内缩一个逻辑像素，跨帧恢复满铺。
+        web.Margin = new Thickness(0, 0, 1, 1);
+        await Task.Delay(100);
+        web.ClearValue(MarginProperty);
     }
 
     private void CloseOnBlur(bool delayed)

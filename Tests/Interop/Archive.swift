@@ -6,7 +6,15 @@ struct ArchiveCheck {
         do {
             let args = CommandLine.arguments
             let dir = URL(fileURLWithPath: args[1], isDirectory: true)
-            let incoming = try WorkspaceArchive.decode(Data(contentsOf: URL(fileURLWithPath: args[2])))
+            let data = try Data(contentsOf: URL(fileURLWithPath: args[2]))
+            let incoming: WorkspaceArchive
+            do {
+                incoming = try WorkspaceArchive.decode(data)
+            } catch {
+                // 与 Windows 一致，只有输入内容校验失败才返回 2。
+                print(error.localizedDescription)
+                exit(2)
+            }
             let store = NoteRepository(directory: dir)
             let current = try await store.storedPageNames() ?? [:]
             _ = try await store.importArchive(incoming, currentNames: current)

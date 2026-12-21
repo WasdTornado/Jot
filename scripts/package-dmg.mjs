@@ -1,4 +1,5 @@
 import {ensureSparkle} from './sparkle.mjs';
+import {verifyMacGroup} from './release.mjs';
 import {mkdir,mkdtemp,rm,writeFile,copyFile,readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -25,8 +26,7 @@ for (const bundle of [app,widget]) {
  if(isolated || !preview) {
    const group=get(plist,'JotGroup');
    const signed=execFileSync('codesign',['-d','--entitlements','-','--xml',bundle],{encoding:'utf8'});
-   if(!signed.includes('<string>'+group+'</string>') || !/^[A-Z0-9]{10}\.local\.totnotes\.core$/.test(group) ||
-      group!==get(app+'/Contents/Info.plist','JotGroup')) throw Error('主程序和小组件必须具有相同的共享容器授权');
+   verifyMacGroup(signed,group,get(app+'/Contents/Info.plist','JotGroup'));
  }
 }
 const widgetArch=execFileSync('lipo',['-archs',widget+'/Contents/MacOS/JotWidget'],{encoding:'utf8'}).trim().split(/\s+/);

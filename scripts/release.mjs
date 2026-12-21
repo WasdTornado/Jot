@@ -1,6 +1,7 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { readFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -9,6 +10,13 @@ const read = file => readFileSync(path.resolve(root, file), 'utf8');
 const installer = 'Jot-Windows-x64.msi';
 const digest = data => createHash('sha256').update(data).digest('hex');
 function check(ok, why) { if (!ok) throw Error(why); }
+function signatureBytes(value, label) {
+  // Node 的 Base64 解码会忽略非法字符，客户端只接受完整的标准编码。
+  check(typeof value === 'string' && value.length === 88, label + '签名格式错误');
+  const bytes = Buffer.from(value, 'base64');
+  check(bytes.length === 64 && bytes.toString('base64') === value, label + '签名格式错误');
+  return bytes;
+}
 function extract(text, re) {
   const matches = [...text.matchAll(new RegExp(re, 'g'))];
   check(matches.length === 1, '字段缺失或重复 ' + re);
@@ -35,32 +43,63 @@ export function verifyWindows(manifest, data, {version,winKey}) {
   check(size === data.length && size > 0 && size <= 268435456, 'MSI 长度错误');
   check(sha256 === digest(data).toUpperCase(), 'MSI 校验和错误');
   const message = Buffer.from(['Jot-Windows-x64',version,size,sha256].join('\n'));
-  check(typeof signature === 'string' && signature.length === 88 &&
-    verify('sha256', message, {key:winKey,dsaEncoding:'ieee-p1363'}, Buffer.from(signature,'base64')), 'Windows 更新签名错误');
+  check(verify('sha256', message, {key:winKey,dsaEncoding:'ieee-p1363'}, signatureBytes(signature,'Windows 更新')), 'Windows 更新签名错误');
+}
+
+function parseXml(xml) {
+  // 延迟加载 Web 已有的 XML 解析器，版本预检可以在 npm ci 之前执行。
+  const {JSDOM} = createRequire(new URL('../Web/package.json',import.meta.url))('jsdom');
+  return new JSDOM(xml,{contentType:'application/xml'}).window.document;
+}
+
+export function verifyMacGroup(signed, group, appGroup) {
+  // 应用标识也可能与组名同名，只有应用组数组中的值才授予共享容器访问权。
+  const keys = [...parseXml(signed).querySelectorAll('plist > dict > key')]
+    .filter(key => key.textContent === 'com.apple.security.application-groups');
+  const groups = keys[0]?.nextElementSibling;
+  check(group === appGroup && /^[A-Z0-9]{10}\.local\.totnotes\.core$/.test(group) &&
+    keys.length === 1 && groups?.localName === 'array' &&
+    [...groups.children].some(value => value.localName === 'string' && value.textContent === group),
+    '主程序和小组件必须具有相同的共享容器授权');
 }
 
 export function verifyMac(xml, data, {version,build,base,macKey}, filename) {
-  // 只接受本次独立打包生成的一条更新，禁止把旧条目拼入候选目录。
-  check((xml.match(/<item\b/g) ?? []).length === 1, '更新源必须仅包含一个候选版本');
-  const entry = extract(xml, /<enclosure\s+([^>]+)>/);
-  check(extract(xml, /<sparkle:version>([^<]+)</) === build &&
-    extract(xml, /<sparkle:shortVersionString>([^<]+)</) === version, 'Mac 版本不匹配');
-  check(extract(entry,/\burl="([^"]+)"/) === base + 'downloads/' + filename, 'Mac 下载地址错误');
-  check(extract(entry,/\blength="(\d+)"/) === String(data.length), 'DMG 长度错误');
-  const signature = Buffer.from(extract(entry,/sparkle:edSignature="([^"]+)"/),'base64');
+  const doc = parseXml(xml);
+  const ns = 'http://www.andymatuschak.org/xml-namespaces/sparkle';
+  function unique(parent, name, namespace = null) {
+    const nodes = parent.getElementsByTagNameNS(namespace,name);
+    check(nodes.length === 1 && nodes[0].parentNode === parent, '更新源节点缺失、重复或位置错误 ' + name);
+    return nodes[0];
+  }
+  const channel = unique(unique(doc,'rss'),'channel');
+  const item = unique(channel,'item');
+  const entry = unique(item,'enclosure');
+  check(unique(item,'version',ns).textContent === build &&
+    unique(item,'shortVersionString',ns).textContent === version, 'Mac 版本不匹配');
+  check(entry.getAttribute('url') === base + 'downloads/' + filename, 'Mac 下载地址错误');
+  check(entry.getAttribute('length') === String(data.length), 'DMG 长度错误');
+  const signature = signatureBytes(entry.getAttributeNS(ns,'edSignature'),'Sparkle 更新');
   const key = createPublicKey({key:{kty:'OKP',crv:'Ed25519',x:Buffer.from(macKey,'base64').toString('base64url')},format:'jwk'});
   check(verify(null, data, key, signature), 'Sparkle 更新签名错误');
 }
 
-function windows(dir, config) {
-  const json = read(path.join(dir,'windows.json'));
+export function verifyWindowsDirectory(dir, config) {
+  const json = readFileSync(path.join(dir,'windows.json'),'utf8');
+  // 与 Windows 客户端下载清单的缓冲区上限保持一致。
+  check(Buffer.byteLength(json) <= 16384, 'Windows 更新清单超过 16 KB');
+  const manifest = JSON.parse(json);
   const data = readFileSync(path.join(dir,installer));
-  verifyWindows(JSON.parse(json),data,config);
+  verifyWindows(manifest,data,config);
+  const sums = readFileSync(path.join(dir,'SHA256SUMS.txt'),'utf8').trim();
+  check(sums === manifest.sha256.toLowerCase() + '  ' + installer, 'MSI 校验和文件与安装包不一致');
   return {json,data};
 }
 function mac(dir, config) {
   const xml = read(path.join(dir,'appcast.xml'));
-  const name = 'Jot-' + config.version + (xml.includes('-preview.dmg"') ? '-preview' : '') + '.dmg';
+  const names = ['.dmg','-preview.dmg'].map(suffix => 'Jot-' + config.version + suffix)
+    .filter(name => existsSync(path.join(dir,name)));
+  check(names.length === 1, 'Mac 独立打包目录必须包含一个对应版本的 DMG');
+  const [name] = names;
   const data = readFileSync(path.join(dir,name));
   verifyMac(xml,data,config,name);
   check(read(path.join(dir,'SHA256SUMS.txt')).trim() === digest(data) + '  ' + name, 'DMG 校验和错误');
@@ -86,7 +125,7 @@ function run() {
     return console.log('本地预览包通过校验 '+dmg);
   }
   if (action === 'windows') {
-    windows(first || 'dist',config);
+    verifyWindowsDirectory(first || 'dist',config);
     return console.log('Windows 更新签名和安装包通过校验');
   }
   if (action === 'mac' || action === 'assemble') {
@@ -96,7 +135,7 @@ function run() {
     console.log(m.name + ' 更新签名和安装包通过校验');
     if (action === 'mac') return;
     check(second,'缺少 Windows 交接目录，未组装双端文件');
-    const w = windows(second,config);
+    const w = verifyWindowsDirectory(second,config);
     // 验签所用字节直接写入，避免检查后又复制到另一个同名包。
     mkdirSync('dist',{recursive:true});
     const out = mkdtempSync('dist/dual-' + config.version + '-');
@@ -110,7 +149,7 @@ function run() {
   }
   throw Error('用法 node scripts/release.mjs check | mac-preview | mac <目录> | windows <目录> | assemble <Mac目录> <Windows目录>');
 }
-if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   process.chdir(root);
   try { run(); } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
