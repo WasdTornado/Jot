@@ -3,33 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Download and install Jot for macOS</title>
-  <meta name="description" content="Download the Jot 0.3.0 preview for Apple silicon or Intel Macs running macOS 14 or later. Includes instructions for installation and first launch.">
+  <title>Download Jot for Mac and Windows</title>
+  <meta name="description" content="Download the Jot 0.3.1 preview for macOS. See how to install and open Jot on Mac and Windows.">
   
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
-  <link rel="stylesheet" href="jot.css?v=d4a23e32b316">
-  <link rel="stylesheet" href="install.css?v=57abbe761dc5">
-<script>
-    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
-  </script>
-  <script defer src="jot.js?v=7b4e574d7c68"></script>
+  <link rel="stylesheet" href="jot.css?v=3fe79c02f9bd">
+  <link rel="stylesheet" href="install.css?v=dbb7f5279f0c">
+<script src="appearance.js?v=3ce1202a9aa8"></script>
+  <script defer src="jot.js?v=ffc81ed2012e"></script>
+  <script defer src="viewer.js?v=027640fc67cf"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/download-en.html">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/download-en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/download.html">
-<meta property="og:type" content="website"><meta property="og:title" content="Download and install Jot for macOS">
-<meta property="og:description" content="Download the Jot 0.3.0 preview for Apple silicon or Intel Macs running macOS 14 or later. Includes instructions for installation and first launch."><meta property="og:url" content="https://wasdtornado.github.io/Jot/download-en.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Download Jot for Mac and Windows">
+<meta property="og:description" content="Download the Jot 0.3.1 preview for macOS. See how to install and open Jot on Mac and Windows."><meta property="og:url" content="https://wasdtornado.github.io/Jot/download-en.html">
 <meta property="og:image" content="https://wasdtornado.github.io/Jot/assets/jot.svg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":"macOS 14+","applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/download-en.html","description":"Download the Jot 0.3.0 preview for Apple silicon or Intel Macs running macOS 14 or later. Includes instructions for installation and first launch."}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":["macOS 14+","Windows x64"],"applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/download-en.html","description":"Download the Jot 0.3.1 preview for macOS. See how to install and open Jot on Mac and Windows."}</script></head>
 <body class="download-page">
   <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
     <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 1c.1 1.3-.5 2.6-1.3 3.5-.8 1-2.1 1.7-3.4 1.6-.2-1.3.5-2.6 1.3-3.5C14.6 1.7 16 1 17.2 1ZM21 17.1c-.4 1.1-.9 2.1-1.6 3.1-1 1.4-2 2.9-3.5 2.9-1.4 0-1.9-.9-3.7-.9-1.7 0-2.3.9-3.7.9-1.5.1-2.6-1.5-3.6-2.9C2.9 17.4 1.5 12.4 3.6 9a5.6 5.6 0 0 1 4.7-2.8c1.5 0 2.8 1 3.8 1s2.7-1.2 4.5-1.1c.8 0 3 .3 4.4 2.4-3.8 2.3-3.1 7.1 0 8.6Z"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
   <a class="skip" href="#main">Skip to content</a>
   <header class="nav wrap">
-    <a class="brand" href="en.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt="">Jot</a>
+    <a class="brand" href="en.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt=""><svg class="jot-signature" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 141 76" role="img" aria-label="Jot" fill="currentColor"><title>Jot</title>
+<path d="M9 20C19 12 40 4 51 6C59 7 60 13 58 21C54 38 40 65 22 71C11 75 1 69 3 58C5 46 19 40 35 36C46 33 59 31 67 31C70 31 70 35 67 36C48 40 14 45 12 58C11 62 14 65 20 62C34 56 46 32 49 17Q50 14 47 14C37 14 24 21 14 27C9 30 5 24 9 20Z"/>
+<path transform="translate(3 0)" fill-rule="evenodd" d="M77 22C84 22 88 27 87 35C85 48 74 60 63 60C56 60 51 55 52 47C53 35 64 23 77 22ZM75 30C69 30 61 40 61 48C61 51 63 53 66 52C73 50 79 40 79 33Q79 29 75 30Z"/>
+<path d="M78 26C78 23 81 25 81 28C81 34 91 35 102 29C105 27 108 30 105 33C95 41 78 41 77 31Q76 28 78 26Z"/>
+<path transform="translate(8 0)" d="M106 6C109 1 117 4 114 10C107 22 100 38 100 45C100 55 115 44 124 35C127 32 131 36 128 40C117 55 105 61 97 57C89 54 89 45 93 34C96 25 102 13 106 6Z"/>
+<path transform="translate(8 -1)" d="M88 21C100 18 115 15 126 15C130 15 131 21 126 22C116 23 99 26 90 29C85 31 83 23 88 21Z"/></svg></a>
     <nav id="links" aria-label="Main navigation">
-      <a href="en.html#demo">Try Jot</a><a href="en.html#themes">Themes</a><a href="en.html#shortcuts">Shortcuts</a><a href="en.html#faq">FAQ</a>
+      <a href="en.html#demo">Try it</a><a href="en.html#features">On desktop</a><a href="en.html#themes">Paper themes</a><a href="en.html#faq">FAQ</a><a href="changelog-en.html">Changelog</a>
     </nav>
     <div class="tools">
       <a id="language" href="download.html" aria-label="切换中文" lang="zh-CN">
@@ -38,7 +43,7 @@
         <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
         <svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/></svg>
       </button>
-      <a class="button small" href="download-en.html"><svg aria-hidden="true"><use href="#down"/></svg>Free download</a>
+      <a class="button small" href="download-en.html"><svg aria-hidden="true"><use href="#down"/></svg><span class="mac-only">Free download</span><span class="win-only">Free download</span></a>
       <button id="menu" aria-controls="links" aria-expanded="false" aria-label="Navigation menu"><i></i><i></i></button>
     </div>
   </header>
@@ -46,37 +51,193 @@
   <main id="main" class="download-main wrap">
     <section class="download-intro" aria-labelledby="download-title">
       <img src="assets/jot.svg?v=2ab702653324" width="96" height="96" alt="Jot">
-      <p class="eyebrow">Jot 0.3.0 · Free preview</p>
+      <p class="eyebrow mac-only">Jot 0.3.1 · Free preview</p>
       <h1 id="download-title">Download Jot</h1>
-      <p class="download-lede">Seven pages on your Mac. No account needed.</p>
-      <a class="button download-button" href="https://wasdtornado.github.io/Jot/downloads/Jot-0.3.0-preview.dmg">Download the DMG <span aria-hidden="true">↓</span></a>
-      <p class="download-meta">macOS 14 or later · Apple silicon and Intel<br>Apple has not notarized this preview. You may need to confirm the first launch in System Settings.</p>
-      <div class="download-links"><a href="#installation">How to install ↓</a><a href="https://github.com/WasdTornado/Jot/releases/tag/v0.3.0-preview">Release notes ↗</a><a href="https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt">SHA-256 checksum ↗</a></div>
+      <p class="download-lede">Seven pages, saved on your device. No account needed.</p>
+      <div class="os-switch" role="group" aria-label="Choose a platform">
+          <button data-platform="mac" aria-pressed="true"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
+          <button data-platform="windows" aria-pressed="false"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
+        </div>
+
+      <div class="win-only windows-download">
+        <a class="button download-button" href="downloads/Jot-Windows-x64.msi" download>Download MSI for Windows <span aria-hidden="true">↓</span></a>
+        <p class="download-meta">Windows x64 · Jot 0.3.1<br>This preview has no Authenticode signature. Windows may show an unknown publisher during installation.</p>
+        <div class="download-links"><a href="#windows-installation">How to install ↓</a><a href="changelog-en.html#v0.3.1">Changelog</a><a href="downloads/SHA256SUMS.txt">SHA-256 checksum ↗</a></div>
+      </div>
+
+      <a class="button download-button mac-only" href="downloads/Jot-0.3.1-preview.dmg">Download the DMG <span aria-hidden="true">↓</span></a>
+      <p class="download-meta mac-only">macOS 14 or later · Apple silicon and Intel<br>Apple has not notarized this preview. You may need to confirm the first launch in System Settings.</p>
+      <div class="download-links mac-only"><a href="#installation">How to install ↓</a><a href="changelog-en.html#v0.3.1">Changelog</a><a href="downloads/SHA256SUMS.txt">SHA-256 checksum ↗</a></div>
     </section>
-    <section class="download-section" aria-labelledby="release-title">
-      <h2 id="release-title">What’s new in Jot 0.3.0</h2>
-      <p>Look for the handwritten J and green spark in your menu bar. The new website lets you try Jot in English or Chinese, in light or dark mode. To upgrade, right-click the menu bar icon and choose Check for Updates (检查更新). Your notes and settings stay in place.</p>
+    <section class="mac-only download-section install-guide" id="installation" aria-labelledby="installation-title">
+      <div class="guide-head"><div><p class="eyebrow">macOS · Installation</p><h2 id="installation-title">Open Jot from the menu bar</h2></div>
+        <button class="guide-play" hidden aria-pressed="false"><span>Play walkthrough</span><span>Stop playback</span></button>
+      </div>
+      <div class="guide-body">
+        <ol class="guide-steps">
+          <li><button aria-controls="mac-copy" aria-pressed="true"><strong>Drag Jot into Applications</strong><span>Open the DMG and drag Jot.app into Applications. Once the copy finishes, open Jot from Applications.</span></button></li>
+          <li id="install-permission"><button aria-controls="mac-permission" aria-pressed="false"><strong>If macOS blocks the first launch</strong><span>If macOS cannot verify the developer, check the official source and SHA-256 first. Open System Settings → Privacy &amp; Security, scroll down to Security, then click Open Anyway next to Jot.</span></button></li>
+          <li><button aria-controls="mac-open" aria-pressed="false"><strong>Click the menu bar icon</strong><span>Click the black icon with the star at the top of your screen. If the icon is hidden, press Control + Option + Space to open Jot.</span></button></li>
+        </ol>
+        <div class="guide-stage" aria-live="polite">
+          <figure id="mac-copy">
+            <a class="guide-scene install-zoom" href="assets/install/dmg.png?v=a697d45d708f" aria-label="Enlarge DMG screenshot">
+              <span class="dmg-window"><img src="assets/install/dmg.png?v=a697d45d708f" width="1376" height="916" alt="Jot installer with an arrow from Jot.app on the left to Applications on the right"><i class="drag-icon"></i></span>
+            </a>
+            <figcaption>0.3.1 screenshot · Drag demo <span>Enlarge</span></figcaption>
+          </figure>
+          <figure id="mac-permission" hidden>
+            <a class="guide-scene install-zoom" href="assets/install/privacy-security.png?v=021cb6fdcdad" aria-label="Enlarge the Open Anyway screenshot">
+              <span class="settings-window">
+                <img src="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454" alt="System Settings with Privacy &amp; Security on the left and Open Anyway next to Jot.app under Security on the right">
+                <span class="settings-focus sidebar-focus" aria-hidden="true">
+                  <b>In the sidebar</b>
+                  <svg viewBox="137 966 257 64"><image href="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454"/></svg>
+                </span>
+                <span class="settings-focus security-focus" aria-hidden="true">
+                  <b>Scroll down to</b>
+                  <svg viewBox="587 533 116 52"><image href="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454"/></svg>
+                </span>
+                <span class="settings-focus open-focus" aria-hidden="true">
+                  <b>Next to Jot.app</b>
+                  <svg viewBox="1333 701 154 50"><image href="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454"/></svg>
+                </span>
+                <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
+              </span>
+              <span class="settings-zoom">Enlarge ↗</span>
+            </a>
+            <figcaption class="settings-path">
+              <button aria-pressed="false">Privacy &amp; Security</button>
+              <button aria-pressed="false">Security</button>
+              <button aria-pressed="false">Open Anyway</button>
+            </figcaption>
+          </figure>
+          <figure id="mac-open" hidden>
+            <div class="guide-scene desktop-scene" aria-hidden="true">
+              <div class="mini-menu"><img src="assets/jot.svg?v=2ab702653324" width="26" height="26" alt=""><span>10:24</span></div>
+              <img class="mini-note" src="assets/install/note.png?v=3131a4687d50" width="1052" height="1048" alt="">
+            </div>
+            <figcaption>Menu bar demo · Note screenshot <span>⌃ ⌥ <span>Space</span></span></figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
-    <section class="download-section" id="installation" aria-labelledby="installation-title">
-      <p class="eyebrow">Installation</p>
-      <h2 id="installation-title">Install once. Open from the menu bar.</h2>
-      <ol class="install-steps install-visual">
-<li><figure class="install-shot"><a class="install-zoom" href="assets/install/dmg.png" target="_blank" rel="noopener" aria-label="Enlarge the DMG installation screenshot in a new tab"><img src="assets/install/dmg.png" width="1294" height="760" loading="lazy" alt="The DMG window with Jot.app on the right and Applications on the left"></a><figcaption>Installer window <span>Enlarge image ↗</span></figcaption></figure><div class="install-step-copy"><span class="step-number">01</span><div><strong>Drag Jot into Applications</strong><p>Open the downloaded DMG. Drag Jot.app from the right into Applications, then launch Jot from Applications.</p></div></div></li>
-<li id="install-permission"><figure class="install-shot permission-shot"><a class="install-zoom" href="assets/install/privacy-security.png" target="_blank" rel="noopener" aria-label="Show Open Anyway in Privacy &amp; Security in a new tab"><img src="assets/install/privacy-security.png" width="1646" height="1454" loading="lazy" alt="System Settings showing the Open Anyway button next to Jot.app, marked with a red arrow"></a><figcaption>Privacy &amp; Security · Follow the arrow <span>Enlarge image ↗</span></figcaption></figure><div class="install-step-copy"><span class="step-number">02</span><div><strong>If blocked, look for Open Anyway</strong><p>Open  <b>System Settings → Privacy &amp; Security</b>, scroll down to Security, find Jot.app and click  <b>Open Anyway</b>. Follow the prompts to confirm.</p></div></div></li>
-</ol><p class="install-finish">Click the Jot icon in the menu bar at the top of the screen to start writing.</p>
+    <section class="win-only download-section install-guide" id="windows-installation" aria-labelledby="win-install-title">
+      <div class="guide-head"><div><p class="eyebrow">Windows x64 · Walkthrough</p><h2 id="win-install-title">Download and install Jot</h2></div>
+        <button class="guide-play" hidden aria-pressed="false"><span>Play walkthrough</span><span>Stop playback</span></button>
+      </div>
+      <div class="guide-body">
+        <ol class="guide-steps">
+          <li><button aria-controls="win-download" aria-pressed="true"><strong>Download and open the MSI</strong><span>Get Jot-Windows-x64.msi from an official source. Double-click the file in Downloads.</span></button></li>
+          <li><button aria-controls="win-screen" aria-pressed="false"><strong>If SmartScreen appears</strong><span>Select More info. Choose Run anyway only if the source is official and the SHA-256 matches. Otherwise, choose Don’t run. No warning? Skip to step 3.</span></button></li>
+          <li><button aria-controls="win-install" aria-pressed="false"><strong>Wait for installation</strong><span>Windows configures Jot automatically. Let the window close on its own. You don’t need to click Cancel or run the MSI again.</span></button></li>
+        </ol>
+        <div class="guide-stage" aria-live="polite">
+          <figure id="win-download" data-point="1">
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg?v=6e1a9a294542" alt="">
+              <div class="win-window win-browser">
+                <div class="win-title"><img src="assets/jot.svg?v=2ab702653324" alt="">Jot<span>＋</span></div>
+                <div class="win-address"><span>←　→　↻</span><span>wasdtornado.github.io/Jot/</span>···</div>
+                <div class="win-page">
+                  <img src="assets/jot.svg?v=2ab702653324" alt=""><strong>Download Jot</strong>
+                </div>
+              </div>
+              <div class="win-window win-files">
+                <div class="win-title"><i></i>Downloads<span>＋</span></div>
+                <div class="win-address"><span>←　→　↑　↻</span><span>Downloads</span>···</div>
+                <div class="win-folders">
+                  <span>Desktop</span><span><svg><use href="#down"/></svg>Downloads</span><span>Documents</span><span>Pictures</span>
+                </div>
+                <div class="win-list"><span>Name</span><strong>Today</strong></div>
+              </div>
+              <span class="settings-focus win-get">
+                <b>Click to download</b><span class="win-cta">Download MSI for Windows<svg><use href="#down"/></svg></span>
+              </span>
+              <span class="settings-focus win-double" hidden>
+                <b>Double-click the MSI</b><span class="win-file"><img src="assets/install/win-msi.png?v=5dd1a6cc8a29" alt="">Jot-Windows-x64.msi</span>
+              </span>
+              <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">Download MSI</button>
+              <button aria-pressed="false">Double-click the MSI</button>
+            </figcaption>
+          </figure>
+          <figure id="win-screen" data-point="1" hidden>
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg?v=6e1a9a294542" alt="">
+              <div class="win-window win-alert">
+                <strong>Windows protected your PC</strong>
+                <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+                <div class="win-details"><span>App</span><span>Jot-Windows-x64.msi</span><span>Publisher</span><span>Unknown publisher</span></div>
+                <div class="win-actions"><span>Run anyway</span><span>Don’t run</span></div>
+              </div>
+              <span class="settings-focus win-more">
+                <b>Click to expand</b><u>More info</u>
+              </span>
+              <span class="settings-focus win-verify" hidden>
+                <b>Verify source and SHA-256</b><span>Jot-Windows-x64.msi</span><small>Unknown publisher</small>
+              </span>
+              <span class="settings-focus win-run" hidden>
+                <b>Only if verified</b><span>Run anyway</span>
+              </span>
+              <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">More info</button>
+              <button aria-pressed="false">Verify file</button>
+              <button aria-pressed="false">Run anyway</button>
+            </figcaption>
+          </figure>
+          <figure id="win-install" data-point="1" hidden>
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg?v=6e1a9a294542" alt="">
+              <div class="win-window win-msi">
+                <div>Jot</div>
+                <img src="assets/install/win-msi.png?v=5dd1a6cc8a29" alt="">
+                <span>Cancel</span>
+              </div>
+              <span class="settings-focus win-wait">
+                <b>Wait for Windows</b><span>Please wait while Windows configures Jot.</span>
+              </span>
+              <span class="settings-focus win-done" hidden>
+                <b>The window closes</b><img src="assets/jot.svg?v=2ab702653324" alt=""><strong>Installed</strong>
+              </span>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">Configuring Jot</button>
+              <button aria-pressed="false">Closes automatically</button>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
-    <section class="download-section first-open" id="first-open" aria-labelledby="first-open-title">
+    <section class="win-only download-section first-open" aria-labelledby="win-security">
+      <p class="eyebrow">First launch</p>
+      <h2 id="win-security">Does Windows show an unknown publisher?</h2>
+      <p>This preview has no Authenticode signature. If SmartScreen only warns about an unfamiliar app or unknown publisher, confirm the official source and check the SHA-256 for this version. If both checks pass and your device allows it, select More info → Run anyway.</p>
+      <p class="install-note">Select Don’t run if you can’t verify the source, the checksum differs, or Windows detects malware. Stop if Run anyway is unavailable. On managed devices, contact your administrator. Keep security features on.</p>
+      <div class="faq">
+        <details><summary>How do I verify the installer’s SHA-256?</summary><p>Open PowerShell in the folder containing the installer. Run the command below and compare the entire Hash value with the official checksum for the same Windows release. If no official checksum is available, don’t run the installer.</p>
+          <code class="win-hash">Get-FileHash -Algorithm SHA256 -LiteralPath .\Jot-Windows-x64.msi</code>
+        </details>
+        <details><summary>Is WebView2 missing?</summary><p>Download and install the <a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 Runtime ↗</a> from Microsoft, then reopen Jot from Start.</p></details>
+      </div>
+      <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">Report an installation problem ↗</a>
+    </section>
+    <section class="mac-only download-section first-open" id="first-open" aria-labelledby="first-open-title">
       <p class="eyebrow">First launch</p>
       <h2 id="first-open-title">Can’t find Open Anyway?</h2>
       <p>If macOS cannot verify the developer or check the app for malware, proceed only after confirming the download came from this website or the official GitHub release and verifying its integrity.</p>
       <ol class="permission-steps">
         <li>Try opening Jot from Applications once, then open System Settings.</li>
-        <li>Go to Privacy &amp; Security, scroll down to Security and click Open Anyway next to Jot.app.</li>
+        <li>In Privacy &amp; Security, scroll to Security and click Open Anyway next to Jot.app.</li>
         <li>Confirm your identity if asked, then click Open.</li>
       </ol>
       <p class="install-note">Keep Gatekeeper and system security settings enabled. No Terminal commands are needed. The wording may vary across macOS versions.<a href="https://support.apple.com/en-us/102445">Read Apple’s instructions ↗</a></p>
     </section>
-    <section class="download-section" aria-labelledby="help-title">
+    <section class="mac-only download-section" aria-labelledby="help-title">
       <h2 id="help-title">Installation FAQ</h2>
       <div class="faq">
         <details><summary>What if Open Anyway is missing?<span aria-hidden="true">+</span></summary><p>First try opening Jot from Applications. Check Privacy &amp; Security in System Settings. Managed Macs may require help from an administrator. If the problem persists, report your macOS version and the exact message on GitHub.</p></details>
@@ -86,7 +247,7 @@
       </div>
       <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">Report an installation problem ↗</a>
     </section>
-  <p class="privacy">This site counts download clicks and respects Do Not Track. A click does not confirm installation. The site creates no visitor ID and receives no notes. Anonymous usage reporting in the app is on by default and includes only a random installation ID, date, version and activity event. Turn it off in Settings → Privacy.</p></main>
+  <p class="privacy mac-only">This site counts download clicks and respects Do Not Track. A click does not confirm installation. The site creates no visitor ID and receives no notes. Release builds send only a random installation ID, date, version and activity event. There is no in-app opt-out.</p></main>
   <footer class="wrap"><a class="brand" href="en.html">Jot</a><a href="en.html">Back to Jot ↗</a></footer>
-<script type="module" src="analytics-entry.js"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
 </html>

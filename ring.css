@@ -1,0 +1,21 @@
+/* 仅拖动时绘制弧线，停靠后恢复圆点和纸角。 */
+.rail-motion{position:absolute;top:0;left:0;width:100%;pointer-events:none;z-index:4}
+.rail-motion canvas{width:100%;height:100%}
+:is(#desk,#worktop) .windows-dots button{touch-action:none;cursor:grab}
+:is(#desk,#worktop).rolling,:is(#desk,#worktop).rolling *{cursor:grabbing!important}
+:is(#desk,#worktop) .paper-rail{transform-origin:100% 50%}
+:is(#desk,#worktop) .paper-rail[data-side="左"]{transform:scaleX(-1)}
+:is(#desk,#worktop) .paper-rail[data-side="左"] .rail-paper b,:is(#desk,#worktop) .paper-rail[data-side="左"] .rail-paper span{transform:scaleX(-1)}
+:is(#desk,#worktop) .paper-rail[data-side="左"] .rail-paper span{left:30px}
+:is(#desk,#worktop) .paper-rail[data-side="左"] .rail-paper span:before{left:auto;right:-17px}
+:is(#desk,#worktop) .paper-rail[data-side="上"]{transform:rotate(-90deg)}
+:is(#desk,#worktop) .paper-rail[data-side="上"] .rail-paper b,:is(#desk,#worktop) .paper-rail[data-side="上"] .rail-paper span{transform:rotate(90deg);transform-origin:0 0}
+:is(#desk,#worktop) .paper-rail[data-side="上"] .rail-paper b{left:45px;top:10px}
+:is(#desk,#worktop) .paper-rail[data-side="上"] .rail-paper span{left:26px;top:32px}
+
+:is(#desk,#worktop) .windows-dots{touch-action:none}
+#desk.rolling iframe,#worktop.rolling iframe{pointer-events:none}
+#desk .paper-rail[data-side="上"] .windows-dots:before{background:#fffefbef}
+/* 贴边条在纸面上方通过，只有演示指针盖在圆点上。 */
+[data-platform=windows] #desk.showing #movie{z-index:auto}
+[data-platform=windows] #desk.showing #pointer{z-index:6}

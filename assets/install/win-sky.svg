@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 645" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".8">
+      <stop stop-color="#e3f7ff"/><stop offset=".48" stop-color="#a1d4ff"/><stop offset="1" stop-color="#a197ff"/>
+    </linearGradient>
+    <linearGradient id="crest" x1=".05" y1=".2" x2=".58" y2="1">
+      <stop stop-color="#fbffff"/><stop offset=".21" stop-color="#b6fafa"/><stop offset=".54" stop-color="#68adff"/><stop offset="1" stop-color="#3244ba"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".3" y1="0" x2=".66" y2=".79">
+      <stop stop-color="#fff"/><stop offset=".2" stop-color="#8cffff"/><stop offset=".44" stop-color="#319bff"/><stop offset="1" stop-color="#2d30bb"/>
+    </linearGradient>
+    <linearGradient id="bloom" x1=".43" y1=".05" x2=".9" y2=".91">
+      <stop stop-color="#a8eaff"/><stop offset=".36" stop-color="#749dff"/><stop offset="1" stop-color="#7450dc"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1000v645H0z"/>
+  <path fill="url(#crest)" d="M-30 510C320 416 373 3 680 66S837 489 1110 374V700H-30Z"/>
+  <path fill="url(#fold)" d="M-30 562C380 442 403 65 677 85 423 92 613 767 1100 299V700H-30Z"/>
+  <path fill="url(#bloom)" d="M-40 690C400 615 457 377 770 391S1000 309 1100 221V680Z"/>
+  <path fill="url(#crest)" d="M402 680C583 333 954 500 1050 279V680Z"/>
+  <path fill="url(#fold)" d="M520 680C647 486 951 518 1050 362V680Z"/>
+</svg>

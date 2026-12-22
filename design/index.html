@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Jot · 交互画板</title>
+  <link rel="icon" href="../assets/jot.svg">
+  <link rel="stylesheet" href="board.css?v=e587080fd2d6">
+  <script defer src="windows/board.js?v=1afc305371e8"></script>
+  <script defer src="board.js?v=a3d19d09634b" data-mac="generated/editor.js?v=20e8322e9edd" data-windows="generated/windows-editor.js?v=22276d6ecc67"></script>
+  <link rel="stylesheet" href="playground.css?v=2e402b244924">
+  <script defer src="playground.js?v=580f0b0d5751"></script>
+</head>
+<body class="experience">
+<header>
+  <img src="../assets/jot.svg" width="34" height="34" alt=""><b>Jot</b><i></i><strong>交互画板</strong>
+  <div id="platform" aria-label="选择平台"><a href="index.html">Mac</a><a href="index.html?platform=windows">Windows</a></div>
+  <span hidden></span>
+  <a id="home" href="../index.html">返回官网</a><button id="reset"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置样例</button>
+</header>
+<main>
+  <nav aria-label="设计场景" id="scenes"></nav>
+  <section class="workspace">
+    <div class="tools">
+      <div id="view" role="group" aria-label="画板视图">
+        <button aria-pressed="true">操作体验</button><button aria-pressed="false">设计标注</button>
+      </div>
+      <div role="group" aria-label="画板宽度" id="width">
+        <button>360</button><button>420</button><button aria-pressed="true">480</button>
+      </div>
+      <div role="group" aria-label="纸张外观" id="theme">
+        <button aria-pressed="true" data-value="light">浅色</button><button data-value="dark">深色</button>
+      </div>
+      <button id="rulers" aria-label="标注" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 5v14M20 5v14M4 12h16M8 9l-3 3 3 3m8-6 3 3-3 3"/></svg>标注</button>
+    </div>
+    <div id="viewport">
+      <div id="canvas">
+        <div id="frame">
+          <div id="measure" aria-hidden="true"><span>480</span><span>468</span></div>
+          <iframe title="Jot 编辑器交互稿" id="editor"></iframe>
+        </div>
+        <div id="desktop" hidden>
+          <button id="win-tray" aria-label="Jot 托盘图标"><img src="../assets/jot.svg" alt="" width="21" height="21"></button>
+          <div id="win-menu" hidden></div>
+        </div>
+        <dialog id="win-dialog" aria-label="Jot 更新"><b>Jot 更新</b><p></p><footer></footer></dialog>
+        <div id="preview" hidden>
+          <canvas id="curl" hidden></canvas>
+          <button id="tray" aria-label="菜单栏图标"><img src="../assets/jot.svg" alt="" width="23" height="23"></button>
+          <div id="quick" hidden>
+            <div class="quickbar"><div id="dots"></div><strong></strong><small></small><button id="expand" aria-label="展开便签"><svg viewBox="0 0 24 24"><path d="M4 11V4h7M4 4l16 16m-7 0h7v-7"/></svg></button></div>
+            <div id="excerpt"></div>
+          </div>
+          <div id="widget" hidden></div>
+          <div id="rail" hidden>
+            <button id="corner" hidden><span></span><b></b></button>
+            <div id="edge" aria-label="Windows 贴边圆点"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="status" data-notice="网页演示 · 刷新或切换平台会重置样例"><span id="kind">客户端界面</span><span id="message" role="status">试写仅在本页保留</span></div>
+  </section>
+  <aside>
+    <div id="spec">
+      <div class="label" id="number"></div><h1></h1>
+      <p id="hint"></p>
+      <div id="actions"></div>
+      <dl></dl>
+    </div>
+    <section id="samples"><div class="label">纸张主题 <span id="skin"></span></div><div id="chips" role="group" aria-label="纸张主题"></div></section>
+    <div id="tokens"><div class="label">当前色值</div><ul></ul></div>
+  </aside>
+</main>
+</body>
+</html>

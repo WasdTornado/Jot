@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jot 随记 — 更新记录</title>
+  <meta name="description" content="按时间查看 Jot 每个版本加入的功能和使用体验改进。">
+  <link rel="icon" href="assets/jot.svg?v=2ab702653324">
+  <link rel="stylesheet" href="jot.css?v=3fe79c02f9bd">
+  <script src="appearance.js?v=3ce1202a9aa8"></script>
+  <script defer src="jot.js?v=ffc81ed2012e"></script>
+<link rel="canonical" href="https://wasdtornado.github.io/Jot/changelog.html">
+<link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/changelog-en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/changelog.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Jot 随记 — 更新记录">
+<meta property="og:description" content="按时间查看 Jot 每个版本加入的功能和使用体验改进。"><meta property="og:url" content="https://wasdtornado.github.io/Jot/changelog.html">
+<meta property="og:image" content="https://wasdtornado.github.io/Jot/assets/jot.svg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":["macOS 14+","Windows x64"],"applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/changelog.html","description":"按时间查看 Jot 每个版本加入的功能和使用体验改进。"}</script></head>
+<body class="changes">
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 1c.1 1.3-.5 2.6-1.3 3.5-.8 1-2.1 1.7-3.4 1.6-.2-1.3.5-2.6 1.3-3.5C14.6 1.7 16 1 17.2 1ZM21 17.1c-.4 1.1-.9 2.1-1.6 3.1-1 1.4-2 2.9-3.5 2.9-1.4 0-1.9-.9-3.7-.9-1.7 0-2.3.9-3.7.9-1.5.1-2.6-1.5-3.6-2.9C2.9 17.4 1.5 12.4 3.6 9a5.6 5.6 0 0 1 4.7-2.8c1.5 0 2.8 1 3.8 1s2.7-1.2 4.5-1.1c.8 0 3 .3 4.4 2.4-3.8 2.3-3.1 7.1 0 8.6Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="nav wrap">
+    <a class="brand" href="index.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt=""><svg class="jot-signature" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 141 76" role="img" aria-label="Jot" fill="currentColor"><title>Jot</title>
+<path d="M9 20C19 12 40 4 51 6C59 7 60 13 58 21C54 38 40 65 22 71C11 75 1 69 3 58C5 46 19 40 35 36C46 33 59 31 67 31C70 31 70 35 67 36C48 40 14 45 12 58C11 62 14 65 20 62C34 56 46 32 49 17Q50 14 47 14C37 14 24 21 14 27C9 30 5 24 9 20Z"/>
+<path transform="translate(3 0)" fill-rule="evenodd" d="M77 22C84 22 88 27 87 35C85 48 74 60 63 60C56 60 51 55 52 47C53 35 64 23 77 22ZM75 30C69 30 61 40 61 48C61 51 63 53 66 52C73 50 79 40 79 33Q79 29 75 30Z"/>
+<path d="M78 26C78 23 81 25 81 28C81 34 91 35 102 29C105 27 108 30 105 33C95 41 78 41 77 31Q76 28 78 26Z"/>
+<path transform="translate(8 0)" d="M106 6C109 1 117 4 114 10C107 22 100 38 100 45C100 55 115 44 124 35C127 32 131 36 128 40C117 55 105 61 97 57C89 54 89 45 93 34C96 25 102 13 106 6Z"/>
+<path transform="translate(8 -1)" d="M88 21C100 18 115 15 126 15C130 15 131 21 126 22C116 23 99 26 90 29C85 31 83 23 88 21Z"/></svg></a>
+    <nav id="links" aria-label="主导航">
+      <a href="index.html#demo">交互体验</a><a href="index.html#features">桌面体验</a><a href="index.html#themes">纸张主题</a><a href="index.html#faq">常见问题</a><a href="changelog.html">更新记录</a>
+    </nav>
+    <div class="tools">
+      <a id="language" href="changelog-en.html" aria-label="Switch to English" lang="en">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 12h18"/></svg>EN</a>
+      <button id="mode" aria-label="切换浅色模式">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/></svg>
+      </button>
+      <a class="button small" href="download.html"><svg aria-hidden="true"><use href="#down"/></svg><span class="mac-only">免费下载</span><span class="win-only">免费下载</span></a>
+      <button id="menu" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <header>
+      <h1>更新记录</h1>
+      <p class="mac-only">在 Mac 菜单栏右键点 Jot，选择「检查更新」。</p><p class="win-only">在 Windows 系统托盘右键点 Jot，选择「检查更新」。</p>
+    </header>
+    <ol class="timeline">
+      <li id="v0.3.1">
+        <div><strong>0.3.1</strong><time datetime="2026-12-22">2026.12.22</time></div>
+        <article><h2>七页便签，两个桌面</h2><p>Windows 加入托盘和贴边圆点，Mac 支持菜单栏悬停预览。两端都有极简折叠、十一款主题、归档搜索和完整备份迁移。</p></article>
+      </li>
+      <li id="v0.3.0">
+        <div><strong>0.3.0</strong><time datetime="2026-12-16">2026.12.16</time></div>
+        <article><h2>菜单栏里的一颗星</h2><p>应用和菜单栏换上同一枚手写 J 和荧光绿星光图标。官网加入中英文切换、深浅外观和互动试写。</p></article>
+      </li>
+      <li id="v0.2.3">
+        <div><strong>0.2.3</strong><time datetime="2026-10-30">2026.10.30</time></div>
+        <article><h2>匿名使用统计</h2><p>同一安装每天只计一次活跃。统计不包含正文、标题、搜索词和文件路径。</p></article>
+      </li>
+      <li id="v0.2.2">
+        <div><strong>0.2.2</strong><time datetime="2026-10-29">2026.10.29</time></div>
+        <article><h2>更平滑的归位动画</h2><p>减少小窗回到菜单栏时的闪动。默认主题重新跟随页色，改进文字选区、搜索和设置页面的显示。</p></article>
+      </li>
+      <li id="v0.2.1">
+        <div><strong>0.2.1</strong><time datetime="2026-10-29">2026.10.29</time></div>
+        <article><h2>从菜单栏拖到桌面</h2><p>拖动便签顶部就能让小窗悬浮在桌面，随时可以归位。置顶与位置模式可以单独切换。</p></article>
+      </li>
+      <li id="v0.2.0">
+        <div><strong>0.2.0</strong><time datetime="2026-10-28">2026.10.28</time></div>
+        <article><h2>八款纸张主题和离线字体</h2><p>加入方格手账、樱花信笺等纸张主题。悬停就能试看效果，还可以切换文楷、宋体和系统字体。</p></article>
+      </li>
+      <li id="v0.1.0">
+        <div><strong>0.1.0</strong><time datetime="2026-10-28">2026.10.28</time></div>
+        <article><h2>七页便签，随手记下</h2><p>Jot 首次独立发布。菜单栏小窗提供七页彩色便签、本机自动保存、待办清单、搜索和 Markdown 导出。</p></article>
+      </li>
+    </ol>
+  </main>
+  <footer class="wrap"><strong>Jot</strong><a href="index.html">返回官网 ↗</a><a class="mac-only" href="download.html">下载 Mac 版</a><a class="win-only" href="download.html">Windows 版</a></footer>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+</html>

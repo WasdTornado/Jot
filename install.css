@@ -1,13 +1,3 @@
-/* 安装说明沿用浮游的纸色与文字层级。 */
-.get-action .release{display:block;width:fit-content}
-.install-overview{padding:48px 0 70px;border-top:1px solid var(--line)}
-.install-overview h2{font-size:clamp(23px,3vw,34px);margin:12px 0}
-.install-overview>div>p:last-child{font-size:13px;color:var(--muted)}
-.install-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;list-style:none;counter-reset:install;padding:0;margin:30px 0}
-.install-steps>li{counter-increment:install;min-width:0}
-.install-steps>li:before{content:"0" counter(install);display:block;font-size:12px;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
-.install-steps strong{font-size:16px;font-weight:550;line-height:1.6}
-.install-steps p{font-size:14px;line-height:1.9;color:var(--muted);margin:9px 0 0}
 .install-link,.download-links a,.install-note a,.download-section .faq a{font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .download-main{max-width:1000px}
 .download-intro{padding:65px 0 60px;text-align:center}
@@ -23,25 +13,223 @@
 .download-section>p,.permission-steps{font-size:15px;line-height:1.9;color:var(--muted)}
 .permission-steps{padding-left:24px;margin:24px 0}
 .permission-steps li{padding-left:6px;margin:10px 0}
-.download-section .install-note{font-size:13px;padding:18px 20px;border-left:2px solid #92a37e;background:#eef1e7}
+.download-section .install-note{font-size:13px;padding:18px 20px;margin-block:18px;background:var(--mist);border-radius:14px}
 .install-note a{display:inline-block;margin-top:8px}
 .download-section .faq{margin-bottom:24px}
-.download-page a:focus-visible{outline:2px solid #486543;outline-offset:5px}
-@media(max-width:640px){.install-steps{grid-template-columns:1fr;gap:24px}.install-steps>li{padding-left:36px;position:relative}.install-steps>li:before{position:absolute;left:0;top:4px}.download-intro{padding:36px 0 40px}.download-links{gap:14px}.download-section{padding:30px 0}.download-button{max-width:100%;font-size:14px}.download-page footer{gap:16px;flex-wrap:wrap}.download-page .nav-action{font-size:12px}.download-meta{line-height:1.8}.preview-description br{display:none}}
+.download-page a:focus-visible{outline:2px solid var(--link);outline-offset:5px}
+@media(max-width:640px){.download-intro{padding:36px 0 40px}.download-links{gap:14px}.download-section{padding:30px 0}.download-button{max-width:100%;font-size:14px}.download-page footer{gap:16px;flex-wrap:wrap}.download-page .nav-action{font-size:12px}.download-meta{line-height:1.8}.preview-description br{display:none}}
 
-/* 安装与系统放行使用用户提供的真实截图，可独立放大查看。 */
-.orbit .brand .brand-cn{font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.12em;margin-left:12px;color:var(--muted)}
-.install-visual{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:32px 0}
-.install-visual>li:before{display:none}
-.install-shot{height:390px;margin:0 0 20px;background:#e7ecdf;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.install-shot .install-zoom{display:block;flex:1;min-height:0;cursor:zoom-in}.install-shot .install-zoom:focus-visible{outline:2px solid #486543;outline-offset:-4px}.install-shot .install-zoom img{width:100%;height:100%;object-fit:contain;padding:12px 4px 0}
-.install-shot figcaption{margin-top:auto;min-height:32px;padding:8px 12px;color:var(--muted);font-size:10px;line-height:1.6;display:flex;justify-content:space-between;gap:8px;background:#f7f9f28c}
-.install-shot figcaption span{color:var(--ink)}
-.install-step-copy{display:flex;gap:12px;align-items:baseline}
-.install-step-copy .step-number{font:12px/1.6 ui-monospace,monospace;color:var(--muted);flex-shrink:0}
-.install-visual strong{font-size:16px}
-.install-visual p{font-size:14px;line-height:1.8;margin-top:8px}
-@media(max-width:900px){.install-visual{grid-template-columns:1fr;gap:24px}.install-visual>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;padding-left:0}.install-shot{margin:0}.install-step-copy{align-items:baseline}}
-@media(max-width:520px){.install-visual>li{grid-template-columns:1fr;gap:18px}.install-shot{height:310px}.install-visual p{font-size:15px}.orbit .brand .brand-cn{font-size:12px;margin-left:10px}}
+/* 安装区保留全部步骤，右侧可单步重看，也能播放整个流程。 */
+.guide-head,.guide-stage figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.guide-head{margin-bottom:24px}
+.download-section .guide-head h2{margin:6px 0 0}
+.guide-play{flex:none;background:var(--ink);color:var(--bg);border-radius:30px;padding:10px 17px;font-size:14px;font-weight:550}
+.guide-play:hover{background:var(--accent);color:#15161a}
+.guide-play[aria-pressed=false] span:last-child,.guide-play[aria-pressed=true] span:first-child{display:none}
+.guide-play:before{content:"";display:inline-block;margin-right:9px;width:10px;height:10px;background:currentColor;clip-path:polygon(10% 0,100% 50%,10% 100%)}
+.guide-play[aria-pressed=true]:before{clip-path:none}
+.guide-body{display:grid;grid-template-columns:4fr 6fr;gap:28px;align-items:center}
+.guide-steps{padding:0;margin:0;list-style:none;counter-reset:guide;display:grid;gap:6px}
+.guide-steps li{counter-increment:guide}
+.guide-steps button{width:100%;display:grid;grid-template-columns:30px auto;align-items:center;gap:5px 12px;text-align:left;border-radius:16px;padding:15px}
+.guide-steps button:hover,.guide-steps button[aria-pressed=true]{background:var(--mist)}
+.guide-steps button:before{content:counter(guide);border-radius:50%;line-height:30px;text-align:center;font-size:14px;background:var(--kbd)}
+.guide-steps button[aria-pressed=true]:before{background:var(--accent);color:#121412}
+.guide-steps strong{font-size:17px;font-weight:600;line-height:1.45}
+.guide-steps span{grid-column:2;font-size:14px;line-height:1.75;color:var(--muted);overflow-wrap:anywhere}
+.guide-stage{container-type:inline-size;min-width:0}
+.guide-stage figure{margin:0;border-radius:20px;overflow:hidden;background:var(--mist);border:1px solid var(--line)}
+.guide-stage figcaption{padding:15px 20px;font-size:13px;color:var(--muted)}
+.guide-stage figcaption>span{color:var(--ink);white-space:nowrap}
+.guide-scene{position:relative;display:grid;place-items:center;aspect-ratio:1.55;overflow:hidden;background:radial-gradient(ellipse at 10% 20%,#f1f7c9,transparent 78%),linear-gradient(110deg,#cddbbe,#c6ddf7)}
+.guide-stage a.guide-scene{cursor:zoom-in;outline-offset:-6px}
+.dmg-window{position:relative;width:95%;display:block}
+.dmg-window>img{display:block;width:100%;height:auto}
+.drag-icon{position:absolute;top:47%;left:17%;width:18%;aspect-ratio:1;background:url(assets/jot.svg) center/contain no-repeat;opacity:0;filter:drop-shadow(0 6px 8px #14232944)}
+.drag-icon:after,.mini-menu:after{content:"";position:absolute;width:4cqw;aspect-ratio:3/4;background:#20212a;clip-path:polygon(0 0,92% 63%,53% 63%,76% 91%,59% 100%,36% 69%,11% 92%);rotate:-10deg;left:58%;top:60%}
+/* 保留完整设置窗口。坐标按 1646 × 1454 实拍图计算，放大镜和原图同步缩放。 */
+#install-permission{scroll-margin-top:300px}
+.settings-window{position:absolute;height:100%;aspect-ratio:1646/1454}
+.settings-window>img{display:block;width:100%;height:100%}
+.settings-focus{position:absolute;translate:-50% -50%;z-index:1;border-radius:clamp(7px,2cqw,11px);box-shadow:0 0 0 3px var(--accent),0 0 0 4px #19220e99,0 8px 18px #1c23333d,0 0 0 100vmax #0b152c2b}
+.settings-focus svg{display:block;width:100%;height:auto;overflow:hidden;border-radius:inherit;background:white}
+.settings-focus b{position:absolute;left:50%;bottom:calc(100% + 14px);translate:-50% 0;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:24px;color:white;background:#17191c;white-space:nowrap;font-size:clamp(12px,2.6cqw,15px);font-weight:550}
+.settings-focus b:before,.settings-path button:before{display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;font-weight:650;font-variant-numeric:tabular-nums}
+.settings-focus b:before{content:var(--number);background:var(--accent);color:#101510}
+.settings-focus b:after{content:"";position:absolute;top:99%;left:calc(50% - 6px);border:6px solid transparent;border-top-color:#17191c}
+.sidebar-focus{--number:"1";left:19%;top:68.65%;width:max(36%,110px)}
+.security-focus{--number:"2";left:39.2%;top:38.5%;width:max(18%,60px)}
+.open-focus{--number:"3";left:85.7%;top:49.93%;width:max(24%,76px)}
+/* 指针从侧栏滑向右侧标题，再移到放行按钮的下沿。 */
+.settings-pointer{position:absolute;width:clamp(17px,4cqw,24px);height:auto;z-index:2;filter:drop-shadow(0 2px 2px #17213155);pointer-events:none;left:28%;top:71%}
+.security-focus:not([hidden])~.settings-pointer{left:46%;top:41%}
+.open-focus:not([hidden])~.settings-pointer{left:94%;top:52.5%}
+.settings-zoom{position:absolute;top:12px;right:12px;padding:5px 10px;font-size:12px;background:#fff;color:#222;border-radius:20px;box-shadow:0 2px 6px #3037461f;z-index:1}
+.guide-stage .settings-path{padding:4px 12px;gap:4px;counter-reset:point;flex-wrap:nowrap}
+.settings-path button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 5px;min-height:44px;font-weight:500;counter-increment:point}
+.settings-path button:before{content:counter(point);background:var(--kbd)}
+.settings-path button[aria-pressed=true]{color:var(--ink)}
+.settings-path button[aria-pressed=true]:before{background:var(--accent);color:#151813}
+.settings-path button:not(:last-child):after{content:"";position:absolute;left:calc(100% + 2cqw);width:6px;height:6px;rotate:45deg;border:solid var(--muted);border-width:1px 1px 0 0}
+@container(max-width:475px){
+  .guide-stage .settings-path{padding:6px 2px}
+  .settings-zoom{top:auto;bottom:7px;right:7px;padding:3px 8px;font-size:11px}
+  .settings-path button{flex:1;flex-direction:column;gap:4px;text-align:center;padding:0 1px;font-size:12px;line-height:1.3}
+  .settings-path button:not(:last-child):after{left:100%;width:5px;height:5px}
+  .sidebar-focus b{left:58%}
+  .sidebar-focus b:after{left:40%}
+  .open-focus b{left:37%}
+  .open-focus b:after{left:55%}
+}
+@media(max-width:850px){#install-permission{scroll-margin-top:min(690px,calc(65vw + 255px))}}
+@media(prefers-reduced-motion:no-preference){
+  .settings-pointer{transition:top .58s ease-in-out,left .62s ease-in-out;animation:settings-arrive .9s var(--ease) both}
+  .settings-focus{animation:settings-point .5s .48s var(--ease) both}
+  .settings-focus:after{content:"";position:absolute;right:10%;bottom:0;width:18px;height:18px;border:2px solid var(--accent);border-radius:50%;animation:settings-click .75s 1s ease-out both}
+  .security-focus:after{display:none}
+  @keyframes settings-arrive{from{opacity:0;transform:translate(7cqw,11cqw)}}
+  @keyframes settings-click{from{opacity:0;transform:scale(.15)}30%{opacity:1}to{opacity:0;transform:scale(2.4)}}
+  @keyframes settings-point{from{opacity:0;transform:scale(.55)}}
+}
+.desktop-scene{background:linear-gradient(135deg,#acc2ee,#d6d3f5 40%,#f3d2ac)}
+.mini-menu{position:absolute;inset:0 0 auto;height:10cqw;background:#ffffffb8;color:#17191e;display:flex;justify-content:flex-end;align-items:center;padding:0 5cqw;gap:4cqw;font-size:3cqw;font-weight:550}
+.mini-menu img{width:6cqw;height:auto;margin-right:14cqw}
+.mini-menu span{position:absolute;right:5cqw}
+.mini-menu:after{left:78%;top:56%;z-index:1}
+.mini-note{position:absolute;top:11cqw;right:3cqw;width:53%;height:auto;transform-origin:65% top}
+/* 以实机窗口为参照重绘。窗口、标注和鼠标共用同一画布，字号跟随画布宽度。 */
+.win-scene{font:400 2.4cqw/1.4 "Segoe UI","Microsoft YaHei",sans-serif;color:#162234;background:#addcff;user-select:none}
+.win-sky{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.win-window{position:absolute;overflow:hidden;width:82%;height:83%;background:#fff;border-radius:1.8cqw;box-shadow:0 2.6cqw 5cqw #0a195338,0 .4cqw 1cqw #0a195324,0 0 0 1px #15295c20}
+.win-title,.win-address,.win-file,.win-cta,.win-folders span{display:flex;align-items:center;gap:1.5cqw}
+.win-title{background:#dce9f8;height:6cqw;padding:0 2.6cqw;font-size:2.1cqw}
+.win-title img,.win-folders svg{width:3.2cqw;height:3.2cqw}
+.win-title span{margin-left:13cqw}
+.win-title:after{content:"—　 □　 ×";margin-left:auto}
+.win-address{background:#f3f7fd;padding:0 2.4cqw;height:7cqw;font-size:2cqw}
+.win-address span:nth-child(2){flex:1;padding:.7cqw 2.5cqw;background:white;border-radius:2cqw}
+.win-page{display:flex;flex-direction:column;align-items:center;height:100%;padding-top:1.8cqw;gap:.3cqw;background:var(--bg);color:var(--ink)}
+.win-page img{width:9cqw;height:9cqw}
+.win-page strong{font-size:3.8cqw}
+.win-cta{padding:1.9cqw 4cqw;color:#111508;background:var(--accent);font-weight:650;border-radius:6cqw}
+.win-scene .win-cta svg{width:1.2em;height:1.2em;background:none}
+#win-download[data-point="1"] .win-files,#win-download[data-point="2"] .win-browser{display:none}
+.win-title i{width:3.5cqw;height:2.6cqw;background:linear-gradient(#ffe597,#ffbf26);border-radius:.4cqw;box-shadow:0 -.45cqw #ec9d1f}
+.win-folders,.win-list{padding:2cqw;position:absolute;top:13cqw;bottom:0}
+.win-folders{border-right:1px solid #dbe2ee;width:30%;background:#f8faff}
+.win-folders span{padding:1.3cqw;gap:1.2cqw}
+.win-folders span:nth-child(2){color:#03695e;background:#e0edfb;border-radius:.8cqw}
+.win-folders span:not(:nth-child(2)):before{content:"";width:3cqw;height:2.35cqw;background:#55a6ee;border-radius:.4cqw}
+.win-folders span:nth-child(3):before{background:#aabcca}
+.win-folders span:last-child:before{background:#a387ea}
+.win-list{right:0;width:70%;display:grid;align-content:start;gap:1.6cqw}
+.win-list>span:first-child{font-size:2cqw;color:#586580;border-bottom:1px solid #dde4ed;padding-bottom:1cqw}
+.win-list strong{font-weight:500;color:#24527e}
+.win-list strong:before{content:"⌄";margin-right:1.2cqw}
+.win-file{padding:1.8cqw 3cqw;border-radius:inherit}
+.win-file img{width:1.45em;height:auto}
 
-.install-finish{font-size:14px;line-height:1.8;color:var(--muted);margin:0 0 24px}.install-visual p b{font-weight:550;color:var(--ink)}
+/* SmartScreen 只在展开后显示文件详情和「仍要运行」，「不运行」始终可见。 */
+.win-alert{background:#0868b5;color:white;border-radius:1.1cqw;padding:4.6cqw 5cqw}
+.win-alert:before{content:"×";position:absolute;right:2cqw;top:1cqw;font-size:2.8cqw}
+.win-alert strong{font-size:4cqw;font-weight:500}
+.win-alert p{margin:1.6cqw 0;font-size:2.3cqw;line-height:1.5}
+.win-scene u{text-underline-offset:.35cqw}
+.win-actions{position:absolute;bottom:4cqw;right:5cqw;display:flex;gap:4.6cqw}
+.win-actions span,.win-run span{display:grid;place-items:center;width:20cqw;height:6.5cqw;background:#005399;border:1px solid #cce9ff}
+.win-actions span:last-child{outline:1px solid white;outline-offset:.35cqw}
+.win-details{display:grid;grid-template-columns:auto 1fr;gap:1.1cqw 2cqw}
+#win-screen:not([data-point="3"]) .win-details,#win-screen[data-point="1"] .win-actions span:first-child{display:none}
+#win-screen[data-point="3"] .win-actions span:first-child{visibility:hidden}
+.win-msi{width:84%;height:32cqw;background:#f4f5f6}
+.win-msi>div{background:#ecf3fc;padding:1cqw 2cqw}
+.win-msi img{width:6.2cqw;margin:3.8cqw 3cqw}
+.win-msi>span{position:absolute;right:2.5cqw;bottom:2.2cqw;background:white;color:#29394d;padding:.8cqw 6cqw;border:1px solid #0478d4;border-radius:.6cqw}
+#win-install[data-point="2"] .win-msi{opacity:0;transform:scale(.9)}
+
+/* 放大层仅覆盖对应控件，复用 Mac 引导的编号、指针和点击反馈。 */
+.win-scene .settings-focus{display:grid;place-items:center;font-size:max(3.4cqw,12px);white-space:nowrap;font-weight:500}
+.win-scene .settings-focus:nth-of-type(1){--number:"1"}
+.win-scene .settings-focus:nth-of-type(2){--number:"2"}
+.win-scene .settings-focus:nth-of-type(3){--number:"3"}
+.win-scene .win-get{left:50%;top:77%;background:#15171c;border-radius:6cqw}
+.win-scene .win-double{left:62%;top:58%;background:#d2ebff}
+.win-scene :is(.win-more,.win-verify,.win-run){background:#0766b7;color:white}
+.win-more{left:24%;top:55%;padding:1.7cqw 3cqw}
+.win-scene .win-more b{left:calc(100% + 14px);bottom:50%;translate:0 50%}
+.win-scene .win-more b:after{top:calc(50% - 6px);left:-11px;border-color:transparent #17191c transparent transparent}
+.win-verify{left:43%;top:62%;padding:1.2cqw 3.2cqw;gap:.3cqw}
+.win-verify small{opacity:.94;font-weight:400}
+.win-run{left:50%;top:80%}
+.win-run span{width:max(26cqw,86px);height:9cqw;border-radius:inherit}
+.win-wait{left:54%;top:46%;background:#f4f5f6;padding:1.7cqw}
+.win-scene .win-done{left:50%;top:56%;border-radius:5cqw;background:#fff;padding:3cqw 6cqw;gap:1.4cqw;box-shadow:0 2cqw 5cqw #0a195345}
+.win-done img{width:14cqw;height:14cqw}
+.win-scene :is(.win-verify,.win-wait,.win-done):after{display:none}
+#win-download .settings-pointer{left:67%;top:80%}
+#win-download[data-point="2"] .settings-pointer{left:79%;top:61%}
+#win-screen .settings-pointer{left:30%;top:58%}
+#win-screen[data-point="2"] .settings-pointer{left:58%;top:64%}
+#win-screen[data-point="3"] .settings-pointer{left:60%;top:83%}
+.win-hash{display:block;background:var(--mist);border-radius:10px;padding:16px;margin:0 0 20px;overflow-wrap:anywhere;user-select:all}
+#windows-installation .settings-path{justify-content:space-evenly}
+#windows-installation .settings-path button{flex:1}
+#windows-installation .settings-path button:not(:last-child):after{left:100%}
+#windows-installation .settings-path button:focus-visible{outline-offset:-2px;border-radius:8px}
+@container(max-width:475px){
+  .win-scene{aspect-ratio:1.28}
+  .win-page{padding-top:4cqw}
+  .win-scene .settings-focus:not(.win-more) b{bottom:calc(100% + 9px)}
+  .win-scene .settings-focus b{font-size:11px;padding:4px 8px 4px 4px;gap:4px}
+  .win-scene .win-double{left:58%;top:60%}
+  .win-alert p{font-size:2.65cqw;line-height:1.35}
+  :lang(en) .win-alert p{font-size:2.3cqw}
+  .win-actions span{height:8cqw;font-size:2.9cqw}
+  .win-details{font-size:2.65cqw}
+  .win-scene .win-more{left:25%;top:56%}
+  .win-scene .win-wait{top:48%;font-size:max(3.35cqw,11px);width:69%;white-space:normal;text-align:center;text-wrap:balance}
+  .win-msi{height:40cqw}
+  .win-scene .win-verify{top:60%}
+  .win-scene .win-run{left:47%;top:81%}
+  .win-scene .win-run span{height:max(9cqw,30px)}
+  #win-screen[data-point="3"] .settings-pointer{left:57%}
+}
+@media(prefers-reduced-motion:no-preference){
+  .win-window{animation:guide-open .45s var(--ease) backwards}
+  .win-scene .settings-focus:not(.win-done){animation:win-lift .48s .48s var(--ease) both}
+  .win-scene .settings-focus b{animation:guide-open .4s .7s var(--ease) both}
+  @keyframes win-lift{from{transform:scale(.72);box-shadow:none}}
+  .win-msi{transition:opacity .28s,transform .32s}
+  .win-scene .win-double:after{animation-duration:.46s;animation-iteration-count:2}
+  .drag-icon{animation:drag-copy 3.2s ease-in-out both}
+  .mini-note{animation:guide-open .6s .55s var(--ease) both}
+}
+@keyframes drag-copy{0%,10%{opacity:0}20%{opacity:.86;translate:0 0}48%{translate:135% -38%}76%{opacity:.9;translate:265% 0;scale:1}90%,100%{translate:265% 0;opacity:0;scale:.52}}
+@keyframes guide-open{from{opacity:0;transform:translateY(6px) scale(.92)}}
+@media(max-width:850px){
+  .guide-body{grid-template-columns:minmax(0,1fr);gap:16px}
+  .guide-stage{grid-row:1;width:100%;max-width:540px;margin:auto}
+  .guide-steps button{padding:12px}
+  .guide-head{flex-wrap:wrap;margin-bottom:18px}
+  .guide-stage figcaption{padding:12px;font-size:12px;flex-wrap:wrap;gap:5px}
+  .guide-play{padding:9px 14px;font-size:13px}
+}
+
+html:has(.shots[open]){overflow:hidden}
+.shots{position:fixed;inset:0;margin:auto;padding:0;width:100%;max-width:none;height:100dvh;max-height:none;background:transparent;border:0;color:white;user-select:none;-webkit-user-select:none;overflow:hidden}
+.shots[open]{display:grid;grid-template-rows:60px minmax(0,1fr) 78px}
+.shots::backdrop{background:#090c11e6;backdrop-filter:blur(12px)}
+.shot-top,.shot-tools,.shot-space,.shots button{display:flex;align-items:center;justify-content:center}
+.shot-top{padding:0 20px;justify-content:space-between;font-size:14px}
+.shot-space{touch-action:none;overflow:hidden}
+.shot-space img{width:auto;height:auto;max-width:94%;max-height:96%;object-fit:contain;flex:none;border-radius:7px}
+.shot-space img:active{cursor:grabbing!important}
+.shot-tools{align-self:center;justify-self:center;gap:3px;font-size:14px;font-variant-numeric:tabular-nums;border-radius:30px;background:#31363ceb;padding:4px 7px;box-shadow:inset 0 0 0 1px #ffffff29}
+.shots button{height:40px;min-width:40px;border-radius:24px;color:white}
+.shots button:disabled{opacity:.35;cursor:default}
+.shots button:hover:enabled,.shots button:focus-visible{background:#fff2;color:#d2ff43}
+.shots svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shot-tools i{height:18px;width:1px;margin:0 6px;background:#ffffff40}
+.shot-tools button[data-n="5"]{min-width:58px}
+.shot-tools span{min-width:42px;text-align:center}
+@media(max-width:365px){.shot-tools{gap:0}.shots button{min-width:36px}}

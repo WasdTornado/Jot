@@ -1,4 +1,5 @@
 (() => {
+  var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __esm = (fn, res, err) => function __init() {
     if (err) throw err[0];
@@ -7,6 +8,10 @@
     } catch (e) {
       throw err = [e], e;
     }
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
   };
 
   // Web/src/shortcuts.ts
@@ -23,7 +28,7 @@
         { id: "search", label: "Search notes", key: { keyCode: 3, modifiers: 256, label: "\u2318F" } },
         { id: "previous", label: "Previous page", key: { keyCode: 123, modifiers: 2304, label: "\u2325\u2318\u2190" } },
         { id: "next", label: "Next page", key: { keyCode: 124, modifiers: 2304, label: "\u2325\u2318\u2192" } },
-        { id: "export", label: "Export page", key: { keyCode: 14, modifiers: 768, label: "\u21E7\u2318E" } }
+        { id: "export", label: "Export current page", key: { keyCode: 14, modifiers: 768, label: "\u21E7\u2318E" } }
       ];
       defaultShortcuts = Object.fromEntries(shortcutActions.map((action) => [action.id, action.key]));
       letters = { 0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X", 8: "C", 9: "V", 11: "B", 12: "Q", 13: "W", 14: "E", 15: "R", 16: "Y", 17: "T", 31: "O", 32: "U", 34: "I", 35: "P", 37: "L", 38: "J", 40: "K", 45: "N", 46: "M" };
@@ -34,7 +39,7 @@
   function pageName(settings2, id) {
     return settings2.pageNames[id] || pages.find((page) => page.id === id)?.name || id;
   }
-  var pages, defaultSettings;
+  var pages, fixedSettings, defaultSettings;
   var init_pages = __esm({
     "Web/src/pages.ts"() {
       "use strict";
@@ -48,22 +53,48 @@
         { id: "page-6", name: "Thoughts", color: "#438b98", dark: "#8ac1c9", rgb: "67,139,152" },
         { id: "page-7", name: "Life", color: "#758d5d", dark: "#b3c59a", rgb: "117,141,93" }
       ];
-      defaultSettings = { pageNames: {}, hideCompleted: false, pageID: "page-1", theme: "system", skin: "default", fontFamily: "auto", decorations: true, fontSize: 16, pinned: false, reduceTransparency: false, usageStatistics: true, hotKey: { keyCode: 49, modifiers: 6144, label: "\u2303\u2325Space" }, shortcuts: defaultShortcuts, windowWidth: 480, windowHeight: 478 };
+      fixedSettings = {
+        hoverPreview: true,
+        hoverDelay: 240,
+        hidePreviewText: false,
+        foldPreview: true,
+        widgetEnabled: true,
+        widgetPrivate: false,
+        usageStatistics: true
+      };
+      defaultSettings = {
+        ...fixedSettings,
+        guideSeen: false,
+        pageNames: {},
+        hideCompleted: false,
+        pageID: "page-1",
+        theme: "system",
+        skin: "default",
+        fontFamily: "auto",
+        decorations: true,
+        fontSize: 16,
+        pinned: false,
+        reduceTransparency: false,
+        hotKey: { keyCode: 49, modifiers: 6144, label: "\u2303\u2325Space" },
+        shortcuts: defaultShortcuts,
+        windowWidth: 480,
+        windowHeight: 478
+      };
     }
   });
 
   // Web/node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js
-  var __defProp, __exportAll;
+  var __defProp2, __exportAll;
   var init_rolldown_runtime_D7D4PA_g = __esm({
     "Web/node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js"() {
-      __defProp = Object.defineProperty;
+      __defProp2 = Object.defineProperty;
       __exportAll = (all, no_symbols) => {
         let target = {};
-        for (var name in all) __defProp(target, name, {
+        for (var name in all) __defProp2(target, name, {
           get: all[name],
           enumerable: true
         });
-        if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
+        if (!no_symbols) __defProp2(target, Symbol.toStringTag, { value: "Module" });
         return target;
       };
     }
@@ -634,14 +665,14 @@
     }
   }
   function defaultAttrs(attrs) {
-    let defaults2 = /* @__PURE__ */ Object.create(null);
+    let defaults3 = /* @__PURE__ */ Object.create(null);
     for (let attrName in attrs) {
       let attr = attrs[attrName];
       if (!attr.hasDefault)
         return null;
-      defaults2[attrName] = attr.default;
+      defaults3[attrName] = attr.default;
     }
-    return defaults2;
+    return defaults3;
   }
   function computeAttrs(attrs, value) {
     let built = /* @__PURE__ */ Object.create(null);
@@ -2536,8 +2567,8 @@
           this.spec = spec;
           this.attrs = initAttrs(name, spec.attrs);
           this.excluded = null;
-          let defaults2 = defaultAttrs(this.attrs);
-          this.instance = defaults2 ? new Mark(this, defaults2) : null;
+          let defaults3 = defaultAttrs(this.attrs);
+          this.instance = defaults3 ? new Mark(this, defaults3) : null;
         }
         /**
         Create a mark of this type. `attrs` may be `null` or an object
@@ -19452,7 +19483,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
   function collectMarkSpanTexts(nodes) {
     const spanTexts = nodes.map(() => /* @__PURE__ */ new Map());
     const openRuns = /* @__PURE__ */ new Map();
-    const flush = (markType) => {
+    const flush2 = (markType) => {
       const run3 = openRuns.get(markType);
       if (!run3) return;
       run3.indexes.forEach((index) => spanTexts[index].set(markType, run3.text));
@@ -19460,11 +19491,11 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     };
     nodes.forEach((node, index) => {
       if (node.type !== "text") {
-        Array.from(openRuns.keys()).forEach(flush);
+        Array.from(openRuns.keys()).forEach(flush2);
         return;
       }
       const markTypes = new Set((node.marks || []).map((mark) => mark.type));
-      Array.from(openRuns.keys()).filter((markType) => !markTypes.has(markType)).forEach(flush);
+      Array.from(openRuns.keys()).filter((markType) => !markTypes.has(markType)).forEach(flush2);
       markTypes.forEach((markType) => {
         const run3 = openRuns.get(markType) || {
           indexes: [],
@@ -19475,7 +19506,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         openRuns.set(markType, run3);
       });
     });
-    Array.from(openRuns.keys()).forEach(flush);
+    Array.from(openRuns.keys()).forEach(flush2);
     return spanTexts;
   }
   function extractHtmlTagNames(html) {
@@ -21127,7 +21158,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       init_history2();
       init_formatting();
       order = ["paragraph", "heading1", "heading2", "task", "bulletList", "orderedList", "blockquote", "codeBlock", "bold", "italic", "strike", "code", "clear"];
-      aliases = { paragraph: "text Paragraph Text", heading1: "h1 heading title Heading", heading2: "h2 subtitle Subheading", task: "todo task checkbox To-do Task", bulletList: "bullet list Bullet\u76EE\u5217\u8868", orderedList: "number ordered Numbered Numbered list", blockquote: "quote Quote", codeBlock: "code block Code block", bold: "bold Bold", italic: "italic Italic", strike: "strike Strike", code: "inline code Inline code", clear: "clear Clear formatting" };
+      aliases = { paragraph: "text Paragraph Text", heading1: "h1 heading title Heading", heading2: "h2 subtitle Subheading", task: "todo task checkbox To-do Task", bulletList: "bullet list unordered\u76EE\u5217\u8868", orderedList: "number ordered Numbered Numbered list", blockquote: "quote Quote", codeBlock: "code block Code block", bold: "bold Bold", italic: "italic Italic", strike: "strike Strike", code: "inline code Inline code", clear: "clear Clear formatting" };
       glyphs = { paragraph: "T", heading1: "H1", heading2: "H2", bold: "B", italic: "I", strike: "S" };
       commands = order.map((id) => ({ id, label: id === "task" ? "Tasks" : formats.find((format) => format.id === id).label, alias: aliases[id] }));
       nextMenuID = 0;
@@ -26252,6 +26283,26 @@ ${prefix}
     if (!editor.isActive("taskItem")) return false;
     return editor.commands.updateAttributes("taskItem", { checked: !editor.getAttributes("taskItem").checked });
   }
+  function isBlankPage(editor) {
+    const { doc: doc3 } = editor.state;
+    return doc3.childCount === 1 && doc3.firstChild?.type.name === "paragraph" && doc3.firstChild.content.size === 0;
+  }
+  function appendTask(editor, text) {
+    const { doc: doc3 } = editor.state;
+    const end = doc3.content.size;
+    const item = { type: "taskItem", attrs: { checked: false }, content: [
+      { type: "paragraph", content: [{ type: "text", text }] }
+    ] };
+    const chain = editor.chain().command(({ tr: tr2 }) => {
+      closeHistory(tr2);
+      return true;
+    });
+    if (doc3.lastChild?.type.name === "taskList") {
+      return chain.insertContentAt(end - 1, item).focus().run();
+    }
+    const range = isBlankPage(editor) ? { from: 0, to: end } : end;
+    return chain.insertContentAt(range, { type: "taskList", content: [item] }).focus().run();
+  }
   function insertTask(editor) {
     if (editor.view.composing) return false;
     const { $from } = editor.state.selection;
@@ -26353,37 +26404,88 @@ ${prefix}
     }
   });
 
+  // Web/src/notePresentation.ts
+  function describeNote(document2) {
+    if (!document2) return { title: "", hasContent: false };
+    const lines = [];
+    const text = (node) => node.type === "hardBreak" ? "\n" : (node.text ?? "") + (node.content ?? []).map(text).join("");
+    const visit = (node) => {
+      if (["paragraph", "heading", "codeBlock"].includes(node.type ?? "")) lines.push(text(node));
+      else node.content?.forEach(visit);
+    };
+    visit(document2);
+    const title = lines.join("\n").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
+    const empty2 = document2.content?.every((node) => node.type === "paragraph" && !text(node).trim());
+    return { title: Array.from(title).slice(0, 48).join(""), hasContent: !empty2 };
+  }
+  function exportName(title, fallback) {
+    const clean = title.replace(/[\x00-\x1f\x7f/\\:*?"<>|]/g, "-").replace(/^[.\s-]+|[.\s-]+$/g, "");
+    let name = "";
+    for (const character of Array.from(clean || fallback).slice(0, 60)) {
+      if (new TextEncoder().encode(name + character).length > 210) break;
+      name += character;
+    }
+    return `${name}.md`;
+  }
+  var init_notePresentation = __esm({
+    "Web/src/notePresentation.ts"() {
+      "use strict";
+    }
+  });
+
   // Web/src/skinPicker.ts
+  function isSkinArrow(event) {
+    return !event.isComposing && !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey && ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key);
+  }
   function setupSkinPicker(preview, choose) {
     const picker = document.querySelector("#skins");
-    const list = picker.querySelector(".skin-fan");
-    for (const [index, skin] of skins.entries()) {
+    const list = picker.querySelector(".skin-samples");
+    for (const skin of skins) {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "skin-card";
       card.dataset.previewSkin = skin.id;
       card.setAttribute("aria-pressed", "false");
-      card.style.setProperty("--fan-index", String(index));
-      card.innerHTML = `<span>${skin.name}</span><span class="skin-check" aria-hidden="true">\u2713</span><i class="skin-swatch swatch-${skin.id}" aria-hidden="true"></i>`;
+      card.setAttribute("aria-label", skin.name);
+      const sample = document.createElement("i");
+      sample.className = "skin-swatch swatch-" + skin.id;
+      card.append(sample);
       card.addEventListener("pointerenter", () => preview(skin.id));
       card.addEventListener("focus", () => preview(skin.id));
       card.addEventListener("mousedown", (event) => event.preventDefault());
       card.addEventListener("click", () => choose(skin.id));
       list.append(card);
     }
+    list.addEventListener("pointerleave", () => preview());
     picker.addEventListener("pointerleave", () => preview());
-    picker.addEventListener("focusout", (event) => {
-      if (!picker.contains(event.relatedTarget)) preview();
+    list.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || list.scrollWidth <= list.clientWidth) return;
+      let unit = 1;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) unit = list.clientWidth;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) unit = list.firstElementChild?.clientWidth || 24;
+      event.preventDefault();
+      list.scrollLeft += event.deltaY * unit;
+    }, { passive: false });
+    list.addEventListener("focusout", (event) => {
+      if (!list.contains(event.relatedTarget)) preview();
     });
     picker.addEventListener("keydown", (event) => {
+      if (!isSkinArrow(event) && event.key !== "Home" && event.key !== "End") return;
+      event.preventDefault();
       const cards = Array.from(list.querySelectorAll("button"));
       const index = cards.indexOf(document.activeElement);
-      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === "Home" ? 0 : event.key === "End" ? cards.length - 1 : (index + (event.key === "ArrowUp" ? -1 : 1) + cards.length) % cards.length;
+      const backwards = event.key === "ArrowUp" || event.key === "ArrowLeft";
+      let next;
+      if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = cards.length - 1;
+      else if (backwards) next = index <= 0 ? cards.length - 1 : index - 1;
+      else next = (index + 1) % cards.length;
       cards[next].focus({ preventScroll: true });
-      cards[next].scrollIntoView?.({ block: "nearest" });
+      cards[next].scrollIntoView?.({ block: "nearest", inline: "nearest" });
     });
+    return () => {
+      list.querySelector("[aria-pressed=true]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    };
   }
   var skins;
   var init_skinPicker = __esm({
@@ -26397,63 +26499,263 @@ ${prefix}
         { id: "mint", name: "Mint Garden", font: "hand" },
         { id: "sakura", name: "Cherry Blossom", font: "hand" },
         { id: "manuscript", name: "Manuscript", font: "serif" },
-        { id: "sea", name: "Sea Salt", font: "system" }
+        { id: "sea", name: "Sea Salt", font: "system" },
+        { id: "moon", name: "Moon Journal", font: "serif" },
+        { id: "ink", name: "Ink Mountains", font: "hand" },
+        { id: "citrus", name: "Orange Soda", font: "system" }
       ];
     }
   });
 
-  // Web/src/pageDock.ts
-  function setupPageDock(tabs2) {
-    const buttons = [...tabs2.querySelectorAll(".page-tab")];
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let pointerX;
-    let focused;
-    const render2 = () => {
-      frame = 0;
-      const origin = tabs2.getBoundingClientRect().left;
-      const center = pointerX === void 0 && focused ? origin + focused.offsetLeft + focused.offsetWidth / 2 : pointerX;
-      for (const button of buttons) {
-        const distance = center === void 0 ? Infinity : Math.abs(center - origin - button.offsetLeft - button.offsetWidth / 2);
-        const influence = reduced?.matches ? 0 : distance < 64 ? (1 + Math.cos(Math.PI * distance / 64)) / 2 : 0;
-        button.style.setProperty("--dock-scale", String(1 + 0.2 * influence));
-        button.style.setProperty("--dock-lift", `${-1.5 * influence}px`);
-      }
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(render2);
-    };
-    tabs2.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch") return;
-      pointerX = event.clientX;
-      schedule();
-    });
-    tabs2.addEventListener("pointerleave", () => {
-      pointerX = void 0;
-      schedule();
-    });
-    tabs2.addEventListener("pointercancel", () => {
-      pointerX = void 0;
-      schedule();
-    });
-    tabs2.addEventListener("focusin", (event) => {
-      focused = buttons.find((button) => button === event.target && button.matches(":focus-visible"));
-      schedule();
-    });
-    tabs2.addEventListener("focusout", () => {
-      focused = void 0;
-      schedule();
-    });
-    reduced?.addEventListener?.("change", schedule);
-  }
-  var init_pageDock = __esm({
-    "Web/src/pageDock.ts"() {
+  // Web/src/bridge.ts
+  var NativeBridge;
+  var init_bridge = __esm({
+    "Web/src/bridge.ts"() {
       "use strict";
+      NativeBridge = class {
+        constructor(post) {
+          this.post = post;
+        }
+        post;
+        onCommand = () => {
+        };
+        pending = /* @__PURE__ */ new Map();
+        // 重载后仍可能收到上一轮的原生写盘确认。
+        sessionID = crypto.getRandomValues(new Uint32Array(4)).join("-");
+        counter = 0;
+        disposed = false;
+        send(message) {
+          if (!this.disposed) this.post(message);
+        }
+        request(type, payload, timeoutMs = 1e4) {
+          if (this.disposed) return Promise.reject(Error("Disconnected"));
+          const requestID = `web-${this.sessionID}-${++this.counter}`;
+          return new Promise((resolve, reject) => {
+            const timer = timeoutMs === null ? void 0 : setTimeout(() => {
+              this.pending.delete(requestID);
+              reject(Error("Request timed out"));
+            }, timeoutMs);
+            this.pending.set(requestID, { resolve: (value) => resolve(value), reject, timer });
+            try {
+              this.post({ type, requestID, payload });
+            } catch (error) {
+              clearTimeout(timer);
+              this.pending.delete(requestID);
+              reject(error);
+            }
+          });
+        }
+        receive(value) {
+          if (this.disposed || !value || typeof value !== "object" || Array.isArray(value)) return;
+          const message = value;
+          if (typeof message.type !== "string") return;
+          const request = typeof message.requestID === "string" ? this.pending.get(message.requestID) : void 0;
+          if (request) {
+            clearTimeout(request.timer);
+            this.pending.delete(message.requestID);
+            if (message.ok === true) request.resolve(message.payload);
+            else request.reject(Error(typeof message.error === "string" ? message.error : "Operation failed"));
+          } else this.onCommand(message);
+        }
+        dispose() {
+          this.disposed = true;
+          this.pending.forEach((request) => {
+            clearTimeout(request.timer);
+            request.reject(Error("Disconnected"));
+          });
+          this.pending.clear();
+        }
+      };
+    }
+  });
+
+  // Web/src/platform.ts
+  function connectNative(host2) {
+    const channel = host2.chrome?.webview;
+    const bridge2 = new NativeBridge((message) => {
+      if (channel) channel.postMessage(message);
+      else if (host2.webkit) host2.webkit.messageHandlers.notes.postMessage(message);
+      else throw Error("\u8BF7\u4ECE Jot Apply\u4E2DOpen\u4FBF\u7B7E");
+    });
+    channel?.addEventListener("message", (event) => bridge2.receive(event.data));
+    return bridge2;
+  }
+  function windowsKey(keyCode, modifiers2) {
+    const key2 = keyCode === 37 ? "\u2190" : keyCode === 39 ? "\u2192" : String.fromCharCode(keyCode);
+    return { keyCode, modifiers: modifiers2, label: [modifiers2 & 2 && "Ctrl", modifiers2 & 1 && "Alt", modifiers2 & 4 && "Shift", key2].filter(Boolean).join("+") };
+  }
+  function matchesWindowsKey(event, key2) {
+    const modifiers2 = (event.ctrlKey ? 2 : 0) | (event.shiftKey ? 4 : 0) | (event.altKey ? 1 : 0);
+    const code2 = key2.keyCode === 37 ? "ArrowLeft" : key2.keyCode === 39 ? "ArrowRight" : "Key" + String.fromCharCode(key2.keyCode);
+    return !event.metaKey && (event.code ? event.code === code2 : event.keyCode === key2.keyCode) && modifiers2 === key2.modifiers;
+  }
+  function edgeSkin(value) {
+    return edgeSkins.find((item) => item.id === value)?.id ?? "classic";
+  }
+  function keyLabel(label) {
+    return windows3 ? label.replaceAll("\u21E7\u2318", "\u2318\u21E7").replaceAll("\u2318", "Ctrl+").replaceAll("\u21E7", "Shift+").replaceAll("\u2325", "Alt+").replaceAll("\u21B5", "Enter") : label;
+  }
+  function prepareWindows(bridge2) {
+    document.body.classList.add("windows");
+    const element = (selector) => document.querySelector(selector);
+    element("#solid-toggle").closest("label").insertAdjacentHTML(
+      "beforebegin",
+      '<label class="setting-row"><span>\u8D34\u8FB9\u6D6E\u7A97</span><input id="edge-toggle" type="checkbox" role="switch"></label>'
+    );
+    const dots = pages.map(({ color }, i2) => `<circle cx="5" cy="14" r="1.4" transform="rotate(${i2 * 360 / 7} 14 14)" fill="${color}"/>`).join("");
+    const buttons = edgeSkins.map(({ id, name, base: base2, glaze }) => `<button type="button" data-edge-skin="${id}"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+    <circle cx="14" cy="14" r="9" stroke="${base2}" stroke-width="9" fill="none"/>
+    <circle cx="14" cy="14" r="9" stroke="${glaze}" stroke-width="7" fill="none"/>${dots}</svg>${name}</button>`).join("");
+    element("#edge-toggle").closest("label").insertAdjacentHTML(
+      "afterend",
+      `<div class="setting-row edge-skins"><span>\u60AC\u6D6E\u6761\u76AE\u80A4</span><div role="group" class="segmented" aria-label="\u60AC\u6D6E\u6761\u76AE\u80A4">${buttons}</div></div>`
+    );
+    element(".update-row").insertAdjacentHTML(
+      "beforebegin",
+      '<label class="setting-row"><span>Startup\u65F6Check for updates</span><input id="auto-update" type="checkbox" role="switch"></label>'
+    );
+    element("#shortcut-message").textContent = "\u6309 Ctrl+Alt or Ctrl+Shift plus a letter\uFF0CEsc Cancel";
+    document.querySelectorAll("kbd, #quit span").forEach((item) => {
+      item.textContent = keyLabel(item.textContent);
+    });
+    const header = element("#window-drag-region");
+    let lastTap;
+    const hand = element("#window-mode");
+    let draggedHand = false;
+    hand.addEventListener("click", (event) => {
+      if (draggedHand && event.detail) event.stopImmediatePropagation();
+      draggedHand = false;
+    }, true);
+    header.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      const onHand = hand.contains(event.target);
+      draggedHand = false;
+      if (event.target !== header) {
+        lastTap = void 0;
+        if (!onHand) return;
+      }
+      const capture = new AbortController();
+      const stop = () => capture.abort();
+      const options = { signal: capture.signal };
+      window.addEventListener("pointerup", (up) => {
+        stop();
+        if (onHand || up.target !== header || up.button !== 0) return;
+        if (lastTap && up.timeStamp - lastTap.timeStamp < 480 && Math.hypot(up.screenX - lastTap.screenX, up.screenY - lastTap.screenY) < 5) {
+          lastTap = void 0;
+          element("#collapse-note").click();
+        } else lastTap = up;
+      }, options);
+      window.addEventListener("pointercancel", stop, options);
+      window.addEventListener("blur", stop, options);
+      window.addEventListener("pointermove", (move) => {
+        if (!(move.buttons & 1)) return stop();
+        if (Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) < 4) return;
+        stop();
+        lastTap = void 0;
+        draggedHand = onHand;
+        bridge2.send({ type: "beginDrag" });
+      }, options);
+    });
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    system.addEventListener("change", () => bridge2.receive({ type: "environment", dark: system.matches }));
+  }
+  function recordWindowsKey(bridge2) {
+    return new Promise((resolve, reject) => {
+      const stop = () => {
+        window.removeEventListener("keydown", capture, true);
+        window.removeEventListener("blur", cancel);
+        window.removeEventListener("jot-registered-key", registered);
+        bridge2.send({ type: "keyCapture", payload: { active: false } });
+      };
+      const registered = (event) => {
+        stop();
+        const { keyCode, modifiers: modifiers2 } = event.detail;
+        resolve(windowsKey(keyCode, modifiers2));
+      };
+      const cancel = () => {
+        stop();
+        resolve(null);
+      };
+      const capture = (event) => {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        if (event.key === "Escape") return cancel();
+        if (/^(Shift|Control|Alt|Meta)$/.test(event.key)) return;
+        stop();
+        if (event.metaKey || !event.ctrlKey || !event.altKey && !event.shiftKey || event.keyCode < 65 || event.keyCode > 90) {
+          reject(Error("\u8BF7\u4F7F\u7528 Ctrl+Alt or Ctrl+Shift plus a letter"));
+          return;
+        }
+        resolve(windowsKey(event.keyCode, 2 | (event.altKey ? 1 : 0) | (event.shiftKey ? 4 : 0)));
+      };
+      window.addEventListener("keydown", capture, true);
+      window.addEventListener("blur", cancel);
+      window.addEventListener("jot-registered-key", registered);
+      bridge2.send({ type: "keyCapture", payload: { active: true } });
+    });
+  }
+  var windows3, edgeSkins, windowsDefaults;
+  var init_platform = __esm({
+    "Web/src/platform.ts"() {
+      "use strict";
+      init_bridge();
+      init_pages();
+      windows3 = typeof window !== "undefined" && !!window.chrome?.webview;
+      edgeSkins = [
+        { id: "classic", name: "\u7ECF\u5178\u5706\u73AF", base: "#dad8d5", glaze: "#fffefa" },
+        { id: "strawberry", name: "\u8349\u8393\u7CD6\u971C", base: "#dd8d48", glaze: "#ffb6ca" },
+        { id: "vanilla", name: "\u9999\u8349\u7CD6\u971C", base: "#dd8d48", glaze: "#fff0cd" }
+      ];
+      windowsDefaults = {
+        windowHeight: 468,
+        autoUpdate: false,
+        guideSeen: false,
+        edgeEnabled: true,
+        edgeSkin: edgeSkin("classic"),
+        hotKey: windowsKey(74, 3),
+        usageStatistics: false,
+        shortcuts: { search: windowsKey(70, 2), previous: windowsKey(37, 3), next: windowsKey(39, 3), export: windowsKey(69, 6) }
+      };
+    }
+  });
+
+  // Web/node_modules/@tiptap/pm/model/index.ts
+  var init_model2 = __esm({
+    "Web/node_modules/@tiptap/pm/model/index.ts"() {
+      init_dist2();
+    }
+  });
+
+  // Web/src/documentPreview.ts
+  function renderDocumentPreview(host2, document2, schema2 = getSchema(noteExtensions())) {
+    const node = schema2.nodeFromJSON(document2);
+    node.check();
+    const content = window.document.createElement("div");
+    content.className = "tiptap preview-document";
+    content.append(DOMSerializer.fromSchema(schema2).serializeFragment(node.content));
+    content.querySelectorAll("input").forEach((input) => {
+      input.disabled = true;
+      input.tabIndex = -1;
+      input.setAttribute("aria-label", `${input.checked ? "Done" : "Open"} task \u2014 ${input.closest("li")?.textContent?.trim() || "Empty task"}`);
+    });
+    content.querySelectorAll("a").forEach((link) => {
+      link.removeAttribute("href");
+      link.tabIndex = -1;
+    });
+    if (!node.textContent && node.childCount === 1 && node.firstChild?.type.name === "paragraph") content.textContent = "Empty page";
+    host2.replaceChildren(content);
+  }
+  var init_documentPreview = __esm({
+    "Web/src/documentPreview.ts"() {
+      "use strict";
+      init_dist11();
+      init_model2();
+      init_editor();
     }
   });
 
   // Web/src/surfaces.ts
-  function confirmRestore(title, description, label, action) {
+  function confirmRestore(title, description, label, action, pendingLabel = "Restoring\u2026") {
     const dialog = document.querySelector("#confirm-dialog");
     const cancel = document.querySelector("#confirm-cancel");
     const accept = document.querySelector("#confirm-accept");
@@ -26490,12 +26792,12 @@ ${prefix}
         busy2 = true;
         accept.disabled = true;
         cancel.disabled = true;
-        accept.textContent = "Restoring\u2026";
+        accept.textContent = pendingLabel;
         void action().then(() => {
           restored = true;
           dialog.close();
         }).catch((value) => {
-          error.textContent = value instanceof Error ? value.message : "Restore failed. No changes made.";
+          error.textContent = value instanceof Error ? value.message : "Action failed. The current content is unchanged.";
         }).finally(() => {
           busy2 = false;
           accept.disabled = false;
@@ -26573,63 +26875,489 @@ ${prefix}
     }
   });
 
-  // Web/src/bridge.ts
-  var NativeBridge;
-  var init_bridge = __esm({
-    "Web/src/bridge.ts"() {
+  // Web/src/filedPages.ts
+  function plainFiledText(node) {
+    if (node.type === "hardBreak") return "\n";
+    const inline = ["paragraph", "heading", "codeBlock"].includes(node.type ?? "");
+    return node.text ?? node.content?.map(plainFiledText).join(inline ? "" : "\n") ?? "";
+  }
+  function setupFiledPages(workspace2, bridge2, surfaces2, name, switched, busy2, report) {
+    const get2 = (id) => document.getElementById(id);
+    const turnButton = get2("turn-page");
+    const dialog = get2("turn-dialog");
+    const title = get2("turn-title");
+    const form = get2("turn-form");
+    const toast = get2("turn-toast");
+    const emptyToast = get2("empty-page-toast");
+    const list = get2("filed-list");
+    const search2 = get2("filed-search");
+    const preview = get2("filed-preview");
+    const restoreButton = get2("filed-restore");
+    const deleteButton = get2("filed-delete");
+    let entries = [];
+    let selection;
+    let pending = false;
+    let loadGeneration = 0;
+    let undo2;
+    let timer;
+    let toastDeadline = 0;
+    let toastRemaining = 0;
+    function hideToast() {
+      clearTimeout(timer);
+      timer = void 0;
+      toastRemaining = 0;
+      toastDeadline = 0;
+      undo2 = void 0;
+      toast.classList.remove("is-paused");
+      toast.hidden = emptyToast.hidden = true;
+    }
+    function scheduleToastHide(target, duration) {
+      clearTimeout(timer);
+      toastDeadline = Date.now() + duration;
+      toastRemaining = duration;
+      timer = setTimeout(hideToast, duration);
+      if (target === toast) toast.classList.remove("is-paused");
+    }
+    function showToast(entry) {
+      hideToast();
+      if (entry && workspace2.active) undo2 = { session: workspace2.active, id: entry.id };
+      const target = entry ? toast : emptyToast;
+      const duration = entry ? 5e3 : 2e3;
+      target.hidden = false;
+      target.getAnimations?.().forEach((animation) => {
+        animation.currentTime = 0;
+      });
+      scheduleToastHide(target, duration);
+    }
+    toast.addEventListener("pointerenter", () => {
+      if (toast.hidden || timer === void 0) return;
+      toastRemaining = Math.max(1200, toastDeadline - Date.now());
+      clearTimeout(timer);
+      timer = void 0;
+      toast.classList.add("is-paused");
+    });
+    toast.addEventListener("pointerleave", () => {
+      if (toast.hidden || timer !== void 0) return;
+      scheduleToastHide(toast, toastRemaining || 1500);
+    });
+    turnButton.onclick = () => {
+      const session = workspace2.active;
+      if (busy2() || workspace2.changingPage || !session || session.editor.view.composing) return;
+      surfaces2.close(false);
+      const summary = describeNote(session.editor.getJSON());
+      if (!summary.hasContent) {
+        showToast();
+        return;
+      }
+      title.value = summary.title || name(session.pageID);
+      get2("turn-error").textContent = "";
+      dialog.showModal();
+      title.select();
+    };
+    dialog.oncancel = (event) => {
+      if (pending) event.preventDefault();
+    };
+    get2("turn-cancel").onclick = () => {
+      if (!pending) dialog.close();
+    };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      if (pending || !workspace2.active) return;
+      const label = title.value.trim();
+      if (!label) {
+        get2("turn-error").textContent = "Enter a name for the archive";
+        return;
+      }
+      pending = true;
+      form.querySelectorAll("button").forEach((el) => el.disabled = true);
+      let entry;
+      void workspace2.restoreActive(async (pageID, expectedRevision) => {
+        entry = await bridge2.request("turnPage", { pageID, expectedRevision, title: label }, null);
+        return entry.snapshot;
+      }).then(() => {
+        dialog.close();
+        showToast(entry);
+        workspace2.active?.editor.commands.focus();
+      }).catch((error) => {
+        get2("turn-error").textContent = error.message;
+      }).finally(() => {
+        pending = false;
+        form.querySelectorAll("button").forEach((el) => el.disabled = false);
+      });
+    };
+    async function restore(pageID, id, revert) {
+      if (pending) throw Error("Another action is in progress.");
+      pending = true;
+      try {
+        if (!revert) {
+          await workspace2.activate(pageID);
+          if (workspace2.active?.pageID !== pageID) throw Error("Page changed. Select it again.");
+          switched(pageID);
+        }
+        await workspace2.restoreActive((page, expectedRevision) => {
+          if (page !== pageID) throw Error("Page changed. Select it again.");
+          return bridge2.request("restoreFiledPage", { pageID, id, expectedRevision, undo: revert }, null);
+        });
+        hideToast();
+      } finally {
+        pending = false;
+      }
+    }
+    get2("turn-undo").onclick = () => {
+      if (!undo2 || pending || busy2() || workspace2.changingPage || workspace2.active !== undo2.session || workspace2.active.editor.view.composing) return;
+      void restore(undo2.session.pageID, undo2.id, true).catch(report);
+    };
+    function openPreview(entry) {
+      try {
+        renderDocumentPreview(preview, entry.snapshot.document);
+      } catch (error) {
+        report(error);
+        return;
+      }
+      selection = entry;
+      list.hidden = search2.hidden = true;
+      preview.hidden = restoreButton.hidden = deleteButton.hidden = false;
+      get2("filed-count").textContent = entry.title;
+      surfaces2.onBack = renderList;
+      restoreButton.focus();
+    }
+    function renderList() {
+      selection = void 0;
+      surfaces2.onBack = void 0;
+      list.hidden = search2.hidden = false;
+      preview.hidden = restoreButton.hidden = deleteButton.hidden = true;
+      preview.replaceChildren();
+      list.replaceChildren();
+      const query = search2.value.trim().toLowerCase();
+      const visible = entries.filter((e) => [e.title, name(e.snapshot.pageID), plainFiledText(e.snapshot.document)].join("\n").toLowerCase().includes(query));
+      get2("filed-count").textContent = `${visible.length} archived`;
+      if (!visible.length) list.textContent = query ? "No matching notes" : "No archives yet. Click the archive icon beside the page name to save a note here.";
+      for (const entry of visible) {
+        const button = document.createElement("button");
+        button.className = "menu-action";
+        const label = document.createElement("strong");
+        label.textContent = entry.title;
+        const date = document.createElement("small");
+        date.textContent = `${name(entry.snapshot.pageID)} \xB7 ${new Date(entry.date).toLocaleDateString()}`;
+        button.append(label, date);
+        list.append(button);
+        button.onclick = () => openPreview(entry);
+      }
+    }
+    search2.oninput = renderList;
+    const isFiledTabVisible = () => surfaces2.current === "history-panel" && !get2("history-tab-filed").hidden;
+    function openList(focusSearch = true) {
+      hideToast();
+      const generation = ++loadGeneration;
+      search2.value = "";
+      entries = [];
+      renderList();
+      list.textContent = "Loading\u2026";
+      if (focusSearch) search2.focus();
+      void bridge2.request("listFiledPages").then((items) => {
+        if (generation === loadGeneration && isFiledTabVisible()) {
+          entries = items;
+          renderList();
+        }
+      }).catch((error) => {
+        if (generation === loadGeneration && isFiledTabVisible()) list.textContent = error.message;
+      });
+    }
+    function openEntry(entry, all) {
+      hideToast();
+      loadGeneration++;
+      search2.value = "";
+      entries = all;
+      openPreview(entry);
+    }
+    restoreButton.onclick = () => {
+      if (!selection || busy2()) return;
+      const { id, snapshot } = selection;
+      void confirmRestore(
+        "Restore to \u201C" + name(snapshot.pageID) + "\u201D?",
+        "Anything on the original page will be archived first.",
+        "Restore to original page",
+        () => restore(snapshot.pageID, id, false)
+      ).then((ok) => {
+        if (ok) surfaces2.close();
+      });
+    };
+    deleteButton.onclick = () => {
+      if (!selection || busy2()) return;
+      const target = selection;
+      void confirmRestore(
+        "Delete this archive?",
+        `\u201C${target.title}\u201D will be permanently deleted. Your seven pages will stay as they are.`,
+        "Delete archive",
+        async () => {
+          await bridge2.request("deleteFiledPage", { id: target.id });
+          loadGeneration++;
+          entries = entries.filter((item) => item.id !== target.id);
+        },
+        "Deleting\u2026"
+      ).then((ok) => {
+        if (ok) renderList();
+      });
+    };
+    return {
+      openList,
+      openEntry,
+      changed() {
+        const session = workspace2.active;
+        turnButton.hidden = !session || !describeNote(session.editor.getJSON()).hasContent;
+        if (!emptyToast.hidden || undo2 && session !== undo2.session) hideToast();
+      }
+    };
+  }
+  var init_filedPages = __esm({
+    "Web/src/filedPages.ts"() {
       "use strict";
-      NativeBridge = class {
-        constructor(post) {
-          this.post = post;
+      init_notePresentation();
+      init_documentPreview();
+      init_surfaces();
+    }
+  });
+
+  // Web/src/guideFireworks.ts
+  function showFireworks(container) {
+    const width = container.clientWidth, height = container.clientHeight;
+    if (!width || !height || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const scale = window.devicePixelRatio;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    canvas.className = "guide-fireworks";
+    canvas.setAttribute("aria-hidden", "true");
+    container.querySelector(".guide-fireworks")?.remove();
+    container.append(canvas);
+    ctx.scale(scale, scale);
+    ctx.lineCap = "round";
+    const top = 154, room = height - top - 44;
+    const radius = Math.min(width * 0.215, room * 0.35, 130);
+    const colors = ["#ff6588", "#ff9444", "#ffca28", "#2ddbb2", "#3bbaff", "#ae85ff", "#ff73cb"];
+    const bursts = [
+      { x: 0.22, y: 0.35, size: 0.84, delay: 0, rays: 32, hues: [0, 2, 6, 1, 5] },
+      { x: 0.78, y: 0.3, size: 0.77, delay: 260, rays: 32, hues: [4, 3, 5, 2, 6] },
+      { x: 0.5, y: 0.54, size: 1, delay: 560, rays: 44, hues: [2, 0, 5, 4, 6, 3, 1] }
+    ];
+    const star = new Path2D("M0 -1 Q.1 -.1 .82 0 Q.1 .1 0 1 Q-.1 .1 -.82 0 Q-.1 -.1 0 -1");
+    const twinkle = (x2, y2, r, color) => {
+      ctx.save();
+      ctx.translate(x2, y2);
+      ctx.scale(r, r);
+      ctx.fillStyle = ctx.shadowColor = color;
+      ctx.shadowBlur = 5 * scale;
+      ctx.fill(star);
+      ctx.scale(0.44, 0.44);
+      ctx.fillStyle = "#fffbd5";
+      ctx.fill(star);
+      ctx.restore();
+    };
+    const liftTime = 180, burstTime = liftTime + 920;
+    const duration = bursts[bursts.length - 1].delay + burstTime;
+    const start = performance.now();
+    const cleanup = setTimeout(() => canvas.remove(), duration);
+    const frame = (now) => {
+      const elapsed = now - start;
+      if (!canvas.isConnected || elapsed >= duration) {
+        clearTimeout(cleanup);
+        canvas.remove();
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+      for (const { x: x2, y: y2, size, delay, rays, hues } of bursts) {
+        const age = elapsed - delay;
+        if (age < 0 || age >= burstTime) continue;
+        const spread = radius * size;
+        ctx.save();
+        ctx.translate(width * x2, top + room * y2);
+        const lift3 = Math.max(0, 1 - age / liftTime);
+        const flash = Math.max(0, 1 - Math.abs(age - liftTime) / 220);
+        if (flash > 0) {
+          ctx.globalAlpha = Math.min(1, flash * 2.5);
+          twinkle(0, spread * 1.18 * lift3 * lift3, 4 + 14 * flash, colors[hues[0]]);
         }
-        post;
-        onCommand = () => {
-        };
-        pending = /* @__PURE__ */ new Map();
-        counter = 0;
-        disposed = false;
-        send(message) {
-          if (!this.disposed) this.post(message);
+        for (let i2 = 0; i2 < rays && age > liftTime; i2++) {
+          const t = (age - liftTime) / (770 + i2 % 6 * 30);
+          if (t >= 1) continue;
+          const angle = i2 * 2 * Math.PI / rays + delay * 2e-3;
+          const distance = spread * (0.61 + i2 * 7 % 13 / 30);
+          const dx = Math.cos(angle) * distance, dy = Math.sin(angle) * distance;
+          const travel = 1 - Math.exp(-4.6 * t);
+          const tail = Math.max(0, t - 0.16);
+          const from2 = 1 - Math.exp(-4.6 * tail);
+          const px = dx * travel, py = dy * travel + spread * 0.48 * t * t;
+          const tx = dx * from2, ty = dy * from2 + spread * 0.48 * tail * tail;
+          const color = colors[hues[i2 % hues.length]];
+          const trail = ctx.createLinearGradient(tx, ty, px, py);
+          trail.addColorStop(0, color + "00");
+          trail.addColorStop(1, color);
+          ctx.globalAlpha = Math.min(1, (1 - t) * 1.9);
+          ctx.strokeStyle = trail;
+          ctx.lineWidth = i2 % 2 ? 1.7 : 2.6;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+          if (i2 % 4 === 0) {
+            twinkle(px, py, 8 * Math.sin(Math.PI * t), color);
+          } else {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(px, py, i2 % 2 ? 1.8 : 2.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha *= 0.55 + 0.45 * Math.sin(i2 + 22 * t);
+            ctx.fillStyle = "#ffbf36";
+            ctx.beginPath();
+            ctx.arc(px * 0.55, py * 0.55 + spread * 0.16 * t * t, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
-        request(type, payload, timeoutMs = 1e4) {
-          if (this.disposed) return Promise.reject(Error("Disconnected"));
-          const requestID = `web-${++this.counter}`;
-          return new Promise((resolve, reject) => {
-            const timer = timeoutMs === null ? void 0 : setTimeout(() => {
-              this.pending.delete(requestID);
-              reject(Error("Request timed out"));
-            }, timeoutMs);
-            this.pending.set(requestID, { resolve: (value) => resolve(value), reject, timer });
-            try {
-              this.post({ type, requestID, payload });
-            } catch (error) {
-              clearTimeout(timer);
-              this.pending.delete(requestID);
-              reject(error);
-            }
-          });
-        }
-        receive(value) {
-          if (this.disposed || !value || typeof value !== "object" || Array.isArray(value)) return;
-          const message = value;
-          if (typeof message.type !== "string") return;
-          const request = typeof message.requestID === "string" ? this.pending.get(message.requestID) : void 0;
-          if (request) {
-            clearTimeout(request.timer);
-            this.pending.delete(message.requestID);
-            if (message.ok === true) request.resolve(message.payload);
-            else request.reject(Error(typeof message.error === "string" ? message.error : "Operation failed"));
-          } else this.onCommand(message);
-        }
-        dispose() {
-          this.disposed = true;
-          this.pending.forEach((request) => {
-            clearTimeout(request.timer);
-            request.reject(Error("Disconnected"));
-          });
-          this.pending.clear();
-        }
-      };
+        ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  var init_guideFireworks = __esm({
+    "Web/src/guideFireworks.ts"() {
+      "use strict";
+    }
+  });
+
+  // Web/src/guide.ts
+  function setupGuide(save, close2, addTask) {
+    const card = document.querySelector("#guide");
+    const steps = [
+      ["pages", "Seven dots, seven pages", "Hover over a dot to preview its page. Click to stay. Click a page name to rename it."],
+      ["float", "Float or collapse a note", windows3 ? "Drag the top to float the note. Click the button next to the pin to dock or undock it. Double-click empty toolbar space to collapse, then hover to check off tasks." : "Drag the top to float the note. Click the button next to the pin to dock or undock it. Double-click empty toolbar space to collapse, then hover to check off tasks."],
+      ["theme", "Pick a theme", "Click the palette, then hover over a paper sample to preview it. Click to choose or press Esc to cancel."],
+      ["task", "Your first task", "Type [] and a space at the start of a line or click Add task. Choose Finish to start writing instead."]
+    ];
+    const previous = card.querySelector("#guide-prev");
+    const next = card.querySelector("#guide-next");
+    const skip = card.querySelector("#guide-skip");
+    let step = -1;
+    function finish() {
+      if (step < 0) return;
+      step = -1;
+      card.hidden = true;
+      delete document.body.dataset.guide;
+      save({ guideSeen: true });
+    }
+    function show(index) {
+      const [id, title, description] = steps[index];
+      step = index;
+      document.body.dataset.guide = id;
+      card.querySelector("#guide-progress").textContent = `${index + 1} / ${steps.length}`;
+      card.querySelector("strong").textContent = title;
+      card.querySelector("p").textContent = description;
+      previous.hidden = index === 0;
+      next.textContent = id === "task" ? "Add task" : "Next";
+      skip.textContent = id === "task" ? "Finish" : "Skip";
+      card.hidden = false;
+    }
+    function advance(id) {
+      const target = id === "fold" ? "float" : id;
+      if (steps[step]?.[0] === target && step + 1 < steps.length) show(step + 1);
+    }
+    function tryInsertExample() {
+      if (steps[step]?.[0] !== "task") return false;
+      if (addTask("You finished the tour. Happy jotting!")) {
+        finish();
+        showFireworks(card.parentElement);
+      }
+      return true;
+    }
+    previous.addEventListener("click", () => {
+      if (step > 0) show(step - 1);
+    });
+    next.addEventListener("click", () => {
+      if (step < 0) return;
+      if (step < steps.length - 1) show(step + 1);
+      else tryInsertExample();
+    });
+    skip.addEventListener("click", () => {
+      const completed = steps[step]?.[0] === "task";
+      finish();
+      if (completed) showFireworks(card.parentElement);
+    });
+    document.querySelector("#guide-replay").addEventListener("click", () => {
+      close2();
+      show(0);
+    });
+    const art = document.querySelector("#show-art");
+    art.addEventListener("change", () => save({ decorations: art.checked }));
+    return {
+      start: () => show(0),
+      finish,
+      advance,
+      tryInsertExample,
+      get active() {
+        return step >= 0;
+      },
+      render(settings2) {
+        art.checked = settings2.decorations;
+      }
+    };
+  }
+  var init_guide = __esm({
+    "Web/src/guide.ts"() {
+      "use strict";
+      init_platform();
+      init_guideFireworks();
+    }
+  });
+
+  // Web/src/pageDock.ts
+  function setupPageDock(tabs2) {
+    const buttons = [...tabs2.querySelectorAll(".page-tab")];
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let pointerX;
+    let focused;
+    const render2 = () => {
+      frame = 0;
+      const origin = tabs2.getBoundingClientRect().left;
+      const center = pointerX === void 0 && focused ? origin + focused.offsetLeft + focused.offsetWidth / 2 : pointerX;
+      for (const button of buttons) {
+        const distance = center === void 0 ? Infinity : Math.abs(center - origin - button.offsetLeft - button.offsetWidth / 2);
+        const influence = reduced?.matches ? 0 : distance < 64 ? (1 + Math.cos(Math.PI * distance / 64)) / 2 : 0;
+        button.style.setProperty("--dock-scale", String(1 + 0.2 * influence));
+        button.style.setProperty("--dock-lift", `${-1.5 * influence}px`);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render2);
+    };
+    tabs2.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      pointerX = event.clientX;
+      schedule();
+    });
+    tabs2.addEventListener("pointerleave", () => {
+      pointerX = void 0;
+      schedule();
+    });
+    tabs2.addEventListener("pointercancel", () => {
+      pointerX = void 0;
+      schedule();
+    });
+    tabs2.addEventListener("focusin", (event) => {
+      focused = buttons.find((button) => button === event.target && button.matches(":focus-visible"));
+      schedule();
+    });
+    tabs2.addEventListener("focusout", () => {
+      focused = void 0;
+      schedule();
+    });
+    reduced?.addEventListener?.("change", schedule);
+  }
+  var init_pageDock = __esm({
+    "Web/src/pageDock.ts"() {
+      "use strict";
     }
   });
 
@@ -26659,6 +27387,9 @@ ${prefix}
         maximum;
         pending = /* @__PURE__ */ new Map();
         compositionWaiters = [];
+        needsFlush(revision) {
+          return !this.disposed && (this.composing || revision > this.savedRevision);
+        }
         state(status2, error) {
           this.status = status2;
           this.error = error;
@@ -26709,8 +27440,14 @@ ${prefix}
           if (existing) return existing;
           if (this.contentRevision > this.savedRevision) this.state("saving");
           const promise = this.persist(next).then((receipt) => {
-            if (receipt.pageID !== next.pageID || receipt.revision < next.revision) throw Error("Save receipt mismatch");
-            this.savedRevision = Math.max(this.savedRevision, receipt.revision);
+            if (next.revision <= this.savedRevision) return;
+            if (receipt.pageID !== next.pageID) throw Error("Save receipt mismatch");
+            if (receipt.ignored || receipt.revision !== next.revision) {
+              const newer = receipt.revision > next.revision && this.pending.get(receipt.revision);
+              if (newer) return newer;
+              throw Error("Your page changed. Save again.");
+            }
+            this.savedRevision = next.revision;
             if (!this.disposed && (this.snapshot().revision <= this.savedRevision || this.status !== "error")) {
               this.state(this.contentRevision <= this.savedRevision ? "saved" : "dirty");
             }
@@ -26768,12 +27505,31 @@ ${prefix}
         onStatus = () => {
         };
         sessions = /* @__PURE__ */ new Map();
+        widgetWrites = /* @__PURE__ */ new Set();
+        widgetQueue = Promise.resolve();
+        get failedSession() {
+          if (this.active?.coordinator.status === "error") return this.active;
+          return [...this.sessions.values()].find((session) => session.coordinator.status === "error");
+        }
         switching;
+        get changingPage() {
+          return !!(this.switching || this.restoration);
+        }
+        get needsFlush() {
+          if (this.changingPage || this.widgetWrites.size) return true;
+          for (const session of this.sessions.values()) {
+            if (session.coordinator.needsFlush(session.revision)) return true;
+          }
+          return false;
+        }
+        scrollPosition(pageID) {
+          return this.sessions.get(pageID)?.scrollTop;
+        }
         restoration;
         requestedPage;
         onScroll = () => {
           const session = this.active;
-          if (!session || session.scrollTop === this.container.scrollTop) return;
+          if (!session?.editor.isEditable || session.scrollTop === this.container.scrollTop) return;
           session.scrollTop = this.container.scrollTop;
           session.revision++;
           session.coordinator.changed(true);
@@ -26802,7 +27558,7 @@ ${prefix}
           try {
             if (previous) {
               await this.flushSession(previous);
-              previous.editor.setEditable(false);
+              previous.editor.setEditable(false, false);
               previous.scrollTop = this.container.scrollTop;
             }
             let session = this.sessions.get(pageID);
@@ -26813,21 +27569,21 @@ ${prefix}
             if (previous) previous.host.hidden = true;
             this.active = session;
             session.host.hidden = false;
-            session.editor.setEditable(true);
+            session.editor.setEditable(true, false);
             this.container.scrollTop = session.scrollTop;
             this.onChange();
             this.onStatus(session.coordinator.status, session.coordinator.error);
             session.editor.commands.focus(void 0, { scrollIntoView: false });
           } catch (error) {
-            previous?.editor.setEditable(true);
+            previous?.editor.setEditable(true, false);
             previous?.editor.commands.focus(void 0, { scrollIntoView: false });
             throw error;
           }
         }
         createSession(pageID, loaded) {
-          const host = document.createElement("div");
-          host.hidden = true;
-          this.container.append(host);
+          const host2 = document.createElement("div");
+          host2.hidden = true;
+          this.container.append(host2);
           let session;
           const changed = () => {
             if (!session) return;
@@ -26838,12 +27594,12 @@ ${prefix}
               this.onEdit();
             }
           };
-          const editor = createNoteEditor(host, changed);
-          editor.setEditable(false);
+          const editor = createNoteEditor(host2, changed);
+          editor.setEditable(false, false);
           try {
             if (loaded.snapshot) {
               if (loaded.snapshot.pageID !== pageID) throw Error("Page mismatch");
-              editor.commands.setContent(loaded.snapshot.document, { emitUpdate: false, errorOnInvalidContent: true });
+              editor.chain().setMeta("addToHistory", false).setContent(loaded.snapshot.document, { emitUpdate: false, errorOnInvalidContent: true }).run();
               const { anchor, head } = loaded.snapshot.selection;
               const max = editor.state.doc.content.size;
               editor.commands.setTextSelection({ from: Math.max(1, Math.min(anchor, max)), to: Math.max(1, Math.min(head, max)) });
@@ -26862,7 +27618,7 @@ ${prefix}
             });
             session = {
               pageID,
-              host,
+              host: host2,
               editor,
               revision: loaded.snapshot?.revision ?? 0,
               recovered: loaded.recovered,
@@ -26871,10 +27627,10 @@ ${prefix}
             };
             const current = session;
             current.coordinator = new SaveCoordinator(snapshot, this.persist, (state, error) => {
-              if (this.active === current) this.onStatus(state, error);
+              if (this.active === current || state === "error" || state === "saved") this.onStatus(state, error);
             });
             editor.on("selectionUpdate", () => {
-              if (this.active === current && !editor.view.composing) {
+              if (this.active === current && editor.isEditable && !editor.view.composing) {
                 current.revision++;
                 current.coordinator.changed(true);
               }
@@ -26884,7 +27640,7 @@ ${prefix}
             return current;
           } catch (error) {
             editor.destroy();
-            host.remove();
+            host2.remove();
             throw error;
           }
         }
@@ -26904,6 +27660,10 @@ ${prefix}
           if (this.restoration) await this.restoration;
           if (this.switching) await this.switching;
           if (this.active) await this.flushSession(this.active);
+          while (this.widgetWrites.size) await Promise.allSettled(this.widgetWrites);
+          for (const session of this.sessions.values()) {
+            if (session.coordinator.needsFlush(session.revision)) await this.flushSession(session);
+          }
         }
         restoreActive(restore) {
           if (this.restoration || this.switching || !this.active) return Promise.reject(Error("Another operation is in progress"));
@@ -26937,6 +27697,38 @@ ${prefix}
             this.restoration = void 0;
           });
           return this.restoration;
+        }
+        // Small组件or折叠面板按文档顺序定位To-do，串行排队避免并发勾选引起Version号竞态。
+        async toggleFromWidget(pageID, revision, index) {
+          const run3 = this.widgetQueue.catch(() => {
+          }).then(() => this.applyWidgetToggle(pageID, revision, index));
+          this.widgetQueue = run3;
+          this.widgetWrites.add(run3);
+          try {
+            await run3;
+          } finally {
+            this.widgetWrites.delete(run3);
+          }
+        }
+        async applyWidgetToggle(pageID, revision, index) {
+          if (!/^page-[1-7]$/.test(pageID) || this.changingPage) throw Error("Switching pages");
+          let session = this.sessions.get(pageID);
+          if (!session) {
+            const loaded = await this.load(pageID);
+            if (this.switching || this.restoration) throw Error("Switching pages");
+            session = this.sessions.get(pageID) ?? this.createSession(pageID, loaded);
+            this.sessions.set(pageID, session);
+          }
+          const { editor } = session;
+          if (editor.view.composing || revision !== session.revision) throw Error("\u4FBF\u7B7E\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u5237\u65B0\u6458\u8981\u540ERetry");
+          let position = -1, number = 0;
+          editor.state.doc.descendants((node, pos) => {
+            if (node.type.name === "taskItem" && number++ === index) position = pos;
+          });
+          const item = position >= 0 ? editor.state.doc.nodeAt(position) : null;
+          if (!item) throw Error("Task not found");
+          editor.view.dispatch(editor.state.tr.setNodeMarkup(position, void 0, { ...item.attrs, checked: !item.attrs.checked }));
+          await session.coordinator.flush();
         }
         replaceAll(restore) {
           if (this.restoration || this.switching || !this.active) return Promise.reject(Error("Another operation is in progress"));
@@ -26989,52 +27781,25 @@ ${prefix}
     }
   });
 
-  // Web/node_modules/@tiptap/pm/model/index.ts
-  var init_model2 = __esm({
-    "Web/node_modules/@tiptap/pm/model/index.ts"() {
-      init_dist2();
-    }
-  });
-
-  // Web/src/documentPreview.ts
-  function renderDocumentPreview(host, document2) {
-    const schema2 = getSchema(noteExtensions());
-    const node = schema2.nodeFromJSON(document2);
-    node.check();
-    const content = window.document.createElement("div");
-    content.className = "tiptap preview-document";
-    content.append(DOMSerializer.fromSchema(schema2).serializeFragment(node.content));
-    content.querySelectorAll("input").forEach((input) => {
-      input.disabled = true;
-      input.tabIndex = -1;
-      input.setAttribute("aria-label", `${input.checked ? "Done" : "Open"} task \u2014 ${input.closest("li")?.textContent?.trim() || "Empty task"}`);
-    });
-    content.querySelectorAll("a").forEach((link) => {
-      link.removeAttribute("href");
-      link.tabIndex = -1;
-    });
-    if (!node.textContent && node.childCount === 1 && node.firstChild?.type.name === "paragraph") content.textContent = "Empty page";
-    host.replaceChildren(content);
-  }
-  var init_documentPreview = __esm({
-    "Web/src/documentPreview.ts"() {
-      "use strict";
-      init_dist11();
-      init_model2();
-      init_editor();
-    }
-  });
-
   // Web/src/history.ts
-  function showHistory(entries, restore, onClose, surfaces2, name) {
+  function beginHistoryLoad() {
+    for (const id of ["history-previous", "history-next", "restore-history"]) {
+      const button = document.getElementById(id);
+      button.disabled = true;
+      button.onclick = null;
+    }
+    for (const id of ["history-page-label", "history-date", "history-preview"]) document.getElementById(id).replaceChildren();
+    document.getElementById("history-message").textContent = "Loading versions\u2026";
+  }
+  function showHistory(entries, restore, onRestored, surfaces2, name) {
     const preview = document.querySelector("#history-preview");
     const action = document.querySelector("#restore-history");
-    const cancel = document.querySelector("#close-history");
     const message = document.querySelector("#history-message");
     const previous = document.querySelector("#history-previous");
     const next = document.querySelector("#history-next");
+    const pageLabel = document.querySelector("#history-page-label");
     let selected = 0;
-    document.querySelector("#history-title").textContent = `Version history \xB7 ${name}`;
+    if (pageLabel) pageLabel.textContent = `${name} \xB7 Last 10 versions`;
     message.textContent = entries.length ? "Your current page will be backed up. You can also copy text from here." : "No versions yet.Edit a note to create a version.";
     const select = () => {
       action.disabled = !entries.length;
@@ -27056,11 +27821,6 @@ ${prefix}
         select();
       }
     };
-    const close2 = () => {
-      surfaces2.show("notes");
-      onClose();
-    };
-    cancel.onclick = close2;
     action.onclick = () => {
       const entry = entries[selected];
       if (!entry) return;
@@ -27068,48 +27828,17 @@ ${prefix}
 A backup will be created first.`, "Restore version", () => restore(entry.id)).then((restored) => {
         if (restored) {
           surfaces2.close(false);
-          onClose();
+          onRestored();
         }
       });
     };
     select();
-    surfaces2.show("history-panel", "notes");
-    surfaces2.onBack = close2;
   }
   var init_history3 = __esm({
     "Web/src/history.ts"() {
       "use strict";
       init_documentPreview();
       init_surfaces();
-    }
-  });
-
-  // Web/src/notePresentation.ts
-  function describeNote(document2) {
-    if (!document2) return { title: "", hasContent: false };
-    const lines = [];
-    const text = (node) => node.type === "hardBreak" ? "\n" : (node.text ?? "") + (node.content ?? []).map(text).join("");
-    const visit = (node) => {
-      if (["paragraph", "heading", "codeBlock"].includes(node.type ?? "")) lines.push(text(node));
-      else node.content?.forEach(visit);
-    };
-    visit(document2);
-    const title = lines.join("\n").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
-    const empty2 = document2.content?.every((node) => node.type === "paragraph" && !text(node).trim());
-    return { title: Array.from(title).slice(0, 48).join(""), hasContent: !empty2 };
-  }
-  function exportName(title, fallback) {
-    const clean = title.replace(/[\x00-\x1f\x7f/\\:*?"<>|]/g, "-").replace(/^[.\s-]+|[.\s-]+$/g, "");
-    let name = "";
-    for (const character of Array.from(clean || fallback).slice(0, 60)) {
-      if (new TextEncoder().encode(name + character).length > 210) break;
-      name += character;
-    }
-    return `${name}.md`;
-  }
-  var init_notePresentation = __esm({
-    "Web/src/notePresentation.ts"() {
-      "use strict";
     }
   });
 
@@ -27131,7 +27860,19 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
     });
     return matches2;
   }
+  function snippetAround(text, query) {
+    const needle = query.trim();
+    if (!needle) return void 0;
+    const index = text.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase());
+    if (index < 0) return void 0;
+    const matched = text.slice(index, index + needle.length);
+    return {
+      text: matched,
+      snippet: Array.from(text.slice(0, index)).slice(-16).join("") + matched + Array.from(text.slice(index + matched.length)).slice(0, 24).join("")
+    };
+  }
   function setupSearch(load, jump, onError, onClose = () => {
+  }, loadFiled = async () => [], openFiled = () => {
   }) {
     const panel = document.querySelector("#search-panel");
     const input = document.querySelector("#search-input");
@@ -27140,9 +27881,13 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
     const status2 = document.querySelector("#search-status");
     let generation = 0, selected = 0, jumping = false;
     let timer;
+    let loading = false, enterPending = false;
     const close2 = (jumped = false) => {
       generation++;
       clearTimeout(timer);
+      timer = void 0;
+      enterPending = false;
+      loading = false;
       const wasOpen = !panel.hidden;
       panel.hidden = true;
       if (wasOpen) onClose(jumped);
@@ -27156,54 +27901,100 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
       });
       rows[selected]?.scrollIntoView?.({ block: "nearest" });
     };
-    const refresh = async () => {
-      const current = ++generation, query = input.value;
+    const openSelected = () => results.querySelectorAll("button")[selected]?.click();
+    const appendRow = (index, label, snippetText, matchedText, onClick) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const name = document.createElement("small");
+      name.textContent = label;
+      const snippet = document.createElement("p");
+      const offset = snippetText.toLocaleLowerCase().indexOf(matchedText.toLocaleLowerCase());
+      if (offset >= 0) {
+        snippet.append(document.createTextNode(snippetText.slice(0, offset)));
+        const mark = document.createElement("mark");
+        mark.textContent = snippetText.slice(offset, offset + matchedText.length);
+        snippet.append(mark, document.createTextNode(snippetText.slice(offset + matchedText.length)));
+      } else {
+        snippet.textContent = snippetText;
+      }
+      button.append(name, snippet);
+      button.onfocus = () => select(index);
+      button.onclick = onClick;
+      results.append(button);
+    };
+    const refresh = async (openFirst = false) => {
+      clearTimeout(timer);
+      timer = void 0;
+      enterPending = openFirst;
+      loading = false;
+      const current = ++generation, query = input.value.trim();
       results.replaceChildren();
       selected = 0;
-      if (!query.trim()) {
+      if (!query) {
         status2.textContent = "Type to search";
         return;
       }
+      loading = true;
       status2.textContent = "Searching\u2026";
       try {
-        const pages2 = await load(scope.value === "all");
-        if (current !== generation || panel.hidden) return;
         let count2 = 0;
         const unavailable = [];
-        for (const page of pages2) {
-          if (page.error) {
-            unavailable.push(page.name);
-            continue;
-          }
-          if (!page.document) continue;
-          for (const match of searchDocument(page.document, query)) {
+        if (scope.value === "filed") {
+          const filed2 = await loadFiled();
+          if (current !== generation || panel.hidden) return;
+          for (const entry of filed2) {
             if (count2 >= 100) break;
-            const index = count2++;
-            const button = document.createElement("button");
-            button.type = "button";
-            const name = document.createElement("small");
-            name.textContent = page.name;
-            const snippet = document.createElement("p");
-            const offset = match.snippet.toLocaleLowerCase().indexOf(match.text.toLocaleLowerCase());
-            snippet.append(document.createTextNode(match.snippet.slice(0, offset)));
-            const mark = document.createElement("mark");
-            mark.textContent = match.snippet.slice(offset, offset + match.text.length);
-            snippet.append(mark, document.createTextNode(match.snippet.slice(offset + match.text.length)));
-            button.append(name, snippet);
-            button.onfocus = () => select(index);
-            button.onclick = () => {
-              if (jumping) return;
-              jumping = true;
-              results.inert = true;
-              void jump(page.id, match).then(() => close2(true)).catch((error) => {
-                onError(error);
-                void refresh();
-              }).finally(() => {
-                jumping = false;
-                results.inert = false;
-              });
+            const preview = () => {
+              if (jumping || current !== generation || panel.hidden) return;
+              close2(false);
+              openFiled(entry, filed2);
             };
-            results.append(button);
+            const docMatches = searchDocument(entry.snapshot.document, query);
+            if (docMatches.length) {
+              for (const match of docMatches) {
+                if (count2 >= 100) break;
+                const index = count2++;
+                appendRow(index, entry.title, match.snippet, match.text, preview);
+              }
+            } else {
+              const titleMatch = snippetAround(entry.title, query);
+              const pageMatch = snippetAround(entry.pageName, query);
+              if (titleMatch || pageMatch) {
+                const index = count2++;
+                const hit = titleMatch ?? pageMatch;
+                appendRow(index, entry.pageName, titleMatch ? hit.snippet : entry.title, hit.text, preview);
+              }
+            }
+          }
+        } else {
+          const pages2 = await load(scope.value === "all");
+          if (current !== generation || panel.hidden) return;
+          for (const page of pages2) {
+            if (page.error) {
+              unavailable.push(page.name);
+              continue;
+            }
+            if (!page.document) continue;
+            for (const match of searchDocument(page.document, query)) {
+              if (count2 >= 100) break;
+              const index = count2++;
+              appendRow(index, page.name, match.snippet, match.text, () => {
+                if (jumping || current !== generation || panel.hidden) return;
+                jumping = true;
+                results.inert = true;
+                void jump(page.id, match).then(() => {
+                  if (current === generation) close2(true);
+                }).catch((error) => {
+                  if (current === generation && !panel.hidden) {
+                    onError(error);
+                    void refresh();
+                  }
+                }).finally(() => {
+                  jumping = false;
+                  results.inert = false;
+                });
+              });
+            }
           }
         }
         select(0);
@@ -27214,16 +28005,23 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
           empty2.textContent = `No matches for \u201C${query}\u201D. Try a different search.`;
           results.append(empty2);
         }
+        if (enterPending) openSelected();
       } catch (error) {
-        if (current === generation) {
+        if (current === generation && !panel.hidden) {
           status2.textContent = "Search failed. Try again.";
           onError(error);
         }
+      } finally {
+        if (current === generation) loading = enterPending = false;
       }
     };
     input.addEventListener("input", () => {
       generation++;
       clearTimeout(timer);
+      loading = enterPending = false;
+      results.replaceChildren();
+      selected = 0;
+      status2.textContent = input.value.trim() ? "Searching\u2026" : "Type to search";
       timer = setTimeout(() => {
         void refresh();
       }, 120);
@@ -27250,7 +28048,10 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
       }
       if (event.key === "Enter" && event.target === input) {
         event.preventDefault();
-        results.querySelectorAll("button")[selected]?.click();
+        if (jumping) return;
+        if (timer !== void 0) void refresh(true);
+        else if (loading) enterPending = true;
+        else openSelected();
       }
     });
     document.querySelector("#search-close").addEventListener("click", () => {
@@ -27281,6 +28082,7 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
     const schema2 = getSchema(noteExtensions());
     try {
       for (const note of archive.notes) schema2.nodeFromJSON(note.document).check();
+      for (const filed2 of archive.filedPages ?? []) schema2.nodeFromJSON(filed2.snapshot.document).check();
     } catch {
       throw Error("Unsupported backup. Notes unchanged.");
     }
@@ -27293,8 +28095,11 @@ A backup will be created first.`, "Restore version", () => restore(entry.id)).th
     const list = document.querySelector("#archive-pages");
     const content = document.querySelector("#archive-document");
     const title = document.querySelector("#archive-title");
+    const filedCount = preview.archive.filedPages?.length ?? 0;
+    const filedAction = preview.archive.filedPages == null ? "keep your current archives" : filedCount === 0 ? "clear all current archives" : "replace your current archives";
+    const impact = `This will replace all seven pages and their names, and ${filedAction}. A backup will be created first.`;
     document.querySelector("#archive-description").textContent = `Full backup \xB7 ${new Date(preview.archive.createdAt).toLocaleString("zh-CN")}
-All text, formatting and page names`;
+` + (filedCount > 0 ? `All pages, page names and ${filedCount} archived notes` : "All text, formatting and page names");
     let detail = false;
     const overview = () => {
       detail = false;
@@ -27302,8 +28107,8 @@ All text, formatting and page names`;
       list.hidden = false;
       content.hidden = true;
       confirm.hidden = false;
-      reselect.textContent = "Back to backups";
-      message.textContent = "All pages will be backed up before replacement.";
+      reselect.textContent = "Back to Settings";
+      message.textContent = impact;
     };
     const schema2 = getSchema(noteExtensions());
     list.replaceChildren();
@@ -27343,10 +28148,10 @@ All text, formatting and page names`;
       list.append(row);
     }
     overview();
-    surfaces2.show("archive-panel", "backup-panel");
+    surfaces2.show("archive-panel", "settings");
     return new Promise((resolve) => {
       const close2 = () => {
-        surfaces2.show("backup-panel", "notes");
+        surfaces2.show("settings", "notes");
         resolve();
       };
       const back = () => {
@@ -27357,7 +28162,7 @@ All text, formatting and page names`;
       reselect.onclick = back;
       surfaces2.onBack = back;
       confirm.onclick = () => {
-        void confirmRestore("Replace all seven pages?", "All seven pages will be replaced.\nA backup will be created first.", "Back up and restore", restore).then((restored) => {
+        void confirmRestore("Replace all seven pages?", impact, "Back up and restore", restore).then((restored) => {
           if (restored) {
             surfaces2.close(false);
             resolve();
@@ -27380,77 +28185,91 @@ All text, formatting and page names`;
 
   // Web/src/main.ts
   var main_exports = {};
+  __export(main_exports, {
+    busy: () => busy,
+    saveSettings: () => saveSettings,
+    settings: () => settings,
+    workspace: () => workspace
+  });
   async function refreshPageOverview() {
+    const generation = ++overviewGeneration;
     const overview = await bridge.request("listPages");
-    if (!Array.isArray(overview)) return;
+    if (generation !== overviewGeneration || !Array.isArray(overview)) return;
     for (const page of overview) if (page.pageID !== workspace.active?.pageID) {
-      pageOverviews.set(page.pageID, { ...describeNote(page.snapshot?.document), error: page.error });
+      const revision = page.snapshot?.revision ?? 0;
+      if ((pageOverviews.get(page.pageID)?.revision ?? 0) > revision) continue;
+      pageOverviews.set(page.pageID, {
+        ...describeNote(page.snapshot?.document),
+        error: page.error,
+        document: page.snapshot?.document,
+        scrollTop: page.snapshot?.selection?.scrollTop,
+        revision
+      });
     }
-    renderContent();
+    renderAppearance();
+    if (hoveredPageID) previewPage(hoveredPageID, true);
   }
   function setStatus(text, error = false) {
-    status.title = text;
+    const failed = workspace.failedSession;
+    statusDetail = text;
     status.dataset.error = String(error);
-    status.textContent = error ? loadFailed && !workspace.active ? "Unavailable" : workspace.active?.coordinator.status === "error" ? "Unsaved" : preferenceError ? "Settings not saved" : "Action incomplete" : text;
+    status.textContent = error ? loadFailed && !workspace.active ? "Unavailable" : failed ? "Unsaved" : preferenceError ? "Settings not saved" : "Action incomplete" : text;
     document.querySelector("#error-banner").hidden = !error;
-    document.querySelector("#error-heading").textContent = workspace.active?.coordinator.status === "error" ? "Unsaved changes" : "Action incomplete";
-    document.querySelector("#error-summary").textContent = workspace.active?.coordinator.status === "error" ? "Try saving again or export a copy first." : text;
+    document.querySelector("#error-heading").textContent = failed ? "Unsaved changes" : "Action incomplete";
+    document.querySelector("#error-summary").textContent = failed && failed !== workspace.active ? "\u300C" + pageName(settings, failed.pageID) + "\u201D has unsaved edits. Save again." : failed ? "Try saving again or export a copy first." : text;
     document.body.classList.toggle("error", error);
     retry.hidden = !error;
     document.querySelector("#error-details-button").hidden = !error;
   }
   function showError(error, retryAction) {
     const message = error instanceof Error ? error.message : "Action failed. Your note is still open.";
-    if (workspace.active?.coordinator.status !== "error" && !preferenceError) operationError = { message, retry: retryAction };
-    if (operationError) renderSaveStatus();
+    if (!workspace.failedSession && !preferenceError) operationError = { message, retry: retryAction };
+    if (operationError || workspace.failedSession) renderSaveStatus();
     else setStatus(message, true);
   }
   function renderAppearance() {
-    const dark = settings.theme === "dark" || settings.theme === "system" && systemDark;
+    guide.render(settings);
+    const dark = (previewSkin ?? settings.skin) === "moon" || settings.theme === "dark" || settings.theme === "system" && systemDark;
     document.body.classList.toggle("dark", dark);
     document.body.classList.toggle("solid", settings.reduceTransparency || systemSolid);
     const skin = previewSkin ?? settings.skin;
     document.body.dataset.skin = skin;
     document.body.classList.toggle("without-decorations", !settings.decorations);
     const family = settings.fontFamily === "auto" ? skins.find((item) => item.id === skin)?.font ?? "system" : settings.fontFamily;
-    document.body.style.setProperty("--note-font-family", family === "hand" ? '"Jot WenKai", var(--font-ui)' : family === "serif" ? '"Songti SC", "STSong", serif' : "var(--font-ui)");
+    document.body.style.setProperty("--note-font-family", family === "hand" ? '"Jot WenKai", var(--font-ui)' : family === "serif" ? '"Songti SC", "STSong", "SimSun", "\u5B8B\u4F53", serif' : "var(--font-ui)");
     document.querySelector("#font-family").value = settings.fontFamily;
     document.querySelectorAll("[data-preview-skin]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.previewSkin === settings.skin));
       button.classList.toggle("is-preview", button.dataset.previewSkin === previewSkin);
     });
-    document.querySelector("#skin-preview-status").textContent = previewSkin ? `Preview \xB7 ${skins.find((item) => item.id === previewSkin)?.name}` : "Hover to preview \xB7 Click to apply";
     document.body.style.setProperty("--editor-font", `${settings.fontSize - 2}px`);
+    renderPageHeader(previewPageID ?? workspace.active?.pageID);
     const page = pages.find((page2) => page2.id === workspace.active?.pageID) ?? pages[2];
-    document.body.style.setProperty("--page-color", dark ? page.dark : page.color);
-    document.body.style.setProperty("--page-rgb", page.rgb);
-    const index = pages.indexOf(page);
-    document.body.style.setProperty("--accent", dark ? page.dark : ["#8c6a1a", "#9a5734", "#a34260", "#7d5d93", "#6b6474", "#2d7480", "#59703f"][index]);
-    tabs.style.setProperty("--active-page", String(index));
-    document.querySelector(".page-track").hidden = !workspace.active;
-    document.querySelector("#page-index").textContent = String(index + 1).padStart(2, "0");
-    document.querySelector("#current-page-name").textContent = pageName(settings, page.id);
+    tabs.style.setProperty("--active-page", String(pages.indexOf(page)));
     document.querySelector("#notes-title").textContent = `This page \xB7 ${pageName(settings, page.id)}`;
-    tabs.querySelectorAll("button").forEach((button, index2) => {
-      button.style.setProperty("--dot", dark ? pages[index2].dark : pages[index2].color);
+    tabs.querySelectorAll("button").forEach((button, index) => {
+      button.style.setProperty("--dot", dark ? pages[index].dark : pages[index].color);
       if (button.dataset.page === workspace.active?.pageID) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
-      const summary = pageOverviews.get(pages[index2].id);
+      const summary = pageOverviews.get(pages[index].id);
       button.classList.toggle("has-content", summary?.hasContent === true);
       button.classList.toggle("unavailable", !!summary?.error);
       const title = summary?.error ? "Unavailable" : summary ? summary.title || (summary.hasContent ? "No text" : "Empty page") : "Loading";
-      button.querySelector(".tip-name").textContent = pageName(settings, pages[index2].id);
-      button.querySelector(".tip-copy").textContent = title;
-      button.setAttribute("aria-label", `Page ${index2 + 1} \xB7 ${pageName(settings, pages[index2].id)} \xB7 ${title}`);
+      button.setAttribute("aria-label", `Page ${index + 1} \xB7 ${pageName(settings, pages[index].id)} \xB7 ${title}`);
     });
     renderShortcuts();
     document.body.classList.toggle("pinned", settings.pinned);
     scheduleDragRegion();
     pin.setAttribute("aria-pressed", String(settings.pinned));
     pin.setAttribute("aria-label", settings.pinned ? "Unpin" : "Keep on top");
-    pin.title = settings.pinned ? "Unpin" : "Keep on top";
     document.querySelector("#solid-toggle").checked = settings.reduceTransparency;
-    document.querySelector("#usage-toggle").checked = settings.usageStatistics;
+    if (windows3) {
+      document.querySelector("#auto-update").checked = settings.autoUpdate === true;
+      document.querySelector("#edge-toggle").checked = settings.edgeEnabled !== false;
+      document.querySelectorAll("[data-edge-skin]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.edgeSkin === edgeSkin(settings.edgeSkin)));
+      });
+    }
     document.querySelectorAll("[data-theme]").forEach((button) => {
       button.classList.toggle("selected", button.dataset.theme === settings.theme);
       button.setAttribute("aria-pressed", String(button.dataset.theme === settings.theme));
@@ -27460,26 +28279,76 @@ All text, formatting and page names`;
       button.setAttribute("aria-pressed", String(Number(button.dataset.font) === settings.fontSize));
     });
   }
+  function renderPageHeader(pageID) {
+    const dark = document.body.classList.contains("dark");
+    const page = pages.find((page2) => page2.id === pageID) ?? pages[2];
+    document.body.style.setProperty("--page-color", dark ? page.dark : page.color);
+    document.body.style.setProperty("--page-rgb", page.rgb);
+    const index = pages.indexOf(page);
+    document.body.style.setProperty("--accent", dark ? page.dark : ["#8c6a1a", "#9a5734", "#a34260", "#7d5d93", "#6b6474", "#2d7480", "#59703f"][index]);
+    document.querySelector(".page-track").hidden = !workspace.active;
+    document.querySelector("#page-index").textContent = String(index + 1).padStart(2, "0");
+    document.querySelector("#current-page-name").textContent = pageName(settings, page.id);
+  }
+  function previewPage(id, refresh = false) {
+    const active = workspace.active;
+    const page = id ? pageOverviews.get(id) : void 0;
+    if (!active || id === active.pageID || !page || page.error || busy() || surfaces.current || active.editor.view.composing || !active.editor.isEditable) id = void 0;
+    if (previewPageID === id && !refresh) return;
+    pagePreview.replaceChildren();
+    if (id && page?.document && page.hasContent) {
+      try {
+        renderDocumentPreview(pagePreview, page.document, active?.editor.schema);
+        if (settings.hideCompleted) {
+          for (const item of pagePreview.querySelectorAll("li[data-checked=true]")) {
+            if (!item.querySelector("li[data-checked=false]")) item.classList.add("completed-folded");
+          }
+        }
+      } catch {
+        id = void 0;
+      }
+    }
+    previewPageID = id;
+    pagePreview.hidden = !id;
+    document.body.classList.toggle("previewing-page", !!id);
+    document.body.classList.toggle("previewing-empty", !!id && !page?.hasContent);
+    if (id) {
+      pagePreview.scrollTop = workspace.scrollPosition(id) ?? page?.scrollTop ?? 0;
+      const text = pagePreview.textContent ?? "";
+      document.body.classList.toggle("full-page", text.length > 88 || pagePreview.scrollHeight > pagePreview.clientHeight);
+      count.textContent = String(Array.from(text.replace(/\s/g, "")).length) + " characters";
+    } else {
+      renderPageStats();
+    }
+    renderPageHeader(id ?? active?.pageID);
+  }
   function renderContent() {
+    if (previewPageID) {
+      previewPageID = void 0;
+      pagePreview.hidden = true;
+      pagePreview.replaceChildren();
+      document.body.classList.remove("previewing-page", "previewing-empty");
+    }
+    filed.changed();
     const session = workspace.active;
-    const doc3 = session?.editor.state.doc;
     if (session) {
-      pageOverviews.set(session.pageID, describeNote(session.editor.getJSON()));
+      const documentJSON = session.editor.getJSON();
+      pageOverviews.set(session.pageID, { ...describeNote(documentJSON), document: documentJSON, scrollTop: session.scrollTop, revision: session.revision });
       setCompletedFold(session.editor, settings.hideCompleted);
-      const completed = completedSummary(session.editor.getJSON());
+      const completed = completedSummary(documentJSON);
       const toggle = document.querySelector("#completed-summary");
       toggle.hidden = completed.total === 0;
       toggle.textContent = `${settings.hideCompleted ? "Hidden" : "Done"} ${completed.total}`;
       document.querySelector("#fold-completed").textContent = settings.hideCompleted ? "Show completed" : "Hide completed";
       document.querySelector("#clear-completed").disabled = completed.removable === 0;
       document.querySelector("#clear-completed").textContent = `Remove ${completed.removable} completed tasks`;
-      if (undoCleanup && (undoCleanup.pageID !== session.pageID || undoCleanup.document !== JSON.stringify(session.editor.getJSON()))) {
+      if (undoCleanup && (undoCleanup.session !== session || undoCleanup.document !== JSON.stringify(session.editor.getJSON()))) {
         undoCleanup = void 0;
         document.querySelector("#undo-toast").hidden = true;
       }
     }
-    hint.hidden = !(doc3?.childCount === 1 && doc3.firstChild?.type.name === "paragraph" && doc3.firstChild.content.size === 0);
-    count.textContent = `${Array.from((session?.editor.getText() ?? "").replace(/\s/g, "")).length} characters`;
+    hint.hidden = !session || !isBlankPage(session.editor);
+    renderPageStats();
     renderAppearance();
     document.querySelectorAll("[data-format]").forEach((button) => {
       const active = !!session && formatActive(session.editor, button.dataset.format);
@@ -27487,16 +28356,23 @@ All text, formatting and page names`;
       button.classList.toggle("selected", active);
     });
   }
+  function renderPageStats() {
+    const session = workspace.active;
+    const doc3 = session?.editor.state.doc;
+    count.textContent = `${Array.from((session?.editor.getText() ?? "").replace(/\s/g, "")).length} characters`;
+    document.body.classList.toggle("full-page", (doc3?.textContent.length ?? 0) > 88 || (doc3?.childCount ?? 0) > 6 || (session?.editor.view.dom.lastElementChild?.getBoundingClientRect().bottom ?? 0) - (session?.editor.view.dom.getBoundingClientRect().top ?? 0) > document.querySelector("#editor").clientHeight * 0.72);
+  }
   function recordUsage() {
-    if (!settings.usageStatistics || initialLoading || Date.now() - lastUsageAttempt < 6e4) return;
+    if (windows3 || !settings.usageStatistics || initialLoading || Date.now() - lastUsageAttempt < 6e4) return;
     lastUsageAttempt = Date.now();
     void bridge.request("usageActivity").catch(() => {
     });
   }
   function renderSaveStatus() {
     const session = workspace.active;
-    const state = session?.coordinator.status ?? "saved";
-    const error = session?.coordinator.error;
+    const failed = workspace.failedSession;
+    const state = failed ? "error" : session?.coordinator.status ?? "saved";
+    const error = failed?.coordinator.error;
     if (loadFailed && !session) {
       setStatus(operationError?.message ?? "Could not load note. Try again.", true);
       retry.textContent = "Reload";
@@ -27516,11 +28392,10 @@ All text, formatting and page names`;
   function saveSettings(patch) {
     settings = { ...settings, ...patch };
     renderAppearance();
-    const next = { ...settings };
     const revision = ++preferenceRevision;
     preferenceQueue = preferenceQueue.then(async () => {
       try {
-        await bridge.request("setSettings", next);
+        await bridge.request("setSettings", { ...settings });
         if (revision === preferenceRevision) preferenceError = void 0;
       } catch (error) {
         if (revision === preferenceRevision) preferenceError = error instanceof Error ? error : Error("Could not save preferences");
@@ -27538,15 +28413,28 @@ All text, formatting and page names`;
   async function selectPage(pageID) {
     if (busy()) return;
     closePanels();
+    hoveredPageID = void 0;
     try {
       await workspace.activate(pageID);
       if (workspace.active?.pageID === pageID) {
         editingAvailable();
         saveSettings({ pageID });
+        guide.advance("pages");
       }
     } catch (error) {
+      previewPage();
       showError(error);
     }
+  }
+  function stillAtStrip(event) {
+    return !!stripPointer && Math.hypot(event.clientX - stripPointer.x, event.clientY - stripPointer.y) < 2;
+  }
+  function hoverTab(event, id) {
+    if (event.buttons || event.pointerType === "touch") return;
+    if (stillAtStrip(event)) return;
+    stripPointer = void 0;
+    hoveredPageID = id;
+    previewPage(id);
   }
   function closePanels() {
     surfaces.close(false);
@@ -27557,8 +28445,8 @@ All text, formatting and page names`;
       surfaces.close();
       return;
     }
-    surfaces.show(id, id === "settings" || id === "backup-panel" ? "notes" : void 0);
-    if (id === "skins") document.querySelector("#skins [aria-pressed=true]")?.scrollIntoView?.({ block: "nearest" });
+    surfaces.show(id, id === "settings" ? "notes" : void 0);
+    if (id === "skins") revealSelectedSkin();
   }
   function previewAppearance(skin) {
     if (skin && (busy() || surfaces.current !== "skins")) return;
@@ -27567,10 +28455,60 @@ All text, formatting and page names`;
     renderAppearance();
     void bridge.request("previewSkin", { skin: skin ?? null }).catch(showError);
   }
+  function insertCurrentTask(text) {
+    const editor = workspace.active?.editor;
+    if (busy() || workspace.changingPage || !editor?.isEditable || editor.view.composing) return false;
+    closePanels();
+    return text ? appendTask(editor, text) : insertTask(editor);
+  }
+  function switchHistoryTab(tab, preview) {
+    if (tab === "snapshots" && !workspace.active) return;
+    historyTab = tab;
+    const generation = ++historyTabGeneration;
+    document.querySelectorAll("[data-history-tab]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.historyTab === tab));
+    });
+    document.querySelector("#history-tab-filed").hidden = tab !== "filed";
+    document.querySelector("#history-tab-snapshots").hidden = tab !== "snapshots";
+    surfaces.onBack = void 0;
+    if (tab === "filed") {
+      historyOpen = false;
+      if (preview) filed.openEntry(preview.entry, preview.entries);
+      else filed.openList();
+      return;
+    }
+    const session = workspace.active;
+    historyOpen = true;
+    beginHistoryLoad();
+    void (async () => {
+      await workspace.flush();
+      if (generation !== historyTabGeneration) return;
+      const entries = await bridge.request("listHistory", { pageID: session.pageID });
+      if (generation !== historyTabGeneration || surfaces.current !== "history-panel" || historyTab !== "snapshots") return;
+      showHistory(entries, async (backupID) => {
+        await workspace.restoreActive((pageID, expectedRevision) => bridge.request("restoreHistory", { pageID, backupID, expectedRevision }));
+        void refreshPageOverview().catch(showError);
+      }, () => {
+        historyOpen = false;
+        if (!surfaces.current) workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false });
+      }, surfaces, pageName(settings, session.pageID));
+    })().catch((error) => {
+      if (generation !== historyTabGeneration) return;
+      historyOpen = false;
+      if (surfaces.current === "history-panel") document.querySelector("#history-message").textContent = error instanceof Error ? error.message : "UnavailableVersion history";
+      showError(error);
+    });
+  }
+  function openHistoryPanel(preview) {
+    if (busy() || !workspace.active || workspace.changingPage) return;
+    closePanels();
+    surfaces.show("history-panel", preview ? void 0 : "notes");
+    switchHistoryTab("filed", preview);
+  }
   async function exportNote(all = false) {
     if (busy()) return;
     const session = workspace.active;
-    if (!session) throw Error("Paragraph\u5C1A\u672A\u52A0\u8F7D\uFF0C\u65E0\u6CD5Export");
+    if (!session) throw Error("Wait for the note to load before exporting.");
     exportInProgress = true;
     exportButton.disabled = true;
     try {
@@ -27603,12 +28541,12 @@ All text, formatting and page names`;
     for (const button of document.querySelectorAll("[data-shortcut]")) {
       const id = button.dataset.shortcut;
       const key2 = id === "global" ? settings.hotKey : settings.shortcuts[id];
-      const original = id === "global" ? defaultSettings.hotKey : defaultShortcuts[id];
+      const original = id === "global" ? defaults2.hotKey : defaults2.shortcuts[id];
       if (!button.classList.contains("is-recording")) button.textContent = key2.label;
       button.disabled = hotKeyRecording;
       document.querySelector(`[data-reset-shortcut="${id}"]`).disabled = hotKeyRecording || key2.keyCode === original.keyCode && key2.modifiers === original.modifiers;
     }
-    document.querySelector("#search-button").title = `Search notes \xB7 ${settings.shortcuts.search.label}`;
+    document.querySelector("#search-button").setAttribute("aria-description", settings.shortcuts.search.label);
     document.querySelector("#export span").textContent = settings.shortcuts.export.label;
   }
   async function changeShortcut(action, button, reset2 = false) {
@@ -27633,9 +28571,8 @@ All text, formatting and page names`;
     renderShortcuts();
     feedback(reset2 ? "Resetting\u2026" : "Press a shortcut or Esc to cancel");
     try {
-      await workspace.flush();
-      await preferenceQueue;
-      const key2 = reset2 ? action === "global" ? defaultSettings.hotKey : defaultShortcuts[action] : await bridge.request("recordHotKey", void 0, null);
+      await flushAll();
+      const key2 = reset2 ? action === "global" ? defaults2.hotKey : defaults2.shortcuts[action] : windows3 ? await recordWindowsKey(bridge) : await bridge.request("recordHotKey", void 0, null);
       if (!key2) {
         feedback("Shortcut unchanged");
         return;
@@ -27654,11 +28591,18 @@ All text, formatting and page names`;
       renderAppearance();
     }
   }
+  async function flushAll() {
+    for (; ; ) {
+      await workspace.flush();
+      const pending = preferenceQueue;
+      await pending;
+      if (pending === preferenceQueue && !workspace.needsFlush) return;
+    }
+  }
   async function saveNow() {
     if (busy()) return;
     try {
-      await workspace.flush();
-      await preferenceQueue;
+      await flushAll();
       renderSaveStatus();
     } finally {
       workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false });
@@ -27683,7 +28627,18 @@ All text, formatting and page names`;
     });
     try {
       const result = await bridge.request("ready");
-      settings = { ...defaultSettings, ...result.settings };
+      const legacyMac = !windows3 && !!result.settings?.hotKey && !("guideSeen" in result.settings) && result.firstUse === void 0;
+      settings = windows3 ? { ...defaults2, ...result.settings, usageStatistics: false } : legacyMac ? { ...defaultSettings, ...result.settings } : { ...defaultSettings, ...result.settings, ...fixedSettings };
+      if (legacyMac) {
+        document.querySelectorAll("#collapse-note,#turn-page,#filed-button,#guide-replay,[data-preview-skin=moon],[data-preview-skin=ink],[data-preview-skin=citrus]").forEach((el) => el.remove());
+        const row = document.createElement("label");
+        row.className = "setting-row";
+        row.innerHTML = '<span>\u533F\u540D\u4F7F\u7528\u7EDF\u8BA1</span><input type="checkbox" role="switch">';
+        const input = row.querySelector("input");
+        input.checked = settings.usageStatistics;
+        input.onchange = () => saveSettings({ usageStatistics: input.checked });
+        document.querySelector(".update-row").before(row);
+      }
       renderAppearance();
       renderWindowMode(result.floating === true);
       if (result.hotKeyError) {
@@ -27693,6 +28648,7 @@ All text, formatting and page names`;
       }
       await workspace.activate(settings.pageID, result);
       editingAvailable();
+      if (result.firstUse) guide.start();
       void loadLoginStatus();
       void refreshPageOverview().catch(showError);
     } catch (error) {
@@ -27722,27 +28678,31 @@ All text, formatting and page names`;
   }
   function openErrorDetails() {
     const dialog = document.querySelector("#error-dialog");
-    document.querySelector("#error-description").textContent = status.title;
-    const saving = workspace.active?.coordinator.status === "error";
-    document.querySelector("#error-guidance").textContent = saving ? "Keep the note open. Retry or export your page." : preferenceError ? "Your preferences could not be saved. Try again." : "Your note is intact. See details and try again.";
-    document.querySelector("#error-retry").disabled = !saving && !preferenceError && !loadFailed && !operationError?.retry;
+    document.querySelector("#error-description").textContent = statusDetail;
+    const failed = workspace.failedSession;
+    const background = failed && failed !== workspace.active;
+    document.querySelector("#error-export").hidden = !!background;
+    document.querySelector("#error-guidance").textContent = background ? "\u300C" + pageName(settings, failed.pageID) + "\u201D has unsaved edits. Keep the window open and save again." : failed ? "Keep the note open. Retry or export your page." : preferenceError ? "Your preferences could not be saved. Try again." : "Your note is intact. See details and try again.";
+    document.querySelector("#error-retry").disabled = !failed && !preferenceError && !loadFailed && !operationError?.retry;
     if (!dialog.open) dialog.showModal();
   }
   async function manageArchive(mode) {
     if (busy() || !workspace.active) return;
     search.close();
-    surfaces.show("backup-panel", "notes");
+    surfaces.show("settings", "notes");
     archiveBusy = true;
-    document.querySelector("#backup-message").textContent = mode === "export" ? "Preparing export\u2026" : "Checking backup\u2026";
+    const message = document.querySelector("#backup-message");
+    message.textContent = mode === "export" ? "Preparing a full backup\u2026" : "Checking backup\u2026";
     try {
-      await workspace.flush();
-      await preferenceQueue;
+      await flushAll();
       if (preferenceError) throw Error("Save names and settings first.");
-      if (mode === "export") await bridge.request("exportArchive", void 0, null);
-      else {
-        const preview = await bridge.request(mode === "recovery" ? "chooseRecoveryArchive" : "chooseArchive", void 0, null);
+      if (mode === "export") {
+        await bridge.request("exportArchive", void 0, null);
+        message.textContent = "Back up all seven pages, their names and archived notes as JSON. Preview before restoring.";
+      } else {
+        const preview = await bridge.request("chooseArchive", void 0, null);
         if (!preview) {
-          document.querySelector("#backup-message").textContent = "";
+          message.textContent = "Back up all seven pages, their names and archived notes as JSON. Preview before restoring.";
           return;
         }
         validateArchiveDocuments(preview.archive);
@@ -27750,6 +28710,9 @@ All text, formatting and page names`;
         await previewArchive(preview, async () => {
           await workspace.replaceAll(async () => {
             const restored = await bridge.request("restoreArchive", { token: preview.token }, null);
+            overviewGeneration++;
+            pageOverviews.clear();
+            cancelPagePreview();
             settings.pageNames = restored.pageNames;
             return restored.notes;
           });
@@ -27758,10 +28721,10 @@ All text, formatting and page names`;
           void refreshPageOverview().catch(showError);
         }, surfaces, current, settings.pageNames);
         await bridge.request("discardArchive");
+        message.textContent = "Back up all seven pages, their names and archived notes as JSON. Preview before restoring.";
       }
-      document.querySelector("#backup-message").textContent = "";
     } catch (error) {
-      document.querySelector("#backup-message").textContent = error instanceof Error ? error.message : "Backup failed";
+      message.textContent = error instanceof Error ? error.message : "Backup failed";
       throw error;
     } finally {
       archiveBusy = false;
@@ -27772,24 +28735,25 @@ All text, formatting and page names`;
     const toggle = document.querySelector("#login-toggle");
     toggle.checked = value.enabled;
     toggle.disabled = value.qa === true;
-    document.querySelector("#login-message").textContent = value.message;
+    if (value.message) toggle.setAttribute("aria-description", value.message);
+    else toggle.removeAttribute("aria-description");
   }
   async function loadLoginStatus() {
     try {
       const value = await bridge.request("loginStatus");
       if (value) renderLoginStatus(value);
     } catch (error) {
-      document.querySelector("#login-message").textContent = error instanceof Error ? error.message : "Launch status unavailable";
+      showError(error, loadLoginStatus);
     }
   }
   function renderWindowMode(floating, busy2 = false) {
     windowMode.setAttribute("aria-pressed", String(floating));
     windowMode.disabled = busy2;
-    windowMode.title = floating ? "Floating \xB7 Click to dock" : "Docked \xB7 Click to float";
-    windowMode.setAttribute("aria-label", windowMode.title);
     windowMode.querySelector("use").setAttribute("href", floating ? "#i-floating" : "#i-docked");
+    windowMode.setAttribute("aria-label", windows3 ? floating ? "Floating \xB7 Click to dock or drag to move" : "Docked \xB7 Click to float or drag to move" : floating ? "Floating \xB7 Click to dock or drag to move" : "Docked \xB7 Click to float or drag to move");
   }
   function scheduleDragRegion() {
+    if (windows3) return;
     if (dragRegionQueued) return;
     dragRegionQueued = true;
     queueMicrotask(() => {
@@ -27802,26 +28766,31 @@ All text, formatting and page names`;
         ...document.querySelectorAll(".popover:not([hidden])")
       ].map((element) => {
         const box = element.getBoundingClientRect();
-        const x2 = Math.max(rect.left, box.left), y2 = Math.max(rect.top, box.top);
-        return { x: x2, y: y2, width: Math.min(rect.right, box.right) - x2, height: Math.min(rect.bottom, box.bottom) - y2 };
+        const x3 = Math.max(rect.left, box.left), y3 = Math.max(rect.top, box.top);
+        return { x: x3, y: y3, width: Math.min(rect.right, box.right) - x3, height: Math.min(rect.bottom, box.bottom) - y3 };
       }).filter((box) => box.width > 0 && box.height > 0);
-      void bridge.request("windowDragRegion", visible ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, controls } : null).catch(() => {
+      const { x: x2, y: y2, width, height } = windowMode.getBoundingClientRect();
+      const handle = { x: x2, y: y2, width, height };
+      void bridge.request("windowDragRegion", visible ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, controls, handle } : null).catch(() => {
       });
     });
   }
-  var status, retry, exportButton, hint, count, dragRegionQueued, windowMode, pin, tabs, bridge, settings, previewSkin, loadFailed, initialLoading, systemDark, systemSolid, preferenceQueue, preferenceError, preferenceRevision, exportInProgress, historyOpen, hotKeyRecording, archiveBusy, operationError, busy, pageOverviews, workspace, surfaces, undoCleanup, undoTimer, lastUsageAttempt, track, blockActions, blockIcons, editableShortcuts, search, previousSurfaceClose;
+  var status, retry, exportButton, hint, count, dragRegionQueued, windowMode, pin, tabs, bridge, defaults2, settings, previewSkin, loadFailed, initialLoading, systemDark, systemSolid, preferenceQueue, preferenceError, statusDetail, preferenceRevision, exportInProgress, historyOpen, hotKeyRecording, archiveBusy, operationError, busy, pageOverviews, pagePreview, previewPageID, hoveredPageID, stripPointer, overviewGeneration, workspace, surfaces, undoCleanup, undoTimer, guide, filed, lastUsageAttempt, cancelPagePreview, track, blockActions, blockIcons, revealSelectedSkin, historyTab, historyTabGeneration, editableShortcuts, search, previousSurfaceClose;
   var init_main = __esm({
     "Web/src/main.ts"() {
       "use strict";
       init_shortcuts();
+      init_filedPages();
+      init_guide();
       init_skinPicker();
       init_editorInput();
+      init_documentPreview();
       init_pageDock();
       init_surfaces();
       init_markdown();
       init_editor();
       init_formatting();
-      init_bridge();
+      init_platform();
       init_workspace();
       init_pages();
       init_history3();
@@ -27839,17 +28808,17 @@ All text, formatting and page names`;
       windowMode = document.querySelector("#window-mode");
       pin = document.querySelector("#pin-button");
       tabs = document.querySelector(".page-tabs");
-      bridge = new NativeBridge((message) => {
-        if (!window.webkit) throw Error("Open Jot for Mac");
-        window.webkit.messageHandlers.notes.postMessage(message);
-      });
+      bridge = connectNative(window);
+      defaults2 = windows3 ? { ...defaultSettings, ...windowsDefaults } : defaultSettings;
+      if (windows3) prepareWindows(bridge);
       window.totNotes = { receive: (value) => bridge.receive(value), selectAll: () => selectAllNoteText(workspace.active?.editor) };
-      settings = { ...defaultSettings };
+      settings = { ...defaults2 };
       loadFailed = false;
       initialLoading = true;
       systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
       systemSolid = false;
       preferenceQueue = Promise.resolve();
+      statusDetail = "";
       preferenceRevision = 0;
       exportInProgress = false;
       historyOpen = false;
@@ -27857,25 +28826,39 @@ All text, formatting and page names`;
       archiveBusy = false;
       busy = () => initialLoading || historyOpen || hotKeyRecording || archiveBusy || exportInProgress || !!document.querySelector("dialog[open]");
       pageOverviews = /* @__PURE__ */ new Map();
+      pagePreview = document.querySelector("#page-preview");
+      overviewGeneration = 0;
       workspace = new NoteWorkspace(
         document.querySelector("#editor"),
         (id) => bridge.request("loadPage", { pageID: id }),
         (snapshot) => bridge.request("save", snapshot)
       );
       surfaces = new NoteSurfaces(() => workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false }));
+      guide = setupGuide(saveSettings, closePanels, insertCurrentTask);
+      filed = setupFiledPages(workspace, bridge, surfaces, (id) => pageName(settings, id), (pageID) => saveSettings({ pageID }), busy, showError);
+      document.querySelector("#collapse-note").addEventListener("click", () => {
+        if (busy() || workspace.changingPage || workspace.active?.editor.view.composing) return;
+        cancelPagePreview();
+        surfaces.close(false);
+        void bridge.request("collapseNote").catch(showError);
+      });
       workspace.onChange = renderContent;
       lastUsageAttempt = 0;
-      workspace.onEdit = recordUsage;
+      workspace.onEdit = () => {
+        recordUsage();
+      };
       document.querySelector("#editor").addEventListener("pointerdown", recordUsage);
-      document.querySelector("#usage-toggle").addEventListener("change", (event) => {
-        const input = event.target;
-        if (busy()) {
-          input.checked = settings.usageStatistics;
+      workspace.onStatus = renderSaveStatus;
+      if (windows3) document.addEventListener("pointermove", (event) => {
+        if (!stripPointer || !(event.target instanceof Element)) return;
+        if (stillAtStrip(event)) {
+          if (tabs.contains(event.target)) event.stopPropagation();
           return;
         }
-        saveSettings({ usageStatistics: input.checked });
-      });
-      workspace.onStatus = renderSaveStatus;
+        stripPointer = void 0;
+        const id = event.target.closest(".page-tab")?.dataset.page;
+        if (id) hoverTab(event, id);
+      }, true);
       pages.forEach((page, index) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -27883,38 +28866,33 @@ All text, formatting and page names`;
         button.dataset.page = page.id;
         button.disabled = true;
         button.setAttribute("aria-label", `Page ${index + 1} \xB7 ${page.name}`);
-        const tooltip = document.createElement("span");
-        tooltip.className = "page-tip";
-        tooltip.id = `tip-${page.id}`;
-        tooltip.setAttribute("role", "tooltip");
-        const title = document.createElement("span");
-        title.className = "tip-title";
-        const name = document.createElement("span");
-        name.className = "tip-name";
-        name.textContent = page.name;
-        const key2 = document.createElement("kbd");
-        key2.textContent = `\u2318${index + 1}`;
-        title.append(name, key2);
-        const copy2 = document.createElement("span");
-        copy2.className = "tip-copy";
-        tooltip.append(title, copy2);
-        button.append(tooltip);
-        button.setAttribute("aria-describedby", tooltip.id);
+        button.setAttribute("aria-keyshortcuts", (windows3 ? "Control+" : "Meta+") + (index + 1));
+        button.addEventListener("pointerenter", (event) => hoverTab(event, page.id));
         button.addEventListener("click", () => {
           void selectPage(page.id);
         });
         tabs.append(button);
       });
       setupPageDock(tabs);
+      cancelPagePreview = () => {
+        hoveredPageID = void 0;
+        previewPage();
+      };
+      tabs.addEventListener("pointerleave", cancelPagePreview);
+      tabs.addEventListener("pointercancel", cancelPagePreview);
+      window.addEventListener("blur", cancelPagePreview);
+      document.addEventListener("keydown", cancelPagePreview, true);
+      document.addEventListener("beforeinput", cancelPagePreview, true);
+      document.addEventListener("compositionstart", cancelPagePreview, true);
       track = document.createElement("span");
       track.className = "page-track";
       track.setAttribute("aria-hidden", "true");
       tabs.append(track);
       for (const id of ["settings", "format", "notes", "skins"]) document.querySelector(`#${id}-button`).addEventListener("click", () => togglePanel(id));
+      document.querySelector("#close-skins").addEventListener("click", () => surfaces.close());
       document.querySelector("#skins-button").addEventListener("keydown", (event) => {
-        const key2 = event;
-        if (!["ArrowUp", "ArrowDown"].includes(key2.key) || busy()) return;
-        key2.preventDefault();
+        if (!isSkinArrow(event) || busy() || workspace.active?.editor.view.composing) return;
+        event.preventDefault();
         if (surfaces.current !== "skins") togglePanel("skins");
         document.querySelector("#skins [aria-pressed=true]")?.focus({ preventScroll: true });
       });
@@ -27932,7 +28910,7 @@ All text, formatting and page names`;
         button.textContent = markLabels[format.id] ?? format.label;
         if (format.id === "code") button.innerHTML = '<svg aria-hidden="true"><use href="#i-code"/></svg>';
         button.setAttribute("aria-label", format.label);
-        button.title = `${format.label}${format.shortcut ? " \xB7 " + format.shortcut : ""}`;
+        if (format.shortcut) button.setAttribute("aria-description", keyLabel(format.shortcut));
         button.addEventListener("mousedown", (event) => event.preventDefault());
         button.addEventListener("click", () => {
           if (!busy() && workspace.active && applyFormat(workspace.active.editor, format.id)) {
@@ -27960,13 +28938,18 @@ All text, formatting and page names`;
       document.querySelectorAll("[data-font]").forEach((button) => button.addEventListener("click", () => {
         if (!busy()) saveSettings({ fontSize: Number(button.dataset.font) });
       }));
-      setupSkinPicker(previewAppearance, (skin) => {
+      revealSelectedSkin = setupSkinPicker(previewAppearance, (skin) => {
         if (busy()) return;
         saveSettings({ skin });
         surfaces.close();
+        guide.advance("theme");
       });
       surfaces.onClose = (id) => {
         if (id === "skins") previewAppearance();
+        if (id === "history-panel") {
+          historyOpen = false;
+          historyTabGeneration++;
+        }
       };
       window.addEventListener("blur", () => {
         if (surfaces.current === "skins") surfaces.close(false);
@@ -27977,6 +28960,20 @@ All text, formatting and page names`;
           return;
         }
         saveSettings({ fontFamily: event.target.value });
+      });
+      if (windows3) document.querySelectorAll("[data-edge-skin]").forEach((button) => button.addEventListener("click", () => {
+        if (!busy()) saveSettings({ edgeSkin: edgeSkin(button.dataset.edgeSkin) });
+      }));
+      if (windows3) document.querySelector("#auto-update").addEventListener("change", (event) => {
+        saveSettings({ autoUpdate: event.currentTarget.checked });
+      });
+      if (windows3) document.querySelector("#edge-toggle").addEventListener("change", (event) => {
+        const input = event.currentTarget;
+        if (busy()) {
+          input.checked = settings.edgeEnabled !== false;
+          return;
+        }
+        saveSettings({ edgeEnabled: input.checked });
       });
       document.querySelector("#solid-toggle").addEventListener("change", (event) => {
         const input = event.target;
@@ -27990,34 +28987,20 @@ All text, formatting and page names`;
         if (!busy()) saveSettings({ pinned: !settings.pinned });
       });
       for (const id of ["insert-task", "empty-insert-task"]) document.getElementById(id).addEventListener("click", () => {
-        if (busy() || !workspace.active?.editor.isEditable || workspace.active.editor.view.composing) return;
-        closePanels();
-        insertTask(workspace.active.editor);
+        if (!guide.tryInsertExample()) insertCurrentTask();
       });
-      document.querySelector("#history-button").addEventListener("click", () => {
-        if (busy() || !workspace.active) return;
-        closePanels();
-        historyOpen = true;
-        document.querySelector("#history-message").textContent = "Loading versions\u2026";
-        surfaces.show("history-panel", "notes");
-        void (async () => {
-          await workspace.flush();
-          const entries = await bridge.request("listHistory", { pageID: workspace.active.pageID });
-          showHistory(entries, async (backupID) => {
-            await workspace.restoreActive((pageID, expectedRevision) => bridge.request("restoreHistory", { pageID, backupID, expectedRevision }));
-            void refreshPageOverview().catch(showError);
-          }, () => {
-            historyOpen = false;
-            if (!surfaces.current) workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false });
-          }, surfaces, pageName(settings, workspace.active.pageID));
-        })().catch((error) => {
-          historyOpen = false;
-          surfaces.show("notes");
-          showError(error);
+      historyTab = "filed";
+      historyTabGeneration = 0;
+      document.querySelector("#history-button").addEventListener("click", () => openHistoryPanel());
+      document.querySelector("#close-history").addEventListener("click", () => {
+        if (!initialLoading && !hotKeyRecording && !archiveBusy && !exportInProgress && !document.querySelector("dialog[open]")) surfaces.back();
+      });
+      document.querySelectorAll("[data-history-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (archiveBusy || exportInProgress || hotKeyRecording) return;
+          const next = button.dataset.historyTab;
+          if (next !== historyTab) switchHistoryTab(next);
         });
-      });
-      document.querySelector("#export-all").addEventListener("click", () => {
-        void exportNote(true).catch(showError);
       });
       editableShortcuts = document.querySelector("#editable-shortcuts");
       for (const action of [{ id: "global", label: "Open / Hide note" }, ...shortcutActions]) {
@@ -28040,8 +29023,7 @@ All text, formatting and page names`;
         reset2.className = "shortcut-reset";
         reset2.textContent = "\u21BA";
         reset2.dataset.resetShortcut = action.id;
-        reset2.title = `Restore${action.label}Default shortcut`;
-        reset2.setAttribute("aria-label", reset2.title);
+        reset2.setAttribute("aria-label", `Restore${action.label}Default shortcut`);
         button.addEventListener("click", () => {
           void changeShortcut(action.id, button);
         });
@@ -28060,7 +29042,7 @@ All text, formatting and page names`;
           void loadNote();
           return;
         }
-        if (operationError && !preferenceError && workspace.active?.coordinator.status !== "error") {
+        if (operationError && !preferenceError && !workspace.failedSession) {
           const action = operationError.retry;
           if (!action) {
             openErrorDetails();
@@ -28075,8 +29057,10 @@ All text, formatting and page names`;
             saveSettings({});
             await preferenceQueue;
           }
+          const failed = workspace.failedSession;
           await workspace.flush();
           renderSaveStatus();
+          if (failed && failed !== workspace.active) void refreshPageOverview().catch(showError);
           workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false });
         })().catch(showError);
       });
@@ -28084,7 +29068,7 @@ All text, formatting and page names`;
         void bridge.request("hide").catch(showError);
       });
       document.querySelector("#check-updates").addEventListener("click", () => {
-        void bridge.request("checkForUpdates").catch(showError);
+        void bridge.request("checkForUpdates", void 0, null).catch(showError);
       });
       document.querySelector("#quit").addEventListener("click", () => {
         void bridge.request("quit").catch(showError);
@@ -28093,14 +29077,16 @@ All text, formatting and page names`;
         if (event.defaultPrevented) return;
         if (document.querySelector("dialog[open]") || hotKeyRecording) return;
         if (event.isComposing || event.keyCode === 229 || workspace.active?.editor.view.composing) return;
+        if (windows3 && event.key === "Escape" && document.querySelector(".slash-menu")) return;
         if (historyOpen || archiveBusy) {
-          if (event.key === "Escape" && surfaces.onBack) {
+          if (event.key === "Escape") {
             event.preventDefault();
-            surfaces.back();
+            if (surfaces.onBack || historyOpen) surfaces.back();
           }
           return;
         }
-        const shortcut = shortcutActions.find((action) => matchesShortcut(event, settings.shortcuts[action.id]));
+        const matches2 = windows3 ? matchesWindowsKey : matchesShortcut;
+        const shortcut = shortcutActions.find((action) => matches2(event, settings.shortcuts[action.id]));
         if (shortcut) {
           event.preventDefault();
           runShortcut(shortcut.id);
@@ -28112,49 +29098,89 @@ All text, formatting and page names`;
           workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false });
           return;
         }
-        if (event.metaKey && !event.altKey && !event.shiftKey && !event.ctrlKey && /^[1-7]$/.test(event.key)) {
-          event.preventDefault();
-          void selectPage(pages[Number(event.key) - 1].id);
+        const primary = windows3 ? event.ctrlKey && !event.metaKey : event.metaKey && !event.ctrlKey;
+        if (primary && !event.altKey && !event.shiftKey) {
+          if (/^[1-7]$/.test(event.key)) {
+            event.preventDefault();
+            void selectPage(pages[Number(event.key) - 1].id);
+          }
+          if (windows3 && [87, 81, 83].includes(event.keyCode)) {
+            event.preventDefault();
+            if (event.keyCode === 83) void saveNow().catch(showError);
+            else void bridge.request(event.keyCode === 87 ? "hide" : "quit").catch(showError);
+          }
         }
         if (event.key === "Escape") {
           event.preventDefault();
           const open = !!surfaces.current;
           if (open) surfaces.back();
+          else if (guide.active) guide.finish();
           else void bridge.request("hide").catch(showError);
         }
-      });
+      }, windows3);
       bridge.onCommand = (message) => {
         if (message.type === "requestFlush") {
-          if (surfaces.current === "skins") surfaces.close(false);
+          stripPointer = void 0;
+          cancelPagePreview();
+          if (windows3 && !busy()) {
+            search.close();
+            surfaces.close(false);
+          } else if (surfaces.current === "skins") surfaces.close(false);
           void (async () => {
             try {
               if (!workspace.active && !loadFailed) throw Error("Editor is loading");
-              await workspace.flush();
-              await preferenceQueue;
+              await flushAll();
               if (preferenceError) throw Error(`Settings not saved. ${preferenceError.message}`);
               bridge.send({ type: "flushResult", requestID: message.requestID, ok: true });
             } catch (error) {
               showError(error);
-              bridge.send({ type: "flushResult", requestID: message.requestID, ok: false, error: status.title });
+              bridge.send({ type: "flushResult", requestID: message.requestID, ok: false, error: statusDetail });
             }
           })();
+        } else if (windows3 && message.type === "updateStatus") {
+          const update = document.querySelector("#check-updates");
+          update.disabled = message.busy === true;
+          update.textContent = String(message.text);
+        } else if (message.type === "requestSettings") {
+          if (!busy()) surfaces.show("settings");
         } else if (message.type === "requestAppend") {
           quickAppend();
+        } else if (message.type === "widgetError") showError(Error("The widget could not be updated."));
+        else if (message.type === "widgetToggle" && typeof message.pageID === "string" && typeof message.revision === "number" && typeof message.index === "number") {
+          void workspace.toggleFromWidget(message.pageID, message.revision, message.index).then(refreshPageOverview).catch(showError).finally(() => {
+            void bridge.request("refreshWidget", windows3 ? { request: message.request } : void 0).catch(showError);
+          });
         } else if (message.type === "requestPageStep") runShortcut(message.step === 1 ? "next" : "previous");
         else if (message.type === "requestSearch") {
           openSearch();
         } else if (message.type === "requestSave") void saveNow().catch(showError);
-        else if (message.type === "hotKeyRecording") {
+        else if (windows3 && message.type === "recordedKey") {
+          window.dispatchEvent(new CustomEvent("jot-registered-key", { detail: message }));
+        } else if (message.type === "hotKeyRecording") {
           document.querySelector("#shortcut-message").textContent = "Press a shortcut or Esc to cancel";
         } else if (message.type === "nativeSettings") {
           const native = message.settings;
+          if (windows3) settings.edgeEnabled = native.edgeEnabled !== false;
           settings.pinned = native.pinned;
           settings.windowWidth = native.windowWidth;
           settings.windowHeight = native.windowHeight;
           settings.hotKey = native.hotKey;
           renderAppearance();
+        } else if (message.type === "quickPanel") {
+          if (message.mode === "strip") {
+            if (windows3 && typeof message.pointerX === "number" && typeof message.pointerY === "number") {
+              stripPointer = { x: message.pointerX, y: message.pointerY };
+              cancelPagePreview();
+            }
+            guide.advance("fold");
+          }
+        } else if (message.type === "requestWindowMode") {
+          windowMode.click();
         } else if (message.type === "windowMode") {
-          renderWindowMode(message.floating === true, message.busy === true);
+          const floating = message.floating === true;
+          const changed = windowMode.getAttribute("aria-pressed") !== String(floating);
+          renderWindowMode(floating, message.busy === true);
+          if (floating && !message.busy && (changed || message.moved)) guide.advance("float");
         } else if (message.type === "requestExport") void exportNote().catch(showError);
         else if (message.type === "focusEditor") {
           scheduleDragRegion();
@@ -28182,15 +29208,21 @@ All text, formatting and page names`;
         });
       }, async (pageID, match) => {
         await workspace.activate(pageID);
+        if (workspace.active?.pageID !== pageID) return;
         const editor = workspace.active.editor;
         if (match.to > editor.state.doc.content.size || editor.state.doc.textBetween(match.from, match.to, "\n", "\n") !== match.text) throw Error("The content changed. Try the new results.");
         editor.commands.setTextSelection({ from: match.from, to: match.to });
-        editor.commands.focus(void 0, { scrollIntoView: false });
-        editor.commands.scrollIntoView();
         saveSettings({ pageID });
-      }, showError, () => {
+      }, showError, (jumped) => {
         surfaces.close(false);
-        workspace.active?.editor.commands.focus(void 0, { scrollIntoView: false });
+        const editor = workspace.active?.editor;
+        editor?.view.focus();
+        if (jumped) editor?.commands.scrollIntoView();
+      }, async () => {
+        const entries = await bridge.request("listFiledPages");
+        return entries.map((entry) => ({ ...entry, pageName: pageName(settings, entry.snapshot.pageID) }));
+      }, (entry, entries) => {
+        openHistoryPanel({ entry, entries });
       });
       document.querySelector("#search-button").addEventListener("click", openSearch);
       document.querySelector("#completed-summary").addEventListener("click", () => togglePanel("completed-panel"));
@@ -28213,11 +29245,12 @@ All text, formatting and page names`;
           session.editor.setEditable(true, false);
           const removed = completedSummary(session.editor.getJSON()).removable;
           if (!clearCompleted(session.editor)) throw Error("Could not remove tasks. Your note is unchanged.");
-          undoCleanup = { pageID: session.pageID, document: JSON.stringify(session.editor.getJSON()) };
+          undoCleanup = { session, document: JSON.stringify(session.editor.getJSON()) };
           document.querySelector("#undo-message").textContent = `Removed ${removed} completed tasks`;
           document.querySelector("#undo-toast").hidden = false;
           clearTimeout(undoTimer);
           undoTimer = setTimeout(() => {
+            undoCleanup = void 0;
             document.querySelector("#undo-toast").hidden = true;
           }, 6e3);
           session.editor.commands.focus(void 0, { scrollIntoView: false });
@@ -28274,7 +29307,7 @@ All text, formatting and page names`;
       document.querySelector("#undo-clear").addEventListener("click", () => {
         if (busy() || !undoCleanup || !workspace.active || workspace.active.editor.view.composing) return;
         const active = workspace.active;
-        if (active.pageID === undoCleanup.pageID && JSON.stringify(active.editor.getJSON()) === undoCleanup.document) active.editor.commands.undo();
+        if (active === undoCleanup.session && JSON.stringify(active.editor.getJSON()) === undoCleanup.document) active.editor.commands.undo();
         undoCleanup = void 0;
         document.querySelector("#undo-toast").hidden = true;
         active.editor.commands.focus(void 0, { scrollIntoView: false });
@@ -28282,7 +29315,7 @@ All text, formatting and page names`;
       document.querySelector("#banner-export").addEventListener("click", () => {
         void exportNote().catch(showError);
       });
-      for (const [id, mode] of [["backup-export", "export"], ["backup-import", "import"], ["backup-undo", "recovery"]]) {
+      for (const [id, mode] of [["backup-export", "export"], ["backup-import", "import"]]) {
         document.querySelector(`#${id}`).addEventListener("click", () => {
           void manageArchive(mode).catch((error) => showError(error, () => manageArchive(mode)));
         });
@@ -28291,16 +29324,21 @@ All text, formatting and page names`;
         const toggle = event.target;
         const enabled = toggle.checked;
         toggle.disabled = true;
-        void bridge.request("setLoginItem", { enabled }).then(renderLoginStatus).catch((error) => {
+        void bridge.request("setLoginItem", { enabled }).then((value) => {
+          renderLoginStatus(value);
+          if (!windows3 && value.message && !value.qa) showError(Error(value.message));
+        }).catch((error) => {
           toggle.checked = !enabled;
           toggle.disabled = false;
-          document.querySelector("#login-message").textContent = error instanceof Error ? error.message : "Could not set launch at login";
+          showError(error);
         });
       });
       renderAppearance();
       void loadNote();
       windowMode.addEventListener("click", () => {
         if (busy()) return;
+        if (surfaces.current === "skins") surfaces.close(false);
+        cancelPagePreview();
         void preferenceQueue.then(() => bridge.request("toggleWindowMode")).catch(showError);
       });
       if (typeof ResizeObserver !== "undefined") new ResizeObserver(scheduleDragRegion).observe(document.querySelector(".window-toolbar"));
@@ -28317,6 +29355,7 @@ All text, formatting and page names`;
   // Website/demo-store.ts
   init_pages();
   init_markdown();
+  init_notePresentation();
   var englishSamples = [
     "# A little project\n\nA pocket guide to the quietest spots in the city.\n\n> Start with the riverside bookshop.",
     "# Today\u2019s priorities\n\n- [x] Recap our three decisions\n- [ ] Sketch the launch page\n- [ ] Share the draft with Ada",
@@ -28327,16 +29366,48 @@ All text, formatting and page names`;
     "# The weekend\n\n- [ ] Try the new caf\xE9\n- [ ] Walk a different route\n- [ ] Call home"
   ];
   var samples = [
-    "# \u628A\u4E00\u95EA\u800C\u8FC7\u7684\u5FF5\u5934\u7559\u4E0B\n\n\u4E00\u672C\u5173\u4E8E\u65E5\u5E38\u5C0F\u4E8B\u7684\u4E66\u3002\n\n> \u6709\u4E9B\u60F3\u6CD5\uFF0C\u5199\u4E0B\u6765\u624D\u4F1A\u957F\u5927\u3002",
+    "# \u628A\u4E00\u95EA\u800C\u8FC7\u7684\u5FF5\u5934\u7559\u4E0B\n\n\u4E00\u672CAboutDailySmall\u4E8B\u7684\u4E66\u3002\n\n> \u6709\u4E9B\u60F3\u6CD5\uFF0C\u5199\u4E0B\u6765\u624D\u4F1A\u957FLarge\u3002",
     "# \u4ECA\u5929\uFF0C\u4E13\u6CE8\u8FD9\u51E0\u4EF6\u4E8B\n\n- [x] \u6574\u7406\u4F1A\u8BAE\u91CC\u7684\u4E09\u4E2A\u51B3\u5B9A\n- [ ] \u628A\u65B0\u60F3\u6CD5\u5199\u8FDB\u65B9\u6848\n- [ ] \u4E0B\u73ED\u524D\u6536\u597D\u4ECA\u5929\u7684\u5C3E\u5DF4",
-    "# \u4ECA\u5929\uFF0C\u6162\u6162\u6765\u3002\n\n- [x] \u7ED9\u7A97\u8FB9\u7684\u7EFF\u690D\u6D47\u6C34\n- [ ] \u8BFB\u5B8C\u4E66\u91CC\u7684\u4E00\u4E2A\u7AE0\u8282\n- [ ] \u4E0B\u73ED\u8DEF\u4E0A\uFF0C\u4E70\u4E00\u675F\u82B1\n\n> \u4E5F\u8BB0\u5F97\u7ED9\u81EA\u5DF1\u7559\u4E00\u70B9\u7A7A\u767D\u3002",
-    "# \u8BFB\u5230\u8FD9\u91CC\uFF0C\u60F3\u8BB0\u4E00\u53E5\n\n> \u751F\u6D3B\u7684\u7EC6\u8282\uFF0C\u503C\u5F97\u6162\u6162\u8BFB\u3002\n\n\u4E0B\u6B21\u53BB\u4E66\u5E97\uFF0C\u6311\u4E00\u672C\u6CA1\u8BFB\u8FC7\u7684\u6563\u6587\u3002",
+    "# \u4ECA\u5929\uFF0C\u6162\u6162\u6765\u3002\n\n- [x] \u7ED9\u7A97\u8FB9\u7684\u7EFF\u690D\u6D47\u6C34\n- [ ] \u8BFB\u5B8C\u4E66\u91CC\u7684\u4E00\u4E2A\u7AE0\u8282\n- [ ] \u4E0B\u73ED\u8DEF\u4E0A\uFF0C\u4E70\u4E00\u675F\u82B1\n\n> \u4E5F\u8BB0\u5F97\u7ED9\u81EA\u5DF1\u7559\u4E00\u70B9Empty\u3002",
+    "# \u8BFB\u5230\u8FD9\u91CC\uFF0C\u60F3\u8BB0\u4E00\u53E5\n\n> Life\u7684\u7EC6\u8282\uFF0C\u503C\u5F97\u6162\u6162\u8BFB\u3002\n\n\u4E0B\u6B21\u53BB\u4E66\u5E97\uFF0C\u6311\u4E00\u672C\u6CA1\u8BFB\u8FC7\u7684\u6563\u6587\u3002",
     "# \u8FD8\u6CA1\u5199\u5B8C\uFF0C\u4E5F\u6CA1\u5173\u7CFB\n\n\u55E8\uFF0C\u597D\u4E45\u4E0D\u89C1\u3002\n\n\u7A81\u7136\u60F3\u8D77\u4E0A\u6B21\u4E00\u8D77\u6563\u6B65\u7684\u90A3\u4E2A\u508D\u665A\u2026\u2026",
     "# \u4E0D\u6025\u7740\u6574\u7406\u7684\u60F3\u6CD5\n\n\u7A97\u5916\u7684\u5149\uFF0C\u521A\u597D\u843D\u5728\u4E66\u9875\u4E0A\u3002\n\n> \u7559\u4E00\u9875\uFF0C\u7ED9\u6CA1\u6709\u540D\u5B57\u7684\u5FF5\u5934\u3002",
     "# \u628A\u5468\u672B\u7559\u7ED9\u81EA\u5DF1\n\n- [ ] \u53BB\u9644\u8FD1\u7684\u65B0\u5496\u5561\u5E97\n- [ ] \u627E\u6761\u6CA1\u8D70\u8FC7\u7684\u6563\u6B65\u8DEF\u7EBF\n- [ ] \u7ED9\u5BB6\u91CC\u6253\u4E2A\u7535\u8BDD"
   ];
-  function createDemoStore(skin = "default", english2 = false) {
-    let settings2 = structuredClone({ ...defaultSettings, theme: "system", skin, fontSize: 18 });
+  function digest(snapshot) {
+    const lines = [];
+    const tasks = [];
+    let remaining = 0, index = 0;
+    const text = (node) => node.text ?? node.content?.map(text).join("") ?? "";
+    function visit(node, inTask = false) {
+      if (node.type === "taskItem") {
+        const done = node.attrs?.checked === true;
+        if (!done) remaining++;
+        const item = { index: index++, done, text: Array.from(text(node.content?.[0] ?? {})).slice(0, 96).join("") || "Untitled task" };
+        if (tasks.length === 8 && !done) {
+          const completed = tasks.map((task) => task.done).lastIndexOf(true);
+          if (completed >= 0) tasks.splice(completed, 1);
+        }
+        if (tasks.length < 8) tasks.push(item);
+        inTask = true;
+      }
+      if (["paragraph", "heading", "codeBlock"].includes(node.type ?? "")) {
+        if (!inTask && lines.length < 3) {
+          const line = text(node).trim();
+          if (line) lines.push(Array.from(line).slice(0, 100).join(""));
+        }
+        return;
+      }
+      node.content?.forEach((child) => visit(child, inTask));
+    }
+    visit(snapshot.document);
+    const pending = tasks.filter((task) => !task.done);
+    const widgetTasks = pending.concat(tasks.filter((task) => task.done)).slice(0, 3);
+    return { lines, tasks, widgetTasks, remaining, revision: snapshot.revision };
+  }
+  function createDemoStore(skin = "default", english2 = false, showcase2 = false, trial) {
+    const language = english2 ? "en" : "zh-CN";
+    let settings2 = structuredClone({ ...defaultSettings, skin });
     const notes = new Map(pages.map((page, index) => [page.id, {
       schemaVersion: 1,
       pageID: page.id,
@@ -28346,7 +29417,28 @@ All text, formatting and page names`;
       selection: { anchor: 1, head: 1, scrollTop: 0 }
     }]));
     const history2 = /* @__PURE__ */ new Map();
+    const filed2 = /* @__PURE__ */ new Map();
+    let nextID = 0;
+    if (showcase2) {
+      settings2.pageID = pages[2].id;
+      notes.get(settings2.pageID).document = parseMarkdown(english2 ? "# Saturday by the sea\n\n- [x] Charge the camera\n- [ ] Pack the telephoto lens\n- [ ] Check the sunrise time" : "# \u5468\u516D\uFF0C\u53BB\u6D77\u8FB9\u3002\n\n- [x] \u7ED9\u76F8\u673A\u5145\u7535\n- [ ] \u5E26\u4E0A\u957F\u7126\u955C\u5934\n- [ ] \u770B\u770B\u65E5\u51FA\u65F6\u95F4");
+    }
+    if (trial?.language === language && trial.notes.length === pages.length && notes.has(trial.settings.pageID)) {
+      settings2 = trial.settings;
+      for (const [id, note] of trial.notes) if (notes.has(id)) notes.set(id, note);
+      for (const [id, list] of trial.history) history2.set(id, list);
+      for (const [id, entry] of trial.archives) filed2.set(id, entry);
+      nextID = trial.nextID;
+    }
+    function preserve(snapshot, title) {
+      const id = String(++nextID);
+      filed2.set(id, { id, title, date: (/* @__PURE__ */ new Date()).toISOString(), snapshot });
+      return id;
+    }
     return {
+      capture() {
+        return structuredClone({ language, settings: settings2, notes: [...notes], history: [...history2], archives: [...filed2], nextID });
+      },
       get settings() {
         return structuredClone(settings2);
       },
@@ -28355,11 +29447,14 @@ All text, formatting and page names`;
         return this.settings;
       },
       load(id) {
-        if (!notes.has(id)) throw Error("\u65E0\u6548\u6F14\u793A\u9875");
+        if (!notes.has(id)) throw Error("Invalid demo page");
         return { snapshot: structuredClone(notes.get(id)), recovered: false };
       },
       list() {
         return pages.map((page) => ({ pageID: page.id, ...this.load(page.id) }));
+      },
+      digests() {
+        return pages.map(({ id, color }) => ({ id, color, name: pageName(settings2, id), ...digest(notes.get(id)) }));
       },
       save(snapshot) {
         const previous = this.load(snapshot.pageID).snapshot;
@@ -28373,9 +29468,39 @@ All text, formatting and page names`;
       history(id) {
         return structuredClone((history2.get(id) ?? []).map((snapshot, index) => ({ id: String(index), snapshot })));
       },
+      listFiledPages() {
+        return structuredClone([...filed2.values()].reverse());
+      },
+      deleteFiledPage(id) {
+        if (!filed2.delete(id)) throw Error("Archive not found");
+      },
+      turnPage(pageID, revision, title) {
+        const current = this.load(pageID).snapshot;
+        if (current.revision !== revision || !describeNote(current.document).hasContent || !title.trim() || title.trim().length > 80) throw Error("This page cannot be archived");
+        const id = preserve(current, title.trim());
+        const snapshot = {
+          ...current,
+          revision: revision + 1,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          document: { type: "doc", content: [{ type: "paragraph" }] },
+          selection: { anchor: 1, head: 1, scrollTop: 0 }
+        };
+        this.save(snapshot);
+        return { id, snapshot };
+      },
+      restoreFiledPage(pageID, id, revision, undo2) {
+        const entry = filed2.get(id);
+        const current = this.load(pageID).snapshot;
+        if (entry?.snapshot.pageID !== pageID || current.revision !== revision) throw Error("The page or archive changed. Try again.");
+        if (describeNote(current.document).hasContent) preserve(current, "Before restore \xB7 " + entry.title.slice(0, 60));
+        const snapshot = { ...structuredClone(entry.snapshot), revision: revision + 1, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+        this.save(snapshot);
+        if (undo2) filed2.delete(id);
+        return snapshot;
+      },
       restore(id, backupID, revision) {
         const snapshot = this.history(id).find((entry) => entry.id === backupID)?.snapshot;
-        if (!snapshot) throw Error("\u6F14\u793A\u5386\u53F2\u5DF2\u5931\u6548");
+        if (!snapshot) throw Error("Version expired");
         snapshot.revision = revision + 1;
         snapshot.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
         this.save(snapshot);
@@ -28386,12 +29511,35 @@ All text, formatting and page names`;
 
   // Website/demo.ts
   init_skinPicker();
+  init_notePresentation();
+  init_markdown();
+  init_pages();
+  init_platform();
   var english = new URLSearchParams(location.search).has("en");
   if (english) document.documentElement.lang = "en";
   var desktop = new URLSearchParams(location.search).has("desktop");
   var initialSkin = new URLSearchParams(location.search).get("skin");
-  var store = createDemoStore(skins.find((skin) => skin.id === initialSkin)?.id, english);
-  var notify = (type, extra = {}) => parent.postMessage({ type, ...extra }, location.origin);
+  var showcase = desktop && new URLSearchParams(location.search).has("showcase");
+  var host = showcase && parent !== window && location.origin !== "null" && document.referrer && new URL(document.referrer).origin === location.origin ? parent : void 0;
+  var store = createDemoStore(skins.find((skin) => skin.id === initialSkin)?.id, english, showcase, host?.resumeJot);
+  if (host) delete host.resumeJot;
+  var localFile = location.protocol === "file:";
+  var notify = (type, extra = {}) => parent.postMessage({ type, ...extra }, localFile ? "*" : location.origin);
+  function updatePreview() {
+    const { pageID, skin, decorations, theme, hoverDelay } = store.settings;
+    notify("jot-preview", { pages: store.digests(), pageID, skin, decorations, theme, hoverDelay });
+  }
+  function ready() {
+    const samples2 = skins.map(({ id, name }) => {
+      const swatch = document.querySelector(".swatch-" + id);
+      return { id, name, background: swatch && getComputedStyle(swatch).background };
+    });
+    notify("jot-demo-ready", { skins: samples2, skin: store.settings.skin });
+    updatePreview();
+  }
+  function flush(action) {
+    window.totNotes.receive({ type: "requestFlush", requestID: action });
+  }
   function download(text, name) {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
     const link = document.createElement("a");
@@ -28416,10 +29564,12 @@ All text, formatting and page names`;
           break;
         case "save":
           reply(store.save(message.payload));
+          updatePreview();
           break;
         case "setSettings":
           reply(store.configure(message.payload));
           notify("jot-skin", { skin: store.settings.skin });
+          updatePreview();
           break;
         case "toggleWindowMode":
           if (desktop) notify("jot-toggle");
@@ -28428,24 +29578,57 @@ All text, formatting and page names`;
         case "listHistory":
           reply(store.history(message.payload.pageID));
           break;
+        case "listFiledPages":
+          reply(store.listFiledPages());
+          break;
+        case "deleteFiledPage":
+          store.deleteFiledPage(message.payload.id);
+          reply();
+          break;
+        case "turnPage": {
+          const { pageID, expectedRevision, title } = message.payload;
+          reply(store.turnPage(pageID, expectedRevision, title));
+          updatePreview();
+          break;
+        }
+        case "restoreFiledPage": {
+          const { pageID, id, expectedRevision, undo: undo2 } = message.payload;
+          reply(store.restoreFiledPage(pageID, id, expectedRevision, undo2));
+          updatePreview();
+          break;
+        }
         case "restoreHistory":
           reply(store.restore(message.payload.pageID, message.payload.backupID, message.payload.expectedRevision));
+          updatePreview();
           break;
         case "exportMarkdown":
           download(message.payload.text, message.payload.name);
           reply();
           break;
         case "loginStatus":
-          reply({ enabled: false, qa: true, message: "Launch at login is available in the Mac app" });
+          reply({ enabled: false, qa: true, message: "Launch at login is available in the desktop app" });
           break;
         case "hide":
         case "quit":
-          if (!desktop) document.body.classList.add("demo-hidden");
-          notify("jot-demo-hidden");
+          flush("hide");
           reply();
           break;
+        case "collapseNote":
+          flush("fold");
+          reply();
+          break;
+        case "flushResult":
+          if (message.ok) {
+            updatePreview();
+            notify(message.requestID === "fold" ? "jot-fold" : "jot-demo-hidden");
+          }
+          break;
         case "editorReady":
-          notify("jot-demo-ready", { skins, skin: store.settings.skin });
+          ready();
+          reply();
+          break;
+        case "refreshWidget":
+          updatePreview();
           reply();
           break;
         case "usageActivity":
@@ -28455,56 +29638,141 @@ All text, formatting and page names`;
           reply();
           break;
         default:
-          reply(void 0, "Available in the Mac app");
+          reply(void 0, "Available in the desktop app");
       }
     } catch (error) {
       reply(void 0, error instanceof Error ? error.message : "Demo action failed");
     }
   } } } };
+  function syncPlatformLabels() {
+    const windows4 = document.body.classList.contains("windows");
+    const defaults3 = windows4 ? windowsDefaults : defaultSettings;
+    const keys2 = { global: defaults3.hotKey, ...defaults3.shortcuts };
+    for (const button of document.querySelectorAll("[data-shortcut]")) {
+      const label = keys2[button.dataset.shortcut]?.label;
+      if (label && button.textContent !== label) button.textContent = label;
+    }
+    const search2 = document.querySelector("#search-button");
+    search2.setAttribute("aria-description", keys2.search.label);
+    const exportKey = document.querySelector("#export span");
+    if (exportKey.textContent !== keys2.export.label) exportKey.textContent = keys2.export.label;
+    const mode = document.querySelector("#window-mode");
+    const floating = mode.getAttribute("aria-pressed") === "true";
+    const dock = windows4 ? "Docked \xB7 Click to float or drag to move" : "Docked \xB7 Click to float or drag to move";
+    const free = windows4 ? "Floating \xB7 Click to dock or drag to move" : "Floating \xB7 Click to dock or drag to move";
+    mode.setAttribute("aria-label", floating ? free : dock);
+    if (document.body.dataset.guide === "float") {
+      const guide2 = document.querySelector("#guide p");
+      const text = windows4 ? "Drag the top to float the note. Click the button next to the pin to dock or undock it. Double-click empty toolbar space to collapse, then hover to check off tasks." : "Drag the top to float the note. Click the button next to the pin to dock or undock it. Double-click empty toolbar space to collapse, then hover to check off tasks.";
+      if (guide2.textContent !== text) guide2.textContent = text;
+    }
+  }
+  var externalPreview = false;
   window.addEventListener("message", (event) => {
-    if (event.source !== parent || event.origin !== location.origin || !event.data) return;
+    if (event.source !== parent || !localFile && event.origin !== location.origin || !event.data) return;
     const { type, index, panel } = event.data;
-    if (type === "jot-request-state") {
-      notify("jot-demo-ready", { skins, skin: store.settings.skin });
+    if (type === "jot-platform") {
+      document.body.classList.toggle("windows", !!event.data.windows);
+      syncPlatformLabels();
+      for (const el of document.querySelectorAll("kbd, #quit span")) {
+        el.dataset.originalKey ??= el.textContent ?? "";
+        const key2 = el.dataset.originalKey;
+        el.textContent = event.data.windows ? key2.replaceAll("\u21E7\u2318", "\u2318\u21E7").replaceAll("\u2318", "Ctrl+").replaceAll("\u2325", "Alt+").replaceAll("\u21E7", "Shift+").replaceAll("\u21B5", "Enter") : key2;
+      }
+    } else if (type === "jot-request-state") {
+      ready();
     } else if (type === "jot-appearance") {
       window.totNotes?.receive({ type: "environment", dark: event.data.dark });
     } else if (type === "jot-mode" && desktop) {
       window.totNotes.receive({ type: "windowMode", floating: event.data.floating });
+    } else if (type === "jot-quick-panel") {
+      window.totNotes.receive({ type: "quickPanel", mode: event.data.mode });
+    } else if (type === "jot-widget-toggle") {
+      const { pageID, revision, index: index2 } = event.data;
+      if (store.load(pageID).snapshot.revision === revision) {
+        window.totNotes.receive({ type: "widgetToggle", pageID, revision, index: index2 });
+      } else updatePreview();
+    } else if (type === "jot-preview-skin" && !desktop) {
+      const palette = document.getElementById("skins");
+      const button = document.getElementById("skins-button");
+      const skin = skins.find((item) => item.id === event.data.skin);
+      if (skin) {
+        if (palette.hidden) {
+          button.click();
+          externalPreview = !palette.hidden;
+        }
+        palette.querySelector('[data-preview-skin="' + skin.id + '"]')?.dispatchEvent(new Event("pointerenter"));
+      } else {
+        palette.dispatchEvent(new Event("pointerleave"));
+        if (externalPreview && !palette.hidden) button.click();
+        externalPreview = false;
+      }
     } else if (type === "jot-select-skin") {
+      externalPreview = false;
       const skin = skins.find((item) => item.id === event.data.skin);
       if (skin) document.querySelector(`[data-preview-skin="${skin.id}"]`)?.click();
-    } else if (type === "jot-reveal") {
-      document.body.classList.remove("demo-hidden");
     } else if (type === "jot-demo-open") {
-      document.body.classList.remove("demo-hidden");
-      window.totNotes.receive(typeof index === "number" ? { type: "selectPage", index } : { type: "focusEditor" });
-      const panels = { search: "search-button", notes: "notes-button", skins: "skins-button", format: "format-button", help: "help-button" };
+      const panels = {
+        archive: document.getElementById("turn-page").hidden ? "history-button" : "turn-page",
+        history: "history-button",
+        guide: "guide-replay",
+        fold: "collapse-note"
+      };
       if (panels[panel]) document.getElementById(panels[panel])?.click();
+      else window.totNotes.receive(typeof index === "number" ? { type: "selectPage", index } : { type: "focusEditor" });
     } else if (type === "jot-demo-reset") location.reload();
     else if (type === "jot-demo-skins") document.querySelector("#skins-button")?.click();
   });
-  void Promise.resolve().then(() => (init_main(), main_exports)).then(() => {
-    for (const selector of ["#window-mode", "#pin-button", "#check-updates"]) {
-      if (desktop && selector === "#window-mode") continue;
+  void Promise.resolve().then(() => (init_main(), main_exports)).then((app) => {
+    if (showcase) {
+      Object.assign(window, {
+        sharedNote: () => app.workspace.active,
+        setPaper(skin) {
+          if (!app.busy()) app.saveSettings({ skin });
+        },
+        takeNote() {
+          const current = app.workspace.active;
+          if (!current || current.editor.isDestroyed) return;
+          const doc3 = current.editor.getJSON();
+          return { name: exportName(describeNote(doc3).title, pageName(app.settings, current.pageID)), text: serializeMarkdown(doc3) };
+        },
+        currentTrial() {
+          const trial = store.capture();
+          const current = app.workspace.active;
+          if (current && !current.editor.isDestroyed) {
+            const saved = trial.notes.find(([id]) => id === current.pageID);
+            if (saved) saved[1].document = current.editor.getJSON();
+            trial.settings.pageID = current.pageID;
+          }
+          return trial;
+        }
+      });
+    }
+    for (const selector of ["#window-mode", "#pin-button", "#check-updates", "#backup-export", "#backup-import"]) {
+      if (desktop && selector === "#window-mode" || showcase && selector === "#pin-button") continue;
       const button = document.querySelector(selector);
       button.disabled = true;
-      button.title = "Available in the Mac app";
+      button.setAttribute("aria-description", "Available in the desktop app");
       new MutationObserver(() => {
         if (!button.disabled) button.disabled = true;
       }).observe(button, { attributes: true, attributeFilter: ["disabled"] });
     }
-    document.querySelector("#usage-toggle").disabled = true;
-    document.querySelector("#usage-hint").textContent = "The web demo does not send app usage reports.";
     const shortcutPanel = document.querySelector("#help-panel");
     const updateShortcuts = () => {
       shortcutPanel.querySelectorAll("[data-shortcut],.shortcut-reset,.shortcut-key").forEach((button) => {
         button.disabled = true;
-        button.title = "Edit shortcuts in the Mac app";
+        button.setAttribute("aria-description", "Edit shortcuts in the desktop app");
       });
     };
     updateShortcuts();
-    new MutationObserver(updateShortcuts).observe(document.querySelector("#editable-shortcuts"), { childList: true, subtree: true });
-    document.querySelector(".shortcut-section-title span").textContent = "Edit in the Mac app";
+    const labels = new MutationObserver(() => {
+      updateShortcuts();
+      syncPlatformLabels();
+    });
+    labels.observe(document.querySelector("#editable-shortcuts"), { childList: true, subtree: true });
+    labels.observe(document.querySelector("#window-mode"), { attributes: true, attributeFilter: ["aria-pressed"] });
+    labels.observe(document.querySelector("#guide p"), { childList: true });
+    document.querySelector(".shortcut-section-title span").textContent = "Edit in the desktop app";
     document.querySelector("#shortcut-message").textContent = "Some keyboard shortcuts may be reserved by your browser.";
     document.querySelector("#quit").childNodes.forEach((node) => {
       if (node.nodeType === Node.TEXT_NODE) node.textContent = "Hide demo ";
@@ -28522,19 +29790,39 @@ All text, formatting and page names`;
     new MutationObserver(markTemporary).observe(status2, { childList: true, characterData: true, subtree: true });
     markTemporary();
   });
+  var toolbar = document.querySelector("#window-drag-region");
+  toolbar.addEventListener("dblclick", (event) => {
+    if (!event.target.closest("button,nav,input")) document.querySelector("#collapse-note")?.click();
+  });
   if (desktop) {
     document.documentElement.classList.add("desktop-demo");
     document.addEventListener("pointerdown", () => notify("jot-interact"), true);
     document.addEventListener("keydown", () => notify("jot-interact"), true);
-    const toolbar = document.querySelector("#window-drag-region");
+    let start;
+    let dragged = false;
     toolbar.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary || event.button !== 0 || event.target.closest("button,nav,input")) return;
-      toolbar.setPointerCapture(event.pointerId);
-      notify("jot-start", { left: event.screenX, top: event.screenY });
+      const target = event.target;
+      if (!event.isPrimary || event.button !== 0) return;
+      dragged = false;
+      if (target.closest("button:not(#window-mode),nav,input")) return;
+      start = { x: event.screenX, y: event.screenY };
+      (target.closest("#window-mode") ?? toolbar).setPointerCapture(event.pointerId);
     });
     toolbar.addEventListener("pointermove", (event) => {
-      if (toolbar.hasPointerCapture(event.pointerId)) notify("jot-move", { left: event.screenX, top: event.screenY });
+      if (!start || !event.isPrimary || !event.buttons) return;
+      if (!dragged) {
+        if (Math.hypot(event.screenX - start.x, event.screenY - start.y) < 4) return;
+        dragged = true;
+        notify("jot-start", { left: start.x, top: start.y });
+      }
+      notify("jot-move", { left: event.screenX, top: event.screenY });
     });
-    toolbar.addEventListener("lostpointercapture", () => notify("jot-end"));
+    toolbar.addEventListener("lostpointercapture", () => {
+      if (dragged) notify("jot-end");
+      start = void 0;
+    });
+    toolbar.addEventListener("click", (event) => {
+      if (dragged && event.detail) event.stopImmediatePropagation();
+    }, true);
   }
 })();

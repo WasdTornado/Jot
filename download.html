@@ -3,33 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>下载与安装 Jot 随记 — macOS 菜单栏便签</title>
-  <meta name="description" content="下载 Jot 0.3.0 macOS 预览版，了解 DMG 安装和首次打开步骤。支持 macOS 14+、Apple 芯片和 Intel。">
+  <title>下载与安装 Jot 随记 — Mac 与 Windows</title>
+  <meta name="description" content="下载 Jot 0.3.1 macOS 预览版，查看 Mac 与 Windows 安装演示和首次打开说明。">
   
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
-  <link rel="stylesheet" href="jot.css?v=d4a23e32b316">
-  <link rel="stylesheet" href="install.css?v=57abbe761dc5">
-<script>
-    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
-  </script>
-  <script defer src="jot.js?v=7b4e574d7c68"></script>
+  <link rel="stylesheet" href="jot.css?v=3fe79c02f9bd">
+  <link rel="stylesheet" href="install.css?v=dbb7f5279f0c">
+<script src="appearance.js?v=3ce1202a9aa8"></script>
+  <script defer src="jot.js?v=ffc81ed2012e"></script>
+  <script defer src="viewer.js?v=027640fc67cf"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/download.html">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/download-en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/download.html">
-<meta property="og:type" content="website"><meta property="og:title" content="下载与安装 Jot 随记 — macOS 菜单栏便签">
-<meta property="og:description" content="下载 Jot 0.3.0 macOS 预览版，了解 DMG 安装和首次打开步骤。支持 macOS 14+、Apple 芯片和 Intel。"><meta property="og:url" content="https://wasdtornado.github.io/Jot/download.html">
+<meta property="og:type" content="website"><meta property="og:title" content="下载与安装 Jot 随记 — Mac 与 Windows">
+<meta property="og:description" content="下载 Jot 0.3.1 macOS 预览版，查看 Mac 与 Windows 安装演示和首次打开说明。"><meta property="og:url" content="https://wasdtornado.github.io/Jot/download.html">
 <meta property="og:image" content="https://wasdtornado.github.io/Jot/assets/jot.svg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":"macOS 14+","applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/download.html","description":"下载 Jot 0.3.0 macOS 预览版，了解 DMG 安装和首次打开步骤。支持 macOS 14+、Apple 芯片和 Intel。"}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Jot","operatingSystem":["macOS 14+","Windows x64"],"applicationCategory":"ProductivityApplication","url":"https://wasdtornado.github.io/Jot/download.html","description":"下载 Jot 0.3.1 macOS 预览版，查看 Mac 与 Windows 安装演示和首次打开说明。"}</script></head>
 <body class="download-page">
   <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
     <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 1c.1 1.3-.5 2.6-1.3 3.5-.8 1-2.1 1.7-3.4 1.6-.2-1.3.5-2.6 1.3-3.5C14.6 1.7 16 1 17.2 1ZM21 17.1c-.4 1.1-.9 2.1-1.6 3.1-1 1.4-2 2.9-3.5 2.9-1.4 0-1.9-.9-3.7-.9-1.7 0-2.3.9-3.7.9-1.5.1-2.6-1.5-3.6-2.9C2.9 17.4 1.5 12.4 3.6 9a5.6 5.6 0 0 1 4.7-2.8c1.5 0 2.8 1 3.8 1s2.7-1.2 4.5-1.1c.8 0 3 .3 4.4 2.4-3.8 2.3-3.1 7.1 0 8.6Z"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
   <a class="skip" href="#main">跳到正文</a>
   <header class="nav wrap">
-    <a class="brand" href="index.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt="">Jot</a>
+    <a class="brand" href="index.html"><img src="assets/jot.svg?v=2ab702653324" width="44" height="44" alt=""><svg class="jot-signature" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 141 76" role="img" aria-label="Jot" fill="currentColor"><title>Jot</title>
+<path d="M9 20C19 12 40 4 51 6C59 7 60 13 58 21C54 38 40 65 22 71C11 75 1 69 3 58C5 46 19 40 35 36C46 33 59 31 67 31C70 31 70 35 67 36C48 40 14 45 12 58C11 62 14 65 20 62C34 56 46 32 49 17Q50 14 47 14C37 14 24 21 14 27C9 30 5 24 9 20Z"/>
+<path transform="translate(3 0)" fill-rule="evenodd" d="M77 22C84 22 88 27 87 35C85 48 74 60 63 60C56 60 51 55 52 47C53 35 64 23 77 22ZM75 30C69 30 61 40 61 48C61 51 63 53 66 52C73 50 79 40 79 33Q79 29 75 30Z"/>
+<path d="M78 26C78 23 81 25 81 28C81 34 91 35 102 29C105 27 108 30 105 33C95 41 78 41 77 31Q76 28 78 26Z"/>
+<path transform="translate(8 0)" d="M106 6C109 1 117 4 114 10C107 22 100 38 100 45C100 55 115 44 124 35C127 32 131 36 128 40C117 55 105 61 97 57C89 54 89 45 93 34C96 25 102 13 106 6Z"/>
+<path transform="translate(8 -1)" d="M88 21C100 18 115 15 126 15C130 15 131 21 126 22C116 23 99 26 90 29C85 31 83 23 88 21Z"/></svg></a>
     <nav id="links" aria-label="主导航">
-      <a href="index.html#demo">体验小窗</a><a href="index.html#themes">外观主题</a><a href="index.html#shortcuts">快捷键</a><a href="index.html#faq">常见问题</a>
+      <a href="index.html#demo">交互体验</a><a href="index.html#features">桌面体验</a><a href="index.html#themes">纸张主题</a><a href="index.html#faq">常见问题</a><a href="changelog.html">更新记录</a>
     </nav>
     <div class="tools">
       <a id="language" href="download-en.html" aria-label="Switch to English" lang="en">
@@ -38,7 +43,7 @@
         <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
         <svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/></svg>
       </button>
-      <a class="button small" href="download.html"><svg aria-hidden="true"><use href="#down"/></svg>免费下载</a>
+      <a class="button small" href="download.html"><svg aria-hidden="true"><use href="#down"/></svg><span class="mac-only">免费下载</span><span class="win-only">免费下载</span></a>
       <button id="menu" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><i></i><i></i></button>
     </div>
   </header>
@@ -46,37 +51,193 @@
   <main id="main" class="download-main wrap">
     <section class="download-intro" aria-labelledby="download-title">
       <img src="assets/jot.svg?v=2ab702653324" width="96" height="96" alt="Jot">
-      <p class="eyebrow">Jot 0.3.0 · 免费预览版</p>
+      <p class="eyebrow mac-only">Jot 0.3.1 · 免费预览版</p>
       <h1 id="download-title">下载 Jot 随记</h1>
       <p class="download-lede">七页便签，随手记录。无需账号，内容保存在本机。</p>
-      <a class="button download-button" href="https://wasdtornado.github.io/Jot/downloads/Jot-0.3.0-preview.dmg">下载 Mac 版 DMG <span aria-hidden="true">↓</span></a>
-      <p class="download-meta">macOS 14 及更新版本 · Apple 芯片 / Intel<br>此预览版未经 Apple 公证，首次打开可能需要在系统设置中确认。</p>
-      <div class="download-links"><a href="#installation">安装步骤 ↓</a><a href="https://github.com/WasdTornado/Jot/releases/tag/v0.3.0-preview">版本说明 ↗</a><a href="https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
+      <div class="os-switch" role="group" aria-label="选择系统">
+          <button data-platform="mac" aria-pressed="true"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
+          <button data-platform="windows" aria-pressed="false"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
+        </div>
+
+      <div class="win-only windows-download">
+        <a class="button download-button" href="downloads/Jot-Windows-x64.msi" download>下载 Windows 版 MSI <span aria-hidden="true">↓</span></a>
+        <p class="download-meta">Windows x64 · Jot 0.3.1<br>此预览版未签署 Authenticode，首次安装可能显示未知发布者。</p>
+        <div class="download-links"><a href="#windows-installation">安装步骤 ↓</a><a href="changelog.html#v0.3.1">更新记录</a><a href="downloads/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
+      </div>
+
+      <a class="button download-button mac-only" href="downloads/Jot-0.3.1-preview.dmg">下载 Mac 版 DMG <span aria-hidden="true">↓</span></a>
+      <p class="download-meta mac-only">macOS 14 及更新版本 · Apple 芯片 / Intel<br>此预览版未经 Apple 公证，首次打开可能需要在系统设置中确认。</p>
+      <div class="download-links mac-only"><a href="#installation">安装步骤 ↓</a><a href="changelog.html#v0.3.1">更新记录</a><a href="downloads/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
     </section>
-    <section class="download-section" aria-labelledby="release-title">
-      <h2 id="release-title">Jot 0.3.0 更新说明</h2>
-      <p>应用和菜单栏换上了全新的黑色圆角图标，奶白色手写 J 旁多了一颗荧光绿星星。新版官网支持中英文、深浅外观和在线试写。已安装 Jot 的用户可右键点击菜单栏图标，选择「检查更新」，原有便签与设置会保留。</p>
+    <section class="mac-only download-section install-guide" id="installation" aria-labelledby="installation-title">
+      <div class="guide-head"><div><p class="eyebrow">macOS · 安装指南</p><h2 id="installation-title">从菜单栏打开 Jot</h2></div>
+        <button class="guide-play" hidden aria-pressed="false"><span>播放流程</span><span>停止播放</span></button>
+      </div>
+      <div class="guide-body">
+        <ol class="guide-steps">
+          <li><button aria-controls="mac-copy" aria-pressed="true"><strong>拖入应用程序</strong><span>双击 DMG，把 Jot.app 拖入 Applications 文件夹。复制完成后，从「应用程序」打开 Jot。</span></button></li>
+          <li id="install-permission"><button aria-controls="mac-permission" aria-pressed="false"><strong>首次打开被拦截时</strong><span>若提示无法验证开发者，先核实官方来源和 SHA-256。打开「系统设置」，选「隐私与安全性」，向下滚动到「安全性」，点 Jot 旁的「仍要打开」。</span></button></li>
+          <li><button aria-controls="mac-open" aria-pressed="false"><strong>点击菜单栏图标</strong><span>点击屏幕顶部的黑底星光图标。图标被收起时，也可以按 Control + Option + 空格呼出便签。</span></button></li>
+        </ol>
+        <div class="guide-stage" aria-live="polite">
+          <figure id="mac-copy">
+            <a class="guide-scene install-zoom" href="assets/install/dmg.png?v=a697d45d708f" aria-label="放大查看 DMG 安装截图">
+              <span class="dmg-window"><img src="assets/install/dmg.png?v=a697d45d708f" width="1376" height="916" alt="Jot 安装窗口，箭头从左侧的 Jot.app 指向右侧的 Applications"><i class="drag-icon"></i></span>
+            </a>
+            <figcaption>0.3.1 实拍 · 拖拽演示 <span>点击放大</span></figcaption>
+          </figure>
+          <figure id="mac-permission" hidden>
+            <a class="guide-scene install-zoom" href="assets/install/privacy-security.png?v=021cb6fdcdad" aria-label="放大查看隐私与安全性中的仍要打开按钮">
+              <span class="settings-window">
+                <img src="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454" alt="系统设置完整窗口，左侧是「隐私与安全性」，右侧「安全性」区域有 Jot.app 和「仍要打开」按钮">
+                <span class="settings-focus sidebar-focus" aria-hidden="true">
+                  <b>在左侧选择</b>
+                  <svg viewBox="137 966 257 64"><image href="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454"/></svg>
+                </span>
+                <span class="settings-focus security-focus" aria-hidden="true">
+                  <b>向下滚动，找到</b>
+                  <svg viewBox="587 533 116 52"><image href="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454"/></svg>
+                </span>
+                <span class="settings-focus open-focus" aria-hidden="true">
+                  <b>点击 Jot 右侧按钮</b>
+                  <svg viewBox="1333 701 154 50"><image href="assets/install/privacy-security.png?v=021cb6fdcdad" width="1646" height="1454"/></svg>
+                </span>
+                <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
+              </span>
+              <span class="settings-zoom">放大原图 ↗</span>
+            </a>
+            <figcaption class="settings-path">
+              <button aria-pressed="false">隐私与安全性</button>
+              <button aria-pressed="false">安全性</button>
+              <button aria-pressed="false">仍要打开</button>
+            </figcaption>
+          </figure>
+          <figure id="mac-open" hidden>
+            <div class="guide-scene desktop-scene" aria-hidden="true">
+              <div class="mini-menu"><img src="assets/jot.svg?v=2ab702653324" width="26" height="26" alt=""><span>10:24</span></div>
+              <img class="mini-note" src="assets/install/note.png?v=3131a4687d50" width="1052" height="1048" alt="">
+            </div>
+            <figcaption>菜单栏示意 · 便签实拍 <span>⌃ ⌥ <span>空格</span></span></figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
-    <section class="download-section" id="installation" aria-labelledby="installation-title">
-      <p class="eyebrow">安装只需几步</p>
-      <h2 id="installation-title">先安装，再从菜单栏打开。</h2>
-      <ol class="install-steps install-visual">
-<li><figure class="install-shot"><a class="install-zoom" href="assets/install/dmg.png" target="_blank" rel="noopener" aria-label="放大查看 DMG 安装截图（新标签页）"><img src="assets/install/dmg.png" width="1294" height="760" loading="lazy" alt="真实 DMG 安装窗口：右侧 Jot.app，左侧 Applications 文件夹"></a><figcaption>安装窗口实拍 <span>点击截图放大 ↗</span></figcaption></figure><div class="install-step-copy"><span class="step-number">01</span><div><strong>拖入应用程序</strong><p>双击下载的 DMG，将右侧的 Jot.app 拖入 Applications（应用程序），再从“应用程序”打开 Jot。</p></div></div></li>
-<li id="install-permission"><figure class="install-shot permission-shot"><a class="install-zoom" href="assets/install/privacy-security.png" target="_blank" rel="noopener" aria-label="放大查看隐私与安全性中的仍要打开按钮（新标签页）"><img src="assets/install/privacy-security.png" width="1646" height="1454" loading="lazy" alt="系统设置截图：左侧选择隐私与安全性，右侧安全性区域显示 Jot.app 被阻止，红箭头指向仍要打开按钮"></a><figcaption>隐私与安全性 · 按红箭头找按钮 <span>点击截图放大 ↗</span></figcaption></figure><div class="install-step-copy"><span class="step-number">02</span><div><strong>若被拦截，去这里点“仍要打开”</strong><p>打开 <b>系统设置 → 隐私与安全性</b>，向下滚动到“安全性”，找到 Jot.app 旁的 <b>“仍要打开”</b>，再按系统提示确认。</p></div></div></li>
-</ol><p class="install-finish">完成后，点击屏幕顶部的 Jot 菜单栏图标，就能开始随手记。</p>
+    <section class="win-only download-section install-guide" id="windows-installation" aria-labelledby="win-install-title">
+      <div class="guide-head"><div><p class="eyebrow">Windows x64 · 操作示意</p><h2 id="win-install-title">下载并安装 Jot</h2></div>
+        <button class="guide-play" hidden aria-pressed="false"><span>播放流程</span><span>停止播放</span></button>
+      </div>
+      <div class="guide-body">
+        <ol class="guide-steps">
+          <li><button aria-controls="win-download" aria-pressed="true"><strong>下载并双击 MSI</strong><span>从官方渠道下载 Jot-Windows-x64.msi，在「下载」文件夹中双击打开。</span></button></li>
+          <li><button aria-controls="win-screen" aria-pressed="false"><strong>如果出现 SmartScreen</strong><span>点击「更多信息」。仅当来源为官方且 SHA-256 一致时选「仍要运行」，否则选「不运行」。没有提示就跳到第 3 步。</span></button></li>
+          <li><button aria-controls="win-install" aria-pressed="false"><strong>等待安装完成</strong><span>Windows 会自动配置 Jot。等待窗口自行关闭，无需点击「取消」或再次运行 MSI。</span></button></li>
+        </ol>
+        <div class="guide-stage" aria-live="polite">
+          <figure id="win-download" data-point="1">
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg?v=6e1a9a294542" alt="">
+              <div class="win-window win-browser">
+                <div class="win-title"><img src="assets/jot.svg?v=2ab702653324" alt="">Jot<span>＋</span></div>
+                <div class="win-address"><span>←　→　↻</span><span>wasdtornado.github.io/Jot/</span>···</div>
+                <div class="win-page">
+                  <img src="assets/jot.svg?v=2ab702653324" alt=""><strong>下载 Jot 随记</strong>
+                </div>
+              </div>
+              <div class="win-window win-files">
+                <div class="win-title"><i></i>下载<span>＋</span></div>
+                <div class="win-address"><span>←　→　↑　↻</span><span>下载</span>···</div>
+                <div class="win-folders">
+                  <span>桌面</span><span><svg><use href="#down"/></svg>下载</span><span>文档</span><span>图片</span>
+                </div>
+                <div class="win-list"><span>名称</span><strong>今天</strong></div>
+              </div>
+              <span class="settings-focus win-get">
+                <b>点击下载</b><span class="win-cta">下载 Windows 版 MSI<svg><use href="#down"/></svg></span>
+              </span>
+              <span class="settings-focus win-double" hidden>
+                <b>双击安装包</b><span class="win-file"><img src="assets/install/win-msi.png?v=5dd1a6cc8a29" alt="">Jot-Windows-x64.msi</span>
+              </span>
+              <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">下载 MSI</button>
+              <button aria-pressed="false">双击安装包</button>
+            </figcaption>
+          </figure>
+          <figure id="win-screen" data-point="1" hidden>
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg?v=6e1a9a294542" alt="">
+              <div class="win-window win-alert">
+                <strong>Windows 已保护你的电脑</strong>
+                <p>Microsoft Defender SmartScreen 阻止了无法识别的应用启动。运行此应用可能会使你的电脑存在风险。</p>
+                <div class="win-details"><span>应用</span><span>Jot-Windows-x64.msi</span><span>发布者</span><span>未知发布者</span></div>
+                <div class="win-actions"><span>仍要运行</span><span>不运行</span></div>
+              </div>
+              <span class="settings-focus win-more">
+                <b>点击展开</b><u>更多信息</u>
+              </span>
+              <span class="settings-focus win-verify" hidden>
+                <b>核对来源和 SHA-256</b><span>Jot-Windows-x64.msi</span><small>未知发布者</small>
+              </span>
+              <span class="settings-focus win-run" hidden>
+                <b>仅在核对无误后点击</b><span>仍要运行</span>
+              </span>
+              <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">更多信息</button>
+              <button aria-pressed="false">核对文件</button>
+              <button aria-pressed="false">仍要运行</button>
+            </figcaption>
+          </figure>
+          <figure id="win-install" data-point="1" hidden>
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg?v=6e1a9a294542" alt="">
+              <div class="win-window win-msi">
+                <div>Jot</div>
+                <img src="assets/install/win-msi.png?v=5dd1a6cc8a29" alt="">
+                <span>取消</span>
+              </div>
+              <span class="settings-focus win-wait">
+                <b>等待配置，暂勿操作</b><span>Windows 正在配置 Jot，请稍候。</span>
+              </span>
+              <span class="settings-focus win-done" hidden>
+                <b>窗口自动关闭</b><img src="assets/jot.svg?v=2ab702653324" alt=""><strong>安装完成</strong>
+              </span>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">等待配置</button>
+              <button aria-pressed="false">自动关闭</button>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
-    <section class="download-section first-open" id="first-open" aria-labelledby="first-open-title">
+    <section class="win-only download-section first-open" aria-labelledby="win-security">
+      <p class="eyebrow">首次打开</p>
+      <h2 id="win-security">Windows 提示无法识别发布者？</h2>
+      <p>预览版尚未进行 Authenticode 签名。如果 SmartScreen 只提示应用不常见或发布者未知，请先确认文件来自项目官方渠道，并核对该版本的 SHA-256。确认无误且系统允许时，可点「更多信息 → 仍要运行」。</p>
+      <p class="install-note">如果无法确认来源、校验值不符或提示恶意软件，请点「不运行」。没有「仍要运行」按钮时请停止安装，受管理的电脑请联系管理员。无需关闭安全防护。</p>
+      <div class="faq">
+        <details><summary>如何核对安装包的 SHA-256？</summary><p>在文件所在的文件夹中打开 PowerShell，运行下面的命令。将 Hash 一栏与官方发布的同版本 Windows 安装包校验值逐位比对。如果没有官方校验值，请先不要运行。</p>
+          <code class="win-hash">Get-FileHash -Algorithm SHA256 -LiteralPath .\Jot-Windows-x64.msi</code>
+        </details>
+        <details><summary>提示缺少 WebView2？</summary><p>请从微软官网安装 <a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 Runtime ↗</a>，然后从开始菜单重新打开 Jot。</p></details>
+      </div>
+      <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">反馈安装问题 ↗</a>
+    </section>
+    <section class="mac-only download-section first-open" id="first-open" aria-labelledby="first-open-title">
       <p class="eyebrow">首次打开</p>
       <h2 id="first-open-title">找不到“仍要打开”？</h2>
       <p>当提示无法验证开发者，或 Apple 无法检查是否包含恶意软件时，仅在确认安装包来自本官网或项目官方 GitHub 版本页、且未遭篡改后，按以下步骤操作。</p>
       <ol class="permission-steps">
         <li>先尝试从“应用程序”打开一次 Jot，再打开“系统设置”。</li>
-        <li>进入“隐私与安全性”，向下滚动到“安全性”，点击 Jot.app 右侧的“仍要打开”（见上图红箭头）。</li>
+        <li>进入“隐私与安全性”，向下滚动到“安全性”，点击 Jot.app 右侧的“仍要打开”。</li>
         <li>按系统提示确认身份，并在再次出现的提示中点击“打开”。</li>
       </ol>
       <p class="install-note">无需关闭 Gatekeeper、修改全局安全设置或运行终端解锁命令。不同 macOS 版本的提示文字可能略有不同。<a href="https://support.apple.com/zh-cn/102445">查看 Apple 官方操作说明 ↗</a></p>
     </section>
-    <section class="download-section" aria-labelledby="help-title">
+    <section class="mac-only download-section" aria-labelledby="help-title">
       <h2 id="help-title">还有一点疑问？</h2>
       <div class="faq">
         <details><summary>没有看到“仍要打开”？<span aria-hidden="true">+</span></summary><p>先从“应用程序”尝试打开 Jot，再查看“隐私与安全性”。受公司或学校管理的 Mac 可能不允许此操作，请联系设备管理员。如果仍无法安装，可在项目 GitHub Issues 中反馈 macOS 版本和完整提示文字。</p></details>
@@ -86,7 +247,7 @@
       </div>
       <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">反馈安装问题 ↗</a>
     </section>
-  <p class="privacy">下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。支持统计的应用版本默认启用匿名使用统计，仅发送随机安装标识、日期、版本和活跃事件，可在“设置 → 隐私”关闭。</p></main>
+  <p class="privacy mac-only">下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。正式构建启用使用统计，仅发送随机安装标识、日期、版本和活跃事件。应用内没有关闭选项。</p></main>
   <footer class="wrap"><a class="brand" href="index.html">Jot</a><a href="index.html">返回官网 ↗</a></footer>
-<script type="module" src="analytics-entry.js"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
 </html>

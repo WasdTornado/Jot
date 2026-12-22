@@ -4,12 +4,11 @@ body{min-width:280px;padding:0}
 .note-window{background-color:color-mix(in srgb,var(--paper) 78%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 body.dark .note-window{background-color:color-mix(in srgb,var(--paper) 86%,transparent)}
 body.solid .note-window{background:var(--paper);backdrop-filter:none}
-body.demo-hidden .note-window{visibility:hidden}
-@media(max-width:400px){.window-toolbar{padding:0 9px}.page-tabs{gap:0;--tab-step:26px}.page-tab{width:26px}.page-track{left:9px}.toolbar-leading,.toolbar-actions{gap:0}.icon-button{width:26px}.page-tab::before{width:17px;height:17px}#pin-button{display:none}}
+@media(max-width:359px){.window-toolbar{padding:0 9px}.page-tabs{gap:0;--tab-step:26px}.page-tab{width:26px}.page-track{left:9px}.toolbar-leading,.toolbar-actions{gap:0}.icon-button{width:26px}.page-tab::before{width:17px;height:17px}#pin-button{display:none}}
 html.desktop-demo{background:transparent}
 .desktop-demo .window-toolbar{touch-action:none;user-select:none}
-.desktop-demo .window-toolbar button{cursor:pointer}
-.desktop-demo .window-toolbar:active{cursor:grabbing}
+/* 主题试写区只支持双击折叠，不能像首屏那样拖动窗口。 */
+html:not(.desktop-demo) .window-toolbar{cursor:pointer}
 .desktop-demo body:not(.dark,.solid) .note-window{background-color:color-mix(in srgb,var(--paper) 84%,transparent)}
 
 @media(max-width:333px){
@@ -17,15 +16,24 @@ html.desktop-demo{background:transparent}
   .page-tabs{--tab-step:23px}
   .page-tab{width:23px}
   .page-track{left:7.5px}
-  .icon-button{width:24px}
+  .window-toolbar .icon-button{width:22px}
 }
 html{background:transparent}
-body[data-skin=default]{--paper:#fdfdfb;--text:#24252a;--text-secondary:#656869}
-body.dark[data-skin=default]{--paper:#232427;--text:#fafafa;--text-secondary:#b5b6b8;--separator:#ffffff18}
 .note-window{box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px 0 #ffffff0e}
 body.dark:not(.solid) .note-window{background-color:color-mix(in srgb,var(--paper) 90%,transparent)}
-.editor-shell .tiptap{line-height:1.74}
 .desktop-demo .window-toolbar button:disabled{cursor:default}
 html:has(.dark){color-scheme:dark;background:transparent}
-body.dark[data-skin=default]:not(.solid) .note-window{background-color:rgba(35,36,39,.94)}
+@media(max-width:355px){
+  .window-toolbar{padding-inline:5px}
+  .window-toolbar .icon-button{width:22px}
+  .page-tabs{--tab-step:22px}
+  .page-tab{width:22px}
+  .page-track{left:7px}
+}
+@media(max-width:300px){
+  .window-toolbar .icon-button{width:20px}
+  .page-tabs{--tab-step:20px}
+  .page-tab{width:20px}
+  .page-track{left:6px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -3,14 +3,22 @@
     <channel>
         <title>Jot</title>
         <item>
-            <title>0.3.0</title>
-            <pubDate>Wed, 16 Dec 2026 16:24:19 +0800</pubDate>
-            <sparkle:version>8</sparkle:version>
-            <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+            <title>0.3.1</title>
+            <pubDate>Tue, 22 Dec 2026 17:02:38 +0800</pubDate>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>0.3.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h2>Jot 0.3.0 · 一念闪，随手记。</h2><ul><li>应用和菜单栏换上了同一枚新图标。黑色圆角底、奶白色手写 J 和荧光绿星光，让你更容易找到 Jot。</li><li>中英文官网支持深浅外观、自动演示和在线试写。</li><li>升级沿用原有便签、设置和快捷键。内容继续保存在这台 Mac 上。</li></ul><p>支持 macOS 14 及以上版本，兼容 Apple 芯片和 Intel。此预览版已使用 Sparkle 更新密钥签名，未经 Apple 公证。</p>
-]]></description>
-            <enclosure url="https://wasdtornado.github.io/Jot/downloads/Jot-0.3.0-preview.dmg" length="10630752" type="application/octet-stream" sparkle:edSignature="ZTTcZaqaofopNVS8ZLkxY9COidj0Zm+QCmnvLcgF+5vDacdZkRtf7bY5NFxQIy8/tglyF5idit6dYEVaTTJqCA=="/>
+            <description><![CDATA[<h2>Jot 0.3.1</h2>
+<ul>
+  <li>在 Mac 菜单栏悬停查看便签，滑过七个圆点试读，点击留在选中的页面。</li>
+  <li>双击顶栏空白处折成小条。悬停查看待办，直接勾选完成。</li>
+  <li>写满一页后可以归档并继续书写。搜索覆盖当前页、全部七页和已归档内容。</li>
+  <li>在底栏预览纸张主题。设置中可以重看使用引导。</li>
+  <li>完整 JSON 备份包含七页正文、页名和归档，可在 Mac 和 Windows 之间手动迁移。</li>
+</ul>
+<p>更新前建议在设置中导出完整备份。支持 macOS 14 及更高版本。</p>
+<p>这是未经 Apple 公证的预览版。</p>]]></description>
+            <enclosure url="https://wasdtornado.github.io/Jot/downloads/Jot-0.3.1-preview.dmg" length="12953716" type="application/octet-stream" sparkle:edSignature="0KybZAQOPq9u2GxSrLUZkOmRFJC4gTJ4Tzi+Im9Mq60Rlsbizer/Flz/bqOlY2IAZs3i1YAevqYEe9YBMc++DQ=="/>
         </item>
     </channel>
 </rss>

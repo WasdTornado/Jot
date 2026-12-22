@@ -1,0 +1,18 @@
+body.windows { --font-ui:"Segoe UI","Microsoft YaHei UI",sans-serif; }
+.windows .note-window { background:var(--paper); }
+.windows:not(.solid) .note-window {
+  background:color-mix(in srgb,var(--paper) 66%,transparent);
+  box-shadow:inset 0 0 0 1px var(--glass-highlight);
+}
+.windows.dark:not(.solid) .note-window { background:color-mix(in srgb,var(--paper) 76%,transparent); }
+.windows #window-mode { cursor:grab; }
+.windows #window-mode:active { cursor:grabbing; }
+.windows .page-tip kbd,.windows .shortcut-key { font-family:var(--font-ui); font-size:11px; }
+.windows .shortcut-key { white-space:nowrap; }
+.windows .shortcut-list kbd { font-size:10px; }
+.windows .edge-skins { margin: 3px 0 8px; }
+.windows .edge-skins button { display:grid; justify-items:center; gap:3px; padding:5px 9px; }
+.windows .edge-skins button:hover { background-color:var(--hover); }
+@media (max-width: 390px) {
+  .windows .edge-skins button { padding-inline:5px; }
+}
