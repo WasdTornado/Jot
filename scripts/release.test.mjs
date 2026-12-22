@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {verifyWindows,verifyWindowsDirectory,verifyMac,verifyMacGroup,readDualPreview,versions} from './release.mjs';
 
 test('双端版本及更新说明一致', () => versions());
@@ -34,11 +34,13 @@ test('Windows 合包前核对独立摘要、文件名和客户端清单长度限
   const dir=mkdtempSync(join(tmpdir(),'jot-release-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const name='Jot-Windows-x64.msi';
-  const manifest=join(dir,'windows.json');
+  const manifest=join(dir,'windows-v2.json');
   const sums=join(dir,'SHA256SUMS.txt');
   writeFileSync(join(dir,name),bytes);
-  writeFileSync(manifest,JSON.stringify(json));
   const check=()=>verifyWindowsDirectory(dir,config);
+  writeFileSync(join(dir,'windows.json'),JSON.stringify(json));
+  assert.throws(check,/windows-v2.json/);
+  writeFileSync(manifest,JSON.stringify(json));
   assert.throws(check,/SHA256SUMS/);
   for (const line of ['过期摘要',json.sha256.toLowerCase()+'  old.msi']) {
     writeFileSync(sums,line);
@@ -136,30 +138,7 @@ test('只接受目标工作流成功构建的当前提交，拒绝同名旧附�
     assert.throws(()=>validateBuild(data,{...info,...change},commit,info.version));
 });
 
-test('只有原 Windows 密钥为同一份过渡安装包签名才允许首次切换，此后冻结兼容文件',async()=>{
-  const {legacyFiles}=await import('./preview-pages.mjs');
-  const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'P-256'});
-  const config={version:'0.3.2',winKey:publicKey};
-  const signed=(version,msi,key=privateKey)=>{
-    const sha256=createHash('sha256').update(msi).digest('hex').toUpperCase();
-    const payload=Buffer.from(['Jot-Windows-x64',version,msi.length,sha256].join('\n'));
-    const signature=sign('sha256',payload,{key,dsaEncoding:'ieee-p1363'}).toString('base64');
-    return Buffer.from(JSON.stringify({version,size:msi.length,sha256,signature}));
-  };
-  const msi=Buffer.from('old'), next=Buffer.from('new');
-  const old={msi,manifest:signed('0.3.1',msi)};
-  const bridge=signed(config.version,next);
-  assert.throws(()=>legacyFiles(old,next,null,config),/原 Windows/);
-  assert.throws(()=>legacyFiles(old,msi,bridge,config),/校验和/);
-  const different=generateKeyPairSync('ec',{namedCurve:'P-256'});
-  assert.throws(()=>legacyFiles(old,next,signed(config.version,next,different.privateKey),config),/签名/);
-  const frozen=legacyFiles(old,next,bridge,config);
-  assert.deepEqual(frozen,{manifest:bridge,msi:next});
-  assert.equal(legacyFiles(frozen,Buffer.from('0.3.3'),null,{...config,version:'0.3.3'}),frozen);
-  assert.throws(()=>legacyFiles(frozen,next,bridge,config),/不得再次覆盖/);
-});
-
-test('过渡演练：预置时只添版本化文件，重复发布被拦截，旧版和新版各自验签',async t=>{
+test('首次切换无需旧账号签名，后续发布保持 0.3.1 和所有历史下载不变',async t=>{
   const {planSwitch}=await import('./preview-pages.mjs');
   const {readFileSync}=await import('node:fs');
   const base=mkdtempSync(join(tmpdir(),'jot-baseline-'));
@@ -177,29 +156,69 @@ test('过渡演练：预置时只添版本化文件，重复发布被拦截，�
     return Buffer.from(JSON.stringify({version,size:data.length,sha256,
       signature:sign('sha256',msg,{key:pair.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64')}));
   }
-  const first=Buffer.from('first'), msi=Buffer.from('msi'), dmg=Buffer.from('dmg');
+  const first=Buffer.from('first'), dmg=Buffer.from('dmg');
   mkdirSync(join(base,'downloads'));
-  mkdirSync(join(dual,'downloads/0.3.2'),{recursive:true});
   writeFileSync(join(base,'windows.json'),manifest('0.3.1',first,old));
   writeFileSync(join(base,'downloads/Jot-Windows-x64.msi'),first);
   const info=(v,b)=>'<sparkle:shortVersionString>'+v+'</sparkle:shortVersionString><sparkle:version>'+b+'</sparkle:version>';
   writeFileSync(join(base,'appcast.xml'),info('0.3.1',9));
-  const update='<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>'+info('0.3.2',10)+
-    '<enclosure url="https://example.org/downloads/Jot-0.3.2-preview.dmg" length="3" sparkle:edSignature="'+
-    sign(null,dmg,mac.privateKey).toString('base64')+'"/></item></channel></rss>';
-  writeFileSync(join(dual,'appcast.xml'),update);
-  writeFileSync(join(dual,'windows-v2.json'),manifest('0.3.2',msi,next));
-  writeFileSync(join(dual,'downloads/0.3.2/Jot-Windows-x64.msi'),msi);
-  writeFileSync(join(dual,'downloads/Jot-0.3.2-preview.dmg'),dmg);
-  writeFileSync(join(dual,'downloads/SHA256SUMS.txt'),hash(dmg)+'  Jot-0.3.2-preview.dmg\n'+hash(msi)+'  Jot-Windows-x64.msi\n');
-  const bridge=manifest('0.3.2',msi,old);
-  const {files,staged}=planSwitch(base,dual,bridge,cfg);
-  assert.deepEqual([...staged.keys()].sort(),['downloads/0.3.1/Jot-Windows-x64.msi','downloads/0.3.2/Jot-Windows-x64.msi','downloads/Jot-0.3.2-preview.dmg']);
-  assert.deepEqual(readFileSync(join(base,'downloads/Jot-Windows-x64.msi')),first);
-  verifyWindows(JSON.parse(files.get('windows.json')),files.get('downloads/Jot-Windows-x64.msi'),cfg);
-  assert.throws(()=>verifyWindows(JSON.parse(files.get('windows-v2.json')),msi,cfg),/签名/);
-  writeFileSync(join(base,'downloads/Jot-0.3.2-preview.dmg'),'other');
-  assert.throws(()=>planSwitch(base,dual,bridge,cfg),/同名/);
-  writeFileSync(join(base,'appcast.xml'),update);
-  assert.throws(()=>planSwitch(base,dual,bridge,cfg),/递增/);
+  const fixed='downloads/Jot-Windows-x64.msi';
+  const oldManifest=readFileSync(join(base,'windows.json'));
+  function candidate(version,build) {
+    const name='Jot-'+version+'-preview.dmg';
+    const body=Buffer.from('msi-'+version);
+    const xml='<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>'+info(version,build)+
+      '<enclosure url="https://example.org/downloads/'+name+'" length="3" sparkle:edSignature="'+
+      sign(null,dmg,mac.privateKey).toString('base64')+'"/></item></channel></rss>';
+    mkdirSync(join(dual,'downloads',version),{recursive:true});
+    writeFileSync(join(dual,'appcast.xml'),xml);
+    writeFileSync(join(dual,'windows-v2.json'),manifest(version,body,next));
+    writeFileSync(join(dual,'downloads',version,'Jot-Windows-x64.msi'),body);
+    writeFileSync(join(dual,'downloads',name),dmg);
+    writeFileSync(join(dual,'downloads/SHA256SUMS.txt'),hash(dmg)+'  '+name+'\n'+hash(body)+'  Jot-Windows-x64.msi\n');
+    return ()=>planSwitch(base,dual,{...cfg,version,build});
+  }
+  function deploy({files,staged}) {
+    for (const [name,bytes] of [...staged,...files]) {
+      assert.ok(!['windows.json',fixed].includes(name));
+      mkdirSync(dirname(join(base,name)),{recursive:true});
+      writeFileSync(join(base,name),bytes);
+    }
+    assert.deepEqual(readFileSync(join(base,'windows.json')),oldManifest);
+    assert.deepEqual(readFileSync(join(base,fixed)),first);
+    assert.deepEqual(readFileSync(join(base,'downloads/0.3.1/Jot-Windows-x64.msi')),first);
+  }
+  const check=candidate('0.3.2','10');
+  const initial=check();
+  assert.deepEqual([...initial.staged.keys()].sort(),['downloads/0.3.1/Jot-Windows-x64.msi','downloads/0.3.2/Jot-Windows-x64.msi','downloads/Jot-0.3.2-preview.dmg']);
+  const nextFeed=initial.files.get('windows-v2.json');
+  const msiName='downloads/0.3.2/Jot-Windows-x64.msi';
+  assert.throws(()=>verifyWindows(JSON.parse(nextFeed),initial.files.get(msiName),cfg),/签名/);
+  writeFileSync(join(base,fixed),Buffer.from('wrong'));
+  assert.throws(check,/校验和/);
+  writeFileSync(join(base,fixed),first);
+  writeFileSync(join(base,'windows.json'),manifest('0.3.2',first,old));
+  assert.throws(check,/版本/);
+  writeFileSync(join(base,'windows.json'),oldManifest);
+  writeFileSync(join(base,'windows-v2.json'),nextFeed);
+  assert.throws(check,/基线/);
+  rmSync(join(base,'windows-v2.json'));
+  const name=join(base,'downloads/Jot-0.3.2-preview.dmg');
+  writeFileSync(name,'other');
+  assert.throws(check,/同名/);
+  rmSync(name);
+  deploy(initial);
+  assert.throws(check,/递增/);
+  const again=candidate('0.3.3','11');
+  const subsequent=again();
+  assert.equal(subsequent.staged.size,2);
+  writeFileSync(join(base,msiName),'broken');
+  assert.throws(again,/长度|校验和/);
+  writeFileSync(join(base,msiName),initial.files.get(msiName));
+  writeFileSync(join(base,'downloads/0.3.1/Jot-Windows-x64.msi'),'broken');
+  assert.throws(again,/历史/);
+  deploy(initial);
+  deploy(subsequent);
+  assert.deepEqual(readFileSync(join(base,msiName)),initial.files.get(msiName));
+  assert.equal(JSON.parse(readFileSync(join(base,'windows-v2.json'))).version,'0.3.3');
 });

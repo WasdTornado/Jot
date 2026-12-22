@@ -30,7 +30,7 @@
 
 ## 双端构建和发布
 
-- [Mac 发起双端预览构建](docs/preview-automation.md) 记录了成功信号、首次兼容签名与回退。先运行 workflow-check 核对版本、分支和未提交改动。
+- [Mac 发起双端预览构建](docs/preview-automation.md) 记录了成功信号、历史下载保护与回退。先运行 workflow-check 核对版本、分支和未提交改动。
 - 已获得本轮构建分支推送许可并具备 gh 登录时，可运行 `workflow-check --run node scripts/preview.mjs --start`。已有可信构建附件时改用 `--zip 路径 --sha256 Actions摘要`，不推送。核对 result.json、两端签名及候选站。
-- `scripts/preview-pages.mjs --result 路径` 默认只做本地演练。首次切换需旧 Windows 账号对同一份新版 MSI 签名，之后保留固定兼容入口。未单独获准公开发布时，不加 --publish、不推送标签或 gh-pages。
+- `scripts/preview-pages.mjs --result 路径` 默认只做本地演练。保留 0.3.1 的 windows.json 和固定 MSI 原件，旧用户手动安装一次新版。后续使用 Mac 签署的 windows-v2.json 与版本目录，不需要 Windows 签名账号。未单独获准公开发布时，不加 --publish、不推送标签或 gh-pages。
 - 失败时核对远端已完成阶段并保留 rollback.tar。安装包先预置再回读，更新源最后切换。不要覆盖已分发的版本目录，不要导出或上传私钥。

@@ -1,6 +1,8 @@
 # Jot for Windows 开发交接
 
-当前双端版本为 **0.3.1**。拉取 `release/0.3.1` 后，先看[Windows 构建、验收及回传清单](docs/verification/2026-12-21-windows-031.md)。仓库已包含[合成的 Mac 备份](fixtures/mac-backup.json)，原签名账号可双击 `scripts/package-windows.cmd` 打包。
+双端构建和发布请看[Mac 发起双端预览构建](docs/preview-automation.md)。GitHub Windows 构建机生成 MSI 和 build.json，Mac 签署更新清单。Windows 本机验收可双击 `scripts/package-windows.cmd`，无需个人签名密钥。
+
+0.3.1 用户首次更新请导出完整备份，正常退出应用，用同一个 Windows 账号从官网下载并覆盖安装更高版本。后续可在应用内检查更新。[0.3.1 交接清单](docs/verification/2026-12-21-windows-031.md)仅记录当时的打包流程。
 
 ## 内部开发记录
 
@@ -29,7 +31,7 @@ Windows 0.4.0 同步 Mac 的底栏调色板、十一款便签纸张、页签试�
 - 点非空页页名行右侧的「归档并换页」。5 秒内可撤销，悬停提示会暂停倒计时。「··· → 历史与归档」支持搜索、预览、恢复和确认删除，另有「本页历史」。
 - 「设置 → 数据与备份」导出七页正文、页名和归档。导入前会提示归档是保留（旧备份缺字段）、清空（空数组）还是替换（有记录）。有坏归档时仍可浏览其他记录，完整备份和恢复会停止。
 - 原有归档目录为 %LOCALAPPDATA%\Jot\filed-pages。新版整套恢复成功后，七页与归档共用 current.json 指向的 sets 子目录。恢复前的数据另存在 workspace-backups。手工迁移请优先使用完整 JSON，复制数据目录时保留整个目录。
-- 托盘和设置都能检查更新，「启动时检查更新」默认关闭。下载与安装分别确认。只有校验通过且成功保存后才退出安装。线上 Windows 更新源待发布。
+- 托盘和设置都能检查更新，「启动时检查更新」默认关闭。下载与安装分别确认。只有校验通过且成功保存后才退出安装。新版使用 windows-v2.json，原 windows.json 保留在 0.3.1。
 
 Windows 0.3.5 支持左键点击托盘图标打开便签，再点一次收起。置顶和自由移动的便签也可以主动收起，重开时保留原模式和自由移动的位置。右键菜单的首项随窗口状态切换，旁边显示当前可用的全局快捷键。「贴边浮窗」的勾选与设置同步。详见 [0.3.5 托盘验收记录](docs/verification/2026-12-17-windows-tray.md)。
 
@@ -57,12 +59,10 @@ npm.cmd run typecheck --prefix Web
 npm.cmd test --prefix Web
 dotnet run --project Windows/Tests -c Release
 ./scripts/windows.ps1 -Package
-# 仅在持有签名密钥的构建账号下生成更新清单
-./scripts/windows-update.ps1
 Get-FileHash ./dist/Jot-Windows-x64.msi
 ```
 
-省略 `-Package` 只生成 `.build/publish`。更新助手由 Windows 自带的 .NET Framework 4.x 编译器构建。普通构建只需要仓库中的更新公钥。清单签名和站点布局见[更新说明](docs/verification/2026-12-17-windows-sync.md#应用内更新)。
+省略 `-Package` 只生成 `.build/publish`。更新助手由 Windows 自带的 .NET Framework 4.x 编译器构建。普通构建只需要仓库中的更新公钥。清单签名和站点布局见[更新说明](docs/preview-automation.md)。
 
 安装 MSI 后使用隔离实例验收，命令如下。名称使用小写字母开头，仅限小写字母、数字和连字符。验收数据位于 `%LOCALAPPDATA%\JotQA\smoke`。测试结束从托盘正常退出。
 

@@ -1,6 +1,6 @@
 # 在 Mac 上准备 Jot 双端预览版
 
-面向维护者。Windows 的编译、测试和 MSI 打包交给 GitHub 托管的 Windows 主机。更新清单在原构建 Mac 的钥匙串中签名。Windows 机器只在首次过渡签名时需要使用，安装体验、系统缩放和托盘交互仍适合在 Windows 上实测。
+面向维护者。Windows 的编译、测试和 MSI 打包交给 GitHub 托管的 Windows 主机。Mac 使用本地钥匙串签署更新清单。打包与更新签名全程无需个人 Windows 电脑。安装体验、系统缩放和托盘交互仍适合在 Windows 上实测。
 
 ## 每次打包
 
@@ -28,24 +28,22 @@ workflow-check --run node scripts/preview.mjs --zip "$ARTIFACT" --sha256 "$ARTIF
 
 Apple Development、Sparkle、Windows 更新清单签名、Authenticode 与公证分别核对。Mac 更新签名和 Windows 清单签名并不消除操作系统的安装风险提示。
 
-## 保留现有 Windows 用户的升级路径
+## 从 Windows 0.3.1 手动更新一次
 
-旧版 0.3.1 只认 Windows/update-public.pem 和固定 windows.json。第一次正式升级须由原 Windows 构建账号使用原 DPAPI 密钥签署同一份新版 MSI。将本次 result.json 中 win 目录里的 MSI 及其已核对 SHA-256 交给原账号，在对应版本源码根目录执行下面一条命令。不要重建 MSI 或运行 -Initialize。
+首次采用新通道时，发布说明中提醒 Windows 0.3.1 用户先导出完整 JSON 备份，正常退出 Jot，再从官网核对并下载新版 MSI，用原用户账号覆盖安装。打开后核对便签、归档及设置。以后可在应用内检查更新。Mac 用户仍通过 Sparkle 更新。
 
-~~~powershell
-pwsh -NoProfile -File .\scripts\windows-update.ps1 -BridgeMsi "$MsiPath" -ExpectedSha256 "$VerifiedSha256"
-~~~
-
-取回同目录 legacy-windows.json。发布工具会校验旧公钥、版本、长度和实际 MSI。0.3.1 本身不能当作过渡版。首次切换会保留旧 MSI 副本，旧清单和固定安装包随整站一起切换。此后该旧入口永久指向过渡版，更新过的用户通过 windows-v2.json 获取 downloads/版本/Jot-Windows-x64.msi。多年未更新的旧用户可能需要更新两次。系统缓存更新有时间差，出现签名或摘要不一致应停止安装，刷新后再核对。
+- 保留原始 windows.json 和 downloads/Jot-Windows-x64.msi，始终指向 0.3.1。旧客户端检查更新时不会发现新版。只用仓库中的历史公钥核对原件，无需原 Windows 账号、私钥或额外签名。
+- 首次预置时，另存同一份旧 MSI 到 downloads/0.3.1/。新的 windows-v2.json 只对应 downloads/版本/Jot-Windows-x64.msi。后续发布同时核对旧原件、上一版新清单与下载包，拒绝覆盖版本目录中不同的文件。
+- 本地演练后检查 rollback.tar、部署目录内两份 Windows 清单与各自对应的 MSI、中英文下载页及 Mac 更新源。历史文件与基线应逐字节一致。
 
 Mac 的更新密钥为钥匙串内的不可导出 P-256 私钥，仓库只包含 Windows/update-v2-public.pem。保留原 Mac 和可用钥匙串。更换构建机之前，先用尚可签名的旧环境发布信任新公钥的过渡版。密钥缺失时停止签名，不能生成同名新密钥继续发给旧用户。
 
 ## 切换和回退
 
-使用 release/版本号 分支并核实 origin/gh-pages 已反映现网。先做本地演练。首次传入 --bridge，以后移除这个参数。命令输出的目录包含前一版 rollback.tar 和新站点，正式统计使用项目默认设置。
+使用 release/版本号 分支并核实 origin/gh-pages 已反映现网。先做本地演练。命令输出的目录包含前一版 rollback.tar 和新站点，正式统计使用项目默认设置。
 
 ~~~sh
-workflow-check --run node scripts/preview-pages.mjs --result "$RESULT" --bridge "$LEGACY_MANIFEST"
+workflow-check --run node scripts/preview-pages.mjs --result "$RESULT"
 ~~~
 
 只有明确授权公开发布、核实原件和演练成功后，才可在同一命令末尾加 --publish。该操作推送不可变版本下载地址，回读成功后提交源码清单并同时推送版本分支与预览标签。标签任务根据版本创建 GitHub 预览版。Release 三份附件逐字节回读通过后切换 gh-pages，再验收公网清单、安装包及双语页面。测试分支不能执行真实发布。

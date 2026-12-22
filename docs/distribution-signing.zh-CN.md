@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) { throw "签名验证失败" }
 ```
 
 3. 在 [windows.ps1](../scripts/windows.ps1) 的 dotnet publish 完成后、WiX 打包前，依次将 `$file` 指向发布目录中的 Jot.exe、Jot.Update.exe 及其他自有可执行组件，逐个签名和验证。保留第三方原有签名。WiX 打包完成后再签名并验证 `dist/Jot-Windows-x64.msi`。
-4. 现有脚本未接入上述 Authenticode 步骤。需要在 [windows-release.ps1](../scripts/windows-release.ps1) 调用 [windows-update.ps1](../scripts/windows-update.ps1) 之前完成 MSI 签名。随后重新生成更新清单、SHA-256、交接 ZIP 和双端合包。若先生成清单再签名，安装包字节会变化，旧清单会失效。
+4. 现有脚本未接入上述 Authenticode 步骤。需要在 [windows-release.ps1](../scripts/windows-release.ps1) 写入 build.json 之前完成 MSI 签名。随后重新生成构建摘要与云端附件，在 Mac 上[签署更新清单并合包](preview-automation.md)。若先生成清单再签名，安装包字节会变化，旧清单会失效。
 5. 在干净 Windows 用户下通过浏览器下载，核对发布者、签名链、安装和升级。[SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) 还会评估应用和发布者信誉，新签的包可能仍有提示。
 
 两端最终安装包生成后再核对官网地址、摘要、Sparkle 和 Windows 更新签名。公证、系统签名与客户端更新验签分别记录。

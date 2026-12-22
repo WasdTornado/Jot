@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync,existsSync,mkdirSync,mkdtempSync,cpSync} from 'node:fs';
-import {join,dirname,resolve} from 'node:path';
+import {join,dirname} from 'node:path';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -24,51 +24,39 @@ function newer(next,current) {
   return diff.find(n=>n!==0)>0;
 }
 
-// 0.3.1 客户端只接受原账号签署的清单。兼容包只切一次，以后保持不变。
-export function legacyFiles(previous,msi,bridge,config) {
-  const current=JSON.parse(previous.manifest);
-  verifyWindows(current,previous.msi,{winKey:config.winKey,version:current.version});
-  if(current.version!=='0.3.1') {
-    ensure(!bridge,'旧通道已固定，不得再次覆盖');
-    return previous;
-  }
-  ensure(bridge,'首次切换需要原 Windows 账号对本次 MSI 签出的 legacy-windows.json');
-  ensure(bridge.length<=16384,'旧清单过大');
-  verifyWindows(JSON.parse(bridge),msi,config);
-  return {manifest:bridge,msi};
-}
-
-export function planSwitch(baseline,dual,bridge,config=versions()) {
+// 旧客户端固定读取原清单和原安装包。它们作为只读历史文件保留。
+export function planSwitch(baseline,dual,config=versions()) {
   const {version,files,msi,feed}=readDualPreview(dual,config);
   const oldXml=read(baseline,'appcast.xml').toString();
   const oldVersion=oldXml.match(/<sparkle:shortVersionString>([\d.]+)</)?.[1];
   const oldBuild=oldXml.match(/<sparkle:version>(\d+)</)?.[1];
   ensure(feed==='windows-v2.json' && oldVersion && newer(version,oldVersion) && Number(config.build)>Number(oldBuild),
     '必须同时递增版本和 Build，禁止覆盖现网版本');
-  const previous={manifest:read(baseline,'windows.json'),msi:read(baseline,legacy)};
-  const old=JSON.parse(previous.manifest);
-  if(oldVersion==='0.3.1') ensure(old.version===oldVersion,'首轮兼容基线不匹配');
-  else {
+  const archived=new Map([['windows.json',read(baseline,'windows.json')],[legacy,read(baseline,legacy)]]);
+  const original=archived.get(legacy);
+  verifyWindows(JSON.parse(archived.get('windows.json')),original,{version:'0.3.1',winKey:config.winKey});
+  const saved=windowsLayout('0.3.1',true).msi;
+  const first=oldVersion==='0.3.1';
+  if(first) {
+    ensure(!existsSync(join(baseline,feed)),'首次发布基线已包含新版更新源，请先核对');
+  } else {
     const win=JSON.parse(read(baseline,feed));
-    ensure(old.version!=='0.3.1' && win.version===oldVersion,'双端基线不匹配');
-    verifyWindows(win,read(baseline,windowsLayout(win.version).msi),{version:win.version,winKey:config.v2Key});
+    ensure(win.version===oldVersion,'双端基线不匹配');
+    verifyWindows(win,read(baseline,windowsLayout(oldVersion).msi),{version:oldVersion,winKey:config.v2Key});
   }
-  const compatible=legacyFiles(previous,files.get(msi),bridge,config);
   const staged=new Map();
+  if(!first || existsSync(join(baseline,saved))) {
+    ensure(read(baseline,saved).equals(original),'历史 Windows 文件不一致');
+  } else {
+    staged.set(saved,original);
+  }
+  archived.set(saved,original);
   for (const name of [msi,'downloads/Jot-'+version+'-preview.dmg']) {
     const data=files.get(name);
     ensure(!existsSync(join(baseline,name)) || read(baseline,name).equals(data),'禁止覆盖同名不同内容的安装包 '+name);
     staged.set(name,data);
   }
-  // 固定路径首次切换前也保存原版 MSI，供复查和回退。
-  if(oldVersion==='0.3.1') {
-    const saved='downloads/0.3.1/Jot-Windows-x64.msi';
-    ensure(!existsSync(join(baseline,saved)) || read(baseline,saved).equals(previous.msi),'历史 Windows 文件不一致');
-    staged.set(saved,previous.msi);
-  }
-  files.set('windows.json',compatible.manifest);
-  files.set(legacy,compatible.msi);
-  return {version,files,staged};
+  return {version,files,staged,archived};
 }
 
 // 只有显式 --publish 才会进入远端写操作。已推送的阶段发生异常时保留现场。
@@ -89,8 +77,8 @@ async function verifyPublic(base,files) {
   }
 }
 async function main() {
-  const {values:args}=parseArgs({options:{result:{type:'string'},bridge:{type:'string'},publish:{type:'boolean'}}});
-  ensure(args.result,'用法 node scripts/preview-pages.mjs --result result.json [--bridge legacy-windows.json] [--publish]');
+  const {values:args}=parseArgs({options:{result:{type:'string'},publish:{type:'boolean'}}});
+  ensure(args.result,'用法 node scripts/preview-pages.mjs --result result.json [--publish]');
   const info=JSON.parse(readFileSync(args.result));
   const source=(...a)=>git(root,...a);
   const config=versions(), version=config.version, tag='v'+version+'-preview';
@@ -109,15 +97,16 @@ async function main() {
   source('archive','--format=tar','-o',join(out,'rollback.tar'),base);
   mkdirSync(pages);
   execFileSync('tar',['-xf',join(out,'rollback.tar'),'-C',pages]);
-  const {files,staged}=planSwitch(pages,info.dual,args.bridge && readFileSync(args.bridge),config);
+  const {files,staged,archived}=planSwitch(pages,info.dual,config);
+  ensure(read(root,'Website/windows.json').equals(archived.get('windows.json')),'源码中的历史 Windows 清单与原件不一致');
   const env={...process.env};delete env.JOT_ANALYTICS_URL;
   const site=execFileSync(process.execPath,['scripts/build-site.mjs','--candidate',info.dual],{cwd:root,encoding:'utf8',env}).trim().split('\n').at(-1);
   for(const [name,data] of files) {
-    if(name!=='windows.json' && name!==legacy)ensure(read(site,name).equals(data),'站点与候选不一致 '+name);
+    ensure(read(site,name).equals(data),'站点与候选不一致 '+name);
   }
   for(const [name,data] of staged)put(pages,name,data);
   cpSync(site,pages,{recursive:true});
-  for(const [name,data] of files)put(pages,name,data);
+  for(const [name,data] of archived)ensure(read(pages,name).equals(data),'禁止改写历史文件 '+name);
   console.log('切换前基线和本地部署目录',base,out);
   if(!args.publish)return;
   const work=join(out,'deploy');
@@ -132,8 +121,8 @@ async function main() {
   console.log('回退时可恢复到预置提交',deploy('rev-parse','HEAD'));
   await verifyPublic(config.base,staged);
   ensure(!source('status','--porcelain') && source('rev-parse','HEAD')===info.commit,'发布过程中源码变化');
-  for(const file of ['appcast.xml','windows-v2.json','windows.json',sums])put(root,'Website/'+file.split('/').at(-1),files.get(file));
-  source('add','--','Website/appcast.xml','Website/windows-v2.json','Website/windows.json','Website/SHA256SUMS.txt');
+  for(const file of ['appcast.xml','windows-v2.json',sums])put(root,'Website/'+file.split('/').at(-1),files.get(file));
+  source('add','--','Website/appcast.xml','Website/windows-v2.json','Website/SHA256SUMS.txt');
   source('commit','-m','同步双端公开更新源 '+version);
   source('tag',tag);
   source('push','--atomic','origin','HEAD:refs/heads/'+branch,'refs/tags/'+tag);
@@ -146,7 +135,7 @@ async function main() {
   deploy('commit','-m','切换官网和双端更新源 '+version);
   deploy('push','origin','HEAD:refs/heads/gh-pages');
   for(const name of ['index.html','en.html','download.html','download-en.html','changelog.html','changelog-en.html'])files.set(name,read(work,name));
-  await verifyPublic(config.base,files);
+  await verifyPublic(config.base,new Map([...files,...archived]));
   source('worktree','remove',work);
   console.log('上线并回读完成',tag);
 }

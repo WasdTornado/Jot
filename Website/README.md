@@ -11,7 +11,7 @@ python3 -m http.server 55320 --bind 127.0.0.1 --directory dist/site
 
 打开 http://127.0.0.1:55320/ 或 http://127.0.0.1:55320/en.html 。安装说明分别为 `download.html` 和 `download-en.html`。更新记录由 `changelog.html` 生成，英文页为 `changelog-en.html`。构建只生成本地文件。预览时如需关闭下载统计，构建前设置环境变量 `JOT_ANALYTICS_URL=''`。
 
-首页默认按系统展示 Mac 菜单栏或 Windows 托盘与贴边圆点。可加 `?platform=mac` 或 `?platform=windows` 指定入口。切换桌面不重载编辑器。功能区、快捷键、常见问题和安装说明跟随平台。Mac 小组件可勾选待办，Windows 贴边圆点可预览并打开首页试写中的对应页。首次进入会自动演示，书写、点选或按 Esc 可以停止，系统开启减少动态效果时仅手动播放。默认构建沿用当前公开更新源，Windows 下载入口保留为试写。双端预览构建见下文。
+首页默认按系统展示 Mac 菜单栏或 Windows 托盘与贴边圆点。可加 `?platform=mac` 或 `?platform=windows` 指定入口。切换桌面不重载编辑器。功能区、快捷键、常见问题和安装说明跟随平台。Mac 小组件可勾选待办，Windows 贴边圆点可预览并打开首页试写中的对应页。首次进入会自动演示，书写、点选或按 Esc 可以停止，系统开启减少动态效果时仅手动播放。默认构建沿用当前公开更新源，Windows 下载入口指向已发布的 MSI。双端预览构建见下文。
 
 ## 桌面体验和试写
 
@@ -19,7 +19,7 @@ python3 -m http.server 55320 --bind 127.0.0.1 --directory dist/site
 
 试写使用应用的 Tiptap 编辑器和网页内存存储。首页、第二屏、对话场景里手动打开的便签和主题区共享内容。自动播放的故事使用独立样例。站内跳转前会在本标签页的 `sessionStorage` 临时记录试写、归档和纸张。返回同语言首页时读取并移除，超过 30 分钟不恢复。刷新、重置或切换语言会清空试写、历史与归档并加载当前语言的七页样例。Markdown 导出会下载真实文件。网页不会读写桌面应用的便签，置顶仅作用于演示桌面。
 
-默认构建使用 Website 中同版的 appcast.xml、windows.json 和 SHA256SUMS.txt，安装包链接指向官网。构建时对脚本、编辑器、样式和安装图片按内容生成版本参数。机身与壁纸的来源见 [素材说明](experience/screens/来源.txt)。
+默认构建根据 Website/appcast.xml 选择同版的 Windows 清单和 SHA256SUMS.txt。0.3.1 的 windows.json 与固定 MSI 保留原样。新版使用 windows-v2.json 和版本目录，安装包链接指向官网。构建时对脚本、编辑器、样式和安装图片按内容生成版本参数。机身与壁纸的来源见 [素材说明](experience/screens/来源.txt)。
 
 ## 安装流程
 
@@ -31,6 +31,6 @@ python3 -m http.server 55320 --bind 127.0.0.1 --directory dist/site
 
 ## 生成双端候选站
 
-在仓库根目录执行 `node scripts/build-site.mjs --candidate <双端合包目录>`。输入为 `node scripts/release.mjs assemble` 生成的目录。构建先核对两端版本、公钥签名、包长度和合并校验值，任何一项不符均停止。成功后输出独立的 `dist/site-版本-随机串` 目录，下载和校验链接使用同站相对地址，不改写公开更新源或普通预览站。
+在仓库根目录执行 `node scripts/build-site.mjs --candidate <双端合包目录>`。输入为[双端构建](../docs/preview-automation.md)生成的 result.json 中的 dual 目录。构建先核对两端版本、公钥签名、包长度和合并校验值，任何一项不符均停止。成功后输出独立的 `dist/site-版本-随机串` 目录，下载和校验链接使用同站相对地址，不改写公开更新源或普通预览站。
 
 本地验收时设置 `JOT_ANALYTICS_URL=''`。正式站构建应按项目配置恢复下载统计。当前候选流程适用于未公证的 Mac 预览包和未签署 Authenticode 的 MSI。签名方式变化后应同步安装文案和验证。发布时保留历史下载地址，详见[双端上线记录](../docs/verification/2026-12-22-launch-031.md)。

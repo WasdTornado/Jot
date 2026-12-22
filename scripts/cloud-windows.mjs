@@ -36,7 +36,7 @@ export function signCloudBuild(dir) {
   mkdirSync(join(root,'dist'),{recursive:true});
   const out=mkdtempSync(join(root,'dist','cloud-windows-'+config.version+'-'));
   writeFileSync(join(out,file),data);
-  writeFileSync(join(out,'windows.json'),JSON.stringify(manifest,null,2)+'\n');
+  writeFileSync(join(out,'windows-v2.json'),JSON.stringify(manifest,null,2)+'\n');
   writeFileSync(join(out,'SHA256SUMS.txt'),manifest.sha256.toLowerCase()+'  '+file+'\n');
   verifyWindowsDirectory(out,config);
   return out;

@@ -19,7 +19,7 @@ Press **Control + Option + Space** on Mac or **Ctrl + Alt + J** on Windows. Jot 
 - **Keep a note in sight.** Drag the window away from the menu bar to keep a checklist beside your work. Click the button next to the pin to dock it again. Hover over the menu bar icon on Mac or drag the seven dots along the screen edge on Windows.
 - **Find a line you remember.** Search all seven pages or filed notes, including completed tasks. Export the current page as Markdown when you want to share or archive it elsewhere.
 
-[Try the eleven themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. Right-click Jot in the Mac menu bar or Windows system tray and choose **Check for Updates**.
+[Try the eleven themes](https://wasdtornado.github.io/Jot/en.html#themes) in the web editor. Demo notes disappear when you reload or switch languages. Right-click Jot in the Mac menu bar or Windows system tray and choose **Check for Updates**. Windows 0.3.1 users will need to [download](https://wasdtornado.github.io/Jot/download-en.html?platform=windows) and install a later version manually once before using in-app updates.
 
 ## Get started
 

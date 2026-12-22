@@ -91,8 +91,8 @@ export function verifyMac(xml, data, {version,build,base,macKey}, filename) {
   check(verify(null, data, key, signature), 'Sparkle 更新签名错误');
 }
 
-export function verifyWindowsDirectory(dir, config) {
-  const json = readFileSync(path.join(dir,'windows.json'),'utf8');
+export function verifyWindowsDirectory(dir, config, feed='windows-v2.json') {
+  const json = readFileSync(path.join(dir,feed),'utf8');
   // 与 Windows 客户端下载清单的缓冲区上限保持一致。
   check(Buffer.byteLength(json) <= 16384, 'Windows 更新清单超过 16 KB');
   const manifest = JSON.parse(json);
@@ -150,7 +150,7 @@ function run() {
     return console.log('本地预览包通过校验 '+dmg);
   }
   if (action === 'windows') {
-    verifyWindowsDirectory(first || 'dist',config);
+    verifyWindowsDirectory(first || 'dist',{...config,winKey:config.v2Key});
     return console.log('Windows 更新签名和安装包通过校验');
   }
   if (['mac','assemble','assemble-cloud'].includes(action)) {
@@ -161,9 +161,9 @@ function run() {
     if (action === 'mac') return;
     check(second,'缺少 Windows 交接目录，未组装双端文件');
     const modern = action === 'assemble-cloud';
-    check(modern || config.version==='0.3.1','新版请使用 assemble-cloud，旧账号仅负责兼容清单');
+    check(modern || config.version==='0.3.1','新版请使用 assemble-cloud，assemble 仅供核对 0.3.1 历史原件');
     const {feed,msi}=windowsLayout(config.version,modern);
-    const w = verifyWindowsDirectory(second,modern ? {...config,winKey:config.v2Key} : config);
+    const w = verifyWindowsDirectory(second,modern ? {...config,winKey:config.v2Key} : config,feed);
     // 验签所用字节直接写入，避免检查后又复制到另一个同名包。
     mkdirSync('dist',{recursive:true});
     const out = mkdtempSync('dist/dual-' + config.version + '-');
