@@ -23,9 +23,9 @@ function extract(text, re) {
   return matches[0][1];
 }
 // 0.3.1 只认识固定路径。升级后的客户端使用独立清单和每版唯一的路径。
-export function windowsLayout(version) {
+export function windowsLayout(version, v2 = version!=='0.3.1') {
   check(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version), '下载版本无效');
-  return version==='0.3.1'
+  return !v2
     ? {feed:'windows.json',msi:'downloads/'+installer}
     : {feed:'windows-v2.json',msi:'downloads/'+version+'/'+installer};
 }
@@ -42,7 +42,7 @@ export function versions() {
   check(extract(read('Windows/Jot.wxs'), /<Package\b[^>]*\bVersion="([^"]+)"/) === version, 'MSI 版本不匹配');
   check(extract(read('Windows/Jot/app.manifest'), /<assemblyIdentity\b[^>]*version="([^"]+)"/) === version + '.0', 'Windows 清单版本不匹配');
   check(read('Website/releases/' + version + '.html').includes('Jot ' + version), '缺少对应更新说明');
-  return {version, build, base, macKey:plist('SUPublicEDKey'), winKey:read('Windows/update-public.pem')};
+  return {version, build, base, macKey:plist('SUPublicEDKey'), winKey:read('Windows/update-public.pem'),v2Key:read('Windows/update-v2-public.pem')};
 }
 
 export function verifyWindows(manifest, data, {version,winKey}) {
@@ -105,17 +105,19 @@ export function verifyWindowsDirectory(dir, config) {
 // 官网预览只打入白名单文件，写盘时复用已验签的字节，避免复制到同名旧包。
 export function readDualPreview(dir,config=versions()) {
   const name='Jot-'+config.version+'-preview.dmg';
-  const files=new Map(['appcast.xml','windows.json','downloads/'+name,'downloads/'+installer,'downloads/SHA256SUMS.txt']
+  const modern=config.version!=='0.3.1' || existsSync(path.join(dir,'windows-v2.json'));
+  const {feed,msi}=windowsLayout(config.version,modern);
+  const files=new Map(['appcast.xml',feed,'downloads/'+name,msi,'downloads/SHA256SUMS.txt']
     .map(file=>[file,readFileSync(path.join(dir,file))]));
-  const dm=files.get('downloads/'+name),win=files.get('downloads/'+installer);
+  const dm=files.get('downloads/'+name),win=files.get(msi);
   const xml=files.get('appcast.xml').toString('utf8');
   verifyMac(xml,dm,config,name);
-  const manifest=files.get('windows.json');
+  const manifest=files.get(feed);
   check(manifest.length<=16384,'Windows 更新清单超过 16 KB');
-  verifyWindows(JSON.parse(manifest.toString('utf8')),win,config);
+  verifyWindows(JSON.parse(manifest.toString('utf8')),win,modern ? {...config,winKey:config.v2Key} : config);
   const expected=digest(dm)+'  '+name+'\n'+digest(win)+'  '+installer;
   check(files.get('downloads/SHA256SUMS.txt').toString('utf8').trim().replaceAll('\r\n','\n')===expected,'双端校验和文件与安装包不一致');
-  return {files,version:config.version};
+  return {files,version:config.version,feed,msi};
 }
 function mac(dir, config) {
   const xml = read(path.join(dir,'appcast.xml'));
@@ -151,26 +153,29 @@ function run() {
     verifyWindowsDirectory(first || 'dist',config);
     return console.log('Windows 更新签名和安装包通过校验');
   }
-  if (action === 'mac' || action === 'assemble') {
+  if (['mac','assemble','assemble-cloud'].includes(action)) {
     check(first, '请指定本次 Mac 独立打包目录');
     const m = mac(first,config);
     if (process.platform === 'darwin') execFileSync('hdiutil',['verify',path.join(first,m.name)],{stdio:'pipe'});
     console.log(m.name + ' 更新签名和安装包通过校验');
     if (action === 'mac') return;
     check(second,'缺少 Windows 交接目录，未组装双端文件');
-    const w = verifyWindowsDirectory(second,config);
+    const modern = action === 'assemble-cloud';
+    check(modern || config.version==='0.3.1','新版请使用 assemble-cloud，旧账号仅负责兼容清单');
+    const {feed,msi}=windowsLayout(config.version,modern);
+    const w = verifyWindowsDirectory(second,modern ? {...config,winKey:config.v2Key} : config);
     // 验签所用字节直接写入，避免检查后又复制到另一个同名包。
     mkdirSync('dist',{recursive:true});
     const out = mkdtempSync('dist/dual-' + config.version + '-');
-    mkdirSync(out + '/downloads');
+    mkdirSync(path.dirname(path.join(out,msi)),{recursive:true});
     writeFileSync(out + '/downloads/' + m.name,m.data);
-    writeFileSync(out + '/downloads/' + installer,w.data);
+    writeFileSync(path.join(out,msi),w.data);
     writeFileSync(out + '/downloads/SHA256SUMS.txt',digest(m.data)+'  '+m.name+'\n'+digest(w.data)+'  '+installer+'\n');
     writeFileSync(out + '/appcast.xml',m.xml);
-    writeFileSync(out + '/windows.json',w.json);
+    writeFileSync(path.join(out,feed),w.json);
     return console.log('仅生成离线候选文件 ' + out);
   }
-  throw Error('用法 node scripts/release.mjs check | mac-preview | mac <目录> | windows <目录> | assemble <Mac目录> <Windows目录>');
+  throw Error('用法 node scripts/release.mjs check | mac-preview | mac <目录> | windows <目录> | assemble <旧版Mac目录> <旧版Windows目录> | assemble-cloud <Mac目录> <已签名Windows目录>');
 }
 if (import.meta.main) {
   process.chdir(root);

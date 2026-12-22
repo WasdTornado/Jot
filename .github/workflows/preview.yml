@@ -1,7 +1,7 @@
 name: 发布 Jot 双端预览版
 on:
   push:
-    tags: ['v0.3.1-preview']
+    tags: ['v*.*.*-preview']
 permissions:
   contents: write
 jobs:
@@ -10,24 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: 核对预览版本
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-preview$ ]] || exit 1
+          echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
       - name: 读取标签对应的版本说明和校验值
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           api="repos/$GITHUB_REPOSITORY/contents/Website"
           gh api -H "Accept: application/vnd.github.raw+json" "$api/SHA256SUMS.txt?ref=$GITHUB_SHA" > SHA256SUMS.txt
-          gh api -H "Accept: application/vnd.github.raw+json" "$api/releases/0.3.1.md?ref=$GITHUB_SHA" > notes.md
+          gh api -H "Accept: application/vnd.github.raw+json" "$api/releases/$VERSION.md?ref=$GITHUB_SHA" > notes.md
       - name: 从预置地址回读双端安装包
         run: |
-          for file in Jot-0.3.1-preview.dmg Jot-Windows-x64.msi; do
-            curl -fSL --retry 4 --retry-all-errors --max-time 180 "https://wasdtornado.github.io/Jot/downloads/$file" -o "$file"
-            grep -Fqx "$(sha256sum "$file")" SHA256SUMS.txt
-          done
-          sha256sum --strict --check SHA256SUMS.txt
+          base="https://wasdtornado.github.io/Jot/downloads"
+          mac="Jot-$VERSION-preview.dmg"
+          win="Jot-Windows-x64.msi"
+          curl -fsSL --retry 4 --retry-all-errors --max-time 180 "$base/$mac" -o "$mac"
+          curl -fsSL --retry 4 --retry-all-errors --max-time 180 "$base/$VERSION/$win" -o "$win"
+          sha256sum "$mac" "$win" > actual.txt
+          cmp actual.txt SHA256SUMS.txt
       - name: 发布预览版及附件
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Jot 0.3.1 · Mac 与 Windows 双端预览版" --notes-file notes.md \
-            Jot-0.3.1-preview.dmg Jot-Windows-x64.msi SHA256SUMS.txt
+            --title "Jot $VERSION · Mac 与 Windows 双端预览版" --notes-file notes.md \
+            "Jot-$VERSION-preview.dmg" Jot-Windows-x64.msi SHA256SUMS.txt

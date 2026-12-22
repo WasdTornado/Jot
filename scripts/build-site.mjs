@@ -1,4 +1,4 @@
-import { readDualPreview } from './release.mjs';
+import { readDualPreview, windowsLayout } from './release.mjs';
 import { buildPlayground } from './build-playground.mjs';
 import { analyticsEndpoint } from './analytics-config.mjs';
 const statisticsEndpoint = analyticsEndpoint();
@@ -20,7 +20,8 @@ const canonical='https://wasdtornado.github.io/Jot/';
 const feed=await readFile(path.join(root,'Website/appcast.xml'),'utf8');
 const version=candidate?.version ?? feed.match(/<sparkle:shortVersionString>([0-9]+\.[0-9]+\.[0-9]+)<\/sparkle:shortVersionString>/)?.[1];
 if(!version) throw new Error('更新源中缺少有效的公开版本号');
-const windowsFeed=await readFile(path.join(root,'Website/windows.json'),'utf8');
+const layout=candidate ?? windowsLayout(version);
+const windowsFeed=candidate ? null : await readFile(path.join(root,'Website',layout.feed),'utf8');
 if(!candidate && JSON.parse(windowsFeed).version!==version) throw Error('已发布的双端清单版本不一致');
 const statisticsScript='<script type="module" src="analytics-entry.js"></script>';
 await copyFile(path.join(root,'Website/analytics.js'),output+'/analytics.js');
@@ -66,7 +67,7 @@ for (const source of ['home','download','changelog']) {
      .replaceAll('demo/index.html?', 'demo/en.html?en&amp;')
      .replace('support.apple.com/zh-cn/','support.apple.com/en-us/');
   }
-  html=html.replaceAll('__DOWNLOADS__',candidate?'downloads':canonical+'downloads').replaceAll('__VERSION__',version).replace('__OTHER__',isEnglish?zh:en);
+  html=html.replaceAll('__DOWNLOADS__/Jot-Windows-x64.msi',(candidate?'':canonical)+layout.msi).replaceAll('__DOWNLOADS__',candidate?'downloads':canonical+'downloads').replaceAll('__VERSION__',version).replace('__OTHER__',isEnglish?zh:en);
   if(home)html=html.replaceAll('href="'+file+'#','href="#');
   const url=canonical+(file==='index.html'?'':file);
   const title=html.match(/<title>(.+?)<\/title>/)[1];
@@ -153,10 +154,12 @@ await writeFile(output+'/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><ur
 // 下载包仅进入网站构建产物，不混入源码；缺少本地产物时保留线上下载地址。
 await mkdir(output+'/downloads',{recursive:true});
 if(candidate){
+ await mkdir(path.dirname(path.join(output,layout.msi)),{recursive:true});
  for(const [file,data] of candidate.files)await writeFile(path.join(output,file),data);
 }else{
  // 普通构建不混入同名旧包，下载地址继续指向已发布的文件。
- await writeFile(output+'/windows.json',windowsFeed);
+ await writeFile(path.join(output,layout.feed),windowsFeed);
+ if(layout.feed!=='windows.json')await copyFile(path.join(website,'windows.json'),output+'/windows.json');
  await copyFile(path.join(website,'SHA256SUMS.txt'),output+'/downloads/SHA256SUMS.txt');
 }
 // 让浏览过老版本的用户同时取得配套的页面、桥接脚本与样式。
