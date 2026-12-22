@@ -47,7 +47,7 @@ internal sealed partial class EditorWindow
 
     private async Task<WindowsRelease?> FindRelease(CancellationToken token)
     {
-        using var response=await Updates.GetAsync("windows.json",token);
+        using var response=await Updates.GetAsync("windows-v2.json",token);
         if (response.StatusCode==HttpStatusCode.NotFound)
             throw new InvalidDataException("Windows 更新源尚未发布。当前版本仍可正常使用。");
         response.EnsureSuccessStatusCode();
@@ -60,7 +60,7 @@ internal sealed partial class EditorWindow
 
     private async Task DownloadUpdate(WindowsRelease release, CancellationToken token)
     {
-        using var response=await Updates.GetAsync($"downloads/Jot-Windows-x64.msi?v={release.Version}",
+        using var response=await Updates.GetAsync(release.InstallerPath,
             HttpCompletionOption.ResponseHeadersRead,token);
         response.EnsureSuccessStatusCode();
         var folder=Directory.CreateDirectory(Path.Combine(root,"updates",release.Version)).FullName;

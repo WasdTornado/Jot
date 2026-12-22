@@ -10,11 +10,22 @@ namespace Jot;
 
 internal sealed record WindowsRelease(string Version, long Size, string Sha256, string Signature)
 {
+    // 下载路径只能由通过校验的规范版本号构造，不接受清单提供的任意 URL。
+    private System.Version ParsedVersion()
+    {
+        if (!System.Version.TryParse(Version, out var value) || value.Build < 0 ||
+            value.Revision >= 0 || value.ToString() != Version)
+            throw new InvalidDataException("更新版本号无效。");
+        return value;
+    }
+
+    public string InstallerPath => $"downloads/{ParsedVersion()}/Jot-Windows-x64.msi";
+
     public bool IsNewer(string publicKey, Version current)
     {
+        var version = ParsedVersion();
         if (Size is <=0 or >268435456 || !Regex.IsMatch(Sha256 ?? "", @"\A[0-9A-F]{64}\z") ||
-            !System.Version.TryParse(Version,out var version) || version.Build<0 || version.Revision>=0 ||
-            version.ToString()!=Version || Signature?.Length!=88)
+            Signature?.Length!=88)
             throw new InvalidDataException("更新清单格式错误。");
         // 将目标平台、版本、长度、摘要一起签名。下载地址由客户端确定。
         using var key = ECDsa.Create();

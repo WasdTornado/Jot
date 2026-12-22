@@ -52,6 +52,8 @@ try
         !feed.IsNewer(keyText,new Version(0,5,0)), "只提示有签名的较新版本");
     Reject(() => (feed with { Version="0.5.0" }).IsNewer(keyText,new Version(0,4,0)), "拒绝伪造版本");
     Reject(() => (feed with { Sha256=new string('0',64) }).IsNewer(keyText,new Version(0,4,0)), "拒绝篡改更新摘要");
+    Check(feed.InstallerPath == "downloads/0.4.1/Jot-Windows-x64.msi", "已签版本对应不可变下载路径");
+    Reject(() => { _ = (feed with { Version="../outside" }).InstallerPath; }, "版本不能越出下载目录");
     var packagePath = Path.Combine(root.FullName,"Jot.msi");
     await feed.CopyVerified(new MemoryStream(installer),packagePath,default);
     Check(File.ReadAllBytes(packagePath).SequenceEqual(installer),"校验通过后才交付安装包");

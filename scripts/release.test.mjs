@@ -111,3 +111,10 @@ test('双端官网只接收同版本且两端都通过验签的候选文件', t=
   put('downloads/'+name,Buffer.from('test'));
   assert.throws(check,/签名/);
 });
+
+test('新站使用带版本的 MSI，旧客户端的清单和固定下载路径不受预置影响', async () => {
+  const {windowsLayout} = await import('./release.mjs');
+  assert.deepEqual(windowsLayout('0.3.1'), {feed:'windows.json', msi:'downloads/Jot-Windows-x64.msi'});
+  assert.deepEqual(windowsLayout('0.3.2'), {feed:'windows-v2.json', msi:'downloads/0.3.2/Jot-Windows-x64.msi'});
+  assert.throws(()=>windowsLayout('../test'),/版本/);
+});

@@ -12,7 +12,7 @@
     <WebViewVersion>1.0.4370.26</WebViewVersion>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../update-public.pem" LogicalName="Jot.WindowsUpdate.pem" />
+    <EmbeddedResource Include="../update-v2-public.pem" LogicalName="Jot.WindowsUpdate.pem" />
     <Content Include="../../.build/windows/Jot.Update.exe" Link="Jot.Update.exe" CopyToOutputDirectory="PreserveNewest"/>
     <PackageReference Include="Microsoft.Web.WebView2" Version="$(WebViewVersion)" />
     <Content Include="$(NuGetPackageRoot)microsoft.web.webview2/$(WebViewVersion)/LICENSE.txt" Link="WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />

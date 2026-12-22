@@ -22,6 +22,14 @@ function extract(text, re) {
   check(matches.length === 1, '字段缺失或重复 ' + re);
   return matches[0][1];
 }
+// 0.3.1 只认识固定路径。升级后的客户端使用独立清单和每版唯一的路径。
+export function windowsLayout(version) {
+  check(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version), '下载版本无效');
+  return version==='0.3.1'
+    ? {feed:'windows.json',msi:'downloads/'+installer}
+    : {feed:'windows-v2.json',msi:'downloads/'+version+'/'+installer};
+}
+
 export function versions() {
   const info = read('Native/App/Info.plist');
   const plist = key => extract(info, '<key>' + key + '</key>\\s*<string>([^<]+)</string>');
