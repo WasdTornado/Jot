@@ -9,10 +9,9 @@
   <link rel="icon" href="assets/jot.svg">
   <link rel="stylesheet" href="jot.css">
   <link rel="stylesheet" href="install.css">
-<script>
-    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
-  </script>
+<script src="appearance.js"></script>
   <script defer src="jot.js"></script>
+  <script defer src="viewer.js"></script>
 </head>
 <body class="download-page">
   <!-- NAV -->
@@ -26,15 +25,16 @@
           <button data-platform="mac" aria-pressed="true"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
           <button data-platform="windows" aria-pressed="false"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
         </div>
+
       <div class="win-only windows-download">
-        <h2>Windows x64</h2>
-        <p>安装包准备中。现在可以在官网试写，体验托盘和贴边圆点。</p>
-        <a class="button" href="index.html?platform=windows#demo">试用 Windows 版</a>
-        <div class="download-links"><a href="#windows-installation">安装步骤 ↓</a></div>
+        <a class="button download-button" href="__DOWNLOADS__/Jot-Windows-x64.msi" download>下载 Windows 版 MSI <span aria-hidden="true">↓</span></a>
+        <p class="download-meta">Windows x64 · Jot __VERSION__<br>此预览版未签署 Authenticode，首次安装可能显示未知发布者。</p>
+        <div class="download-links"><a href="#windows-installation">安装步骤 ↓</a><a href="changelog.html#v__VERSION__">更新记录</a><a href="__DOWNLOADS__/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
       </div>
-      <a class="button download-button mac-only" href="https://wasdtornado.github.io/Jot/downloads/Jot-__VERSION__-preview.dmg">下载 Mac 版 DMG <span aria-hidden="true">↓</span></a>
+
+      <a class="button download-button mac-only" href="__DOWNLOADS__/Jot-__VERSION__-preview.dmg">下载 Mac 版 DMG <span aria-hidden="true">↓</span></a>
       <p class="download-meta mac-only">macOS 14 及更新版本 · Apple 芯片 / Intel<br>此预览版未经 Apple 公证，首次打开可能需要在系统设置中确认。</p>
-      <div class="download-links mac-only"><a href="#installation">安装步骤 ↓</a><a href="changelog.html#v__VERSION__">更新记录</a><a href="https://github.com/WasdTornado/Jot/releases/tag/v__VERSION__-preview">版本说明 ↗</a><a href="https://wasdtornado.github.io/Jot/downloads/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
+      <div class="download-links mac-only"><a href="#installation">安装步骤 ↓</a><a href="changelog.html#v__VERSION__">更新记录</a><a href="__DOWNLOADS__/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
     </section>
     <section class="mac-only download-section install-guide" id="installation" aria-labelledby="installation-title">
       <div class="guide-head"><div><p class="eyebrow">macOS · 安装指南</p><h2 id="installation-title">从菜单栏打开 Jot</h2></div>
@@ -48,13 +48,13 @@
         </ol>
         <div class="guide-stage" aria-live="polite">
           <figure id="mac-copy">
-            <a class="guide-scene" href="assets/install/dmg.png" target="_blank" rel="noopener" aria-label="放大查看 DMG 安装截图（新标签页）">
+            <a class="guide-scene install-zoom" href="assets/install/dmg.png" aria-label="放大查看 DMG 安装截图">
               <span class="dmg-window"><img src="assets/install/dmg.png" width="1376" height="916" alt="Jot 安装窗口，箭头从左侧的 Jot.app 指向右侧的 Applications"><i class="drag-icon"></i></span>
             </a>
-            <figcaption>0.3.1 实拍 · 拖拽演示 <span>点击截图放大 ↗</span></figcaption>
+            <figcaption>0.3.1 实拍 · 拖拽演示 <span>点击放大</span></figcaption>
           </figure>
           <figure id="mac-permission" hidden>
-            <a class="guide-scene" href="assets/install/privacy-security.png" target="_blank" rel="noopener" aria-label="放大查看隐私与安全性中的仍要打开按钮（新标签页）">
+            <a class="guide-scene install-zoom" href="assets/install/privacy-security.png" aria-label="放大查看隐私与安全性中的仍要打开按钮">
               <span class="settings-window">
                 <img src="assets/install/privacy-security.png" width="1646" height="1454" alt="系统设置完整窗口，左侧是「隐私与安全性」，右侧「安全性」区域有 Jot.app 和「仍要打开」按钮">
                 <span class="settings-focus sidebar-focus" aria-hidden="true">

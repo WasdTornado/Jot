@@ -3,7 +3,7 @@ import {existsSync} from 'node:fs';
 import {ensureSparkle} from './sparkle.mjs';
 import {verifyMacGroup} from './release.mjs';
 import {mkdir,mkdtemp,rm,writeFile,copyFile,readFile} from 'node:fs/promises';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -28,7 +28,10 @@ for (const bundle of [app,widget]) {
  if(isolated || !preview) {
    const group=get(plist,'JotGroup');
    const signed=execFileSync('codesign',['-d','--entitlements','-','--xml',bundle],{encoding:'utf8'});
-   verifyMacGroup(signed,group,get(app+'/Contents/Info.plist','JotGroup'));
+   // 开发证书名称括号内可能是个人编号，必须以实际签名中的团队标识为准。
+   const details=spawnSync('codesign',['-dv','--verbose=4',bundle],{encoding:'utf8'});
+   const team=details.status===0 && details.stderr.match(/^TeamIdentifier=([A-Z0-9]{10})$/m)?.[1];
+   verifyMacGroup(signed,group,get(app+'/Contents/Info.plist','JotGroup'),team);
  }
 }
 const widgetArch=execFileSync('lipo',['-archs',widget+'/Contents/MacOS/JotWidget'],{encoding:'utf8'}).trim().split(/\s+/);

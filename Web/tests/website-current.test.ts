@@ -108,3 +108,37 @@ test('官网真实界面完成加载、切页、换肤，并明确禁用原生�
   expect((document.querySelector('[data-shortcut="search"]') as HTMLButtonElement).disabled).toBe(true);
  }finally{editors.all.forEach(editor=>editor.destroy());}
 });
+
+test('官网同语言站内返回时恢复试写七页、纸张和归档，重置后只保留新样例',()=>{
+ const before=createDemoStore('sea',false,true);
+ const id=before.settings.pageID;
+ expect(id).toBe(pages[2].id);
+ expect(serializeMarkdown(before.load(id).snapshot.document)).toContain('周六，去海边');
+ const turn=before.turnPage(id,0,'海边清单');
+ before.save({...turn.snapshot,revision:2,document:parseMarkdown('试写记在这里')});
+ const trial=before.capture();
+ const after=createDemoStore('default',false,true,trial);
+ expect(after.settings.skin).toBe('sea');
+ expect(after.digests()).toEqual(before.digests());
+ expect(after.listFiledPages()).toEqual(before.listFiledPages());
+ expect(serializeMarkdown(after.load(id).snapshot.document)).toContain('试写记在这里');
+ expect(after.turnPage(id,2,'第二份').id).not.toBe(turn.id);
+ expect(before.listFiledPages()).toHaveLength(1);
+ const reset=createDemoStore('sea',true,true);
+ expect(reset.listFiledPages()).toHaveLength(0);
+ expect(serializeMarkdown(reset.load(id).snapshot.document)).toContain('Saturday by the sea');
+});
+
+test.each([true,false])('官网切换语言时重置七页、待办、历史和归档，原页面英文为 %s', english=>{
+ const before=createDemoStore('mint',english,true);
+ const id=before.settings.pageID;
+ const turn=before.turnPage(id,0,'保存过的清单');
+ before.save({...turn.snapshot,revision:2,document:parseMarkdown('写在切换前的内容')});
+ const other=createDemoStore('sea',!english,true,before.capture());
+ const fresh=createDemoStore('sea',!english,true);
+ expect(other.settings).toEqual(fresh.settings);
+ expect(other.digests()).toEqual(fresh.digests());
+ expect(other.history(id)).toHaveLength(0);
+ expect(other.listFiledPages()).toHaveLength(0);
+ expect(serializeMarkdown(other.load(id).snapshot.document)).toContain(english?'周六，去海边':'Saturday by the sea');
+});

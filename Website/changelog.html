@@ -7,9 +7,7 @@
   <meta name="description" content="按时间查看 Jot 每个版本加入的功能和使用体验改进。">
   <link rel="icon" href="assets/jot.svg">
   <link rel="stylesheet" href="jot.css">
-  <script>
-    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
-  </script>
+  <script src="appearance.js"></script>
   <script defer src="jot.js"></script>
 </head>
 <body class="changes">
@@ -21,7 +19,7 @@
     </header>
     <ol class="timeline">
       <li id="v0.3.1">
-        <div><strong>0.3.1</strong><span>准备中</span></div>
+        <div><strong>0.3.1</strong><time datetime="2026-12-22">2026.12.22</time></div>
         <article><h2>七页便签，两个桌面</h2><p>Windows 加入托盘和贴边圆点，Mac 支持菜单栏悬停预览。两端都有极简折叠、十一款主题、归档搜索和完整备份迁移。</p></article>
       </li>
       <li id="v0.3.0">

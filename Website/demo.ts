@@ -1,6 +1,8 @@
-import { createDemoStore } from './demo-store';
+import { createDemoStore, type Trial } from './demo-store';
 import { skins } from '../Web/src/skinPicker';
-import { defaultSettings, type AppSettings } from '../Web/src/pages';
+import { describeNote, exportName } from '../Web/src/notePresentation';
+import { serializeMarkdown } from '../Web/src/markdown';
+import { defaultSettings, pageName, type AppSettings } from '../Web/src/pages';
 import { windowsDefaults } from '../Web/src/platform';
 import type { NoteSnapshot } from '../Web/src/types';
 
@@ -8,7 +10,11 @@ const english = new URLSearchParams(location.search).has('en');
 if (english) document.documentElement.lang = 'en';
 const desktop = new URLSearchParams(location.search).has('desktop');
 const initialSkin = new URLSearchParams(location.search).get('skin');
-const store = createDemoStore(skins.find(skin => skin.id === initialSkin)?.id,english);
+const showcase = desktop && new URLSearchParams(location.search).has('showcase');
+const host = showcase && parent !== window && location.origin !== 'null' && document.referrer && new URL(document.referrer).origin===location.origin
+ ? parent as Window & {resumeJot?:Trial} : undefined;
+const store = createDemoStore(skins.find(skin => skin.id === initialSkin)?.id,english,showcase,host?.resumeJot);
+if(host)delete host.resumeJot;
 const localFile = location.protocol === 'file:';
 const notify = (type: string, extra = {}) => parent.postMessage({type,...extra},localFile ? '*' : location.origin);
 function updatePreview() {
@@ -152,10 +158,34 @@ window.addEventListener('message',event => {
  } else if(type === 'jot-demo-reset') location.reload();
  else if(type === 'jot-demo-skins') document.querySelector<HTMLButtonElement>('#skins-button')?.click();
 });
-void import('../Web/src/main').then(() => {
+void import('../Web/src/main').then(app => {
+ if(showcase){
+  Object.assign(window,{
+   sharedNote:()=>app.workspace.active,
+   setPaper(skin:AppSettings['skin']){
+    if(!app.busy())app.saveSettings({skin});
+   },
+   takeNote(){
+    const current=app.workspace.active;
+    if(!current||current.editor.isDestroyed)return;
+    const doc=current.editor.getJSON();
+    return {name:exportName(describeNote(doc).title,pageName(app.settings,current.pageID)),text:serializeMarkdown(doc)};
+   },
+   currentTrial(){
+    const trial=store.capture();
+    const current=app.workspace.active;
+    if(current&&!current.editor.isDestroyed){
+     const saved=trial.notes.find(([id])=>id===current.pageID);
+     if(saved)saved[1].document=current.editor.getJSON();
+     trial.settings.pageID=current.pageID;
+    }
+    return trial;
+   },
+  });
+ }
  // 原生专属能力不伪装成网页成功操作；普通编辑与格式快捷键保持原实现。
  for (const selector of ['#window-mode','#pin-button','#check-updates','#backup-export','#backup-import']) {
-  if (desktop && selector === '#window-mode') continue;
+  if ((desktop && selector === '#window-mode') || (showcase && selector === '#pin-button')) continue;
   const button=document.querySelector<HTMLButtonElement>(selector)!; button.disabled=true;
   button.setAttribute('aria-description','仅在桌面应用中可用');
   new MutationObserver(() => {if(!button.disabled) button.disabled=true;}).observe(button,{attributes:true,attributeFilter:['disabled']});

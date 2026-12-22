@@ -1,0 +1,28 @@
+html,body{min-width:0!important}
+body{--editor-font:17px}
+.note-window{border-radius:20px;overflow:hidden}
+.note-window header{height:57px;margin:0 26px;position:relative;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--separator);flex:none;color:var(--text-secondary);font-size:14px}
+.note-window header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);padding-right:10px;font-weight:580}
+.note-window header strong:before{content:'';display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:50%;margin-right:8px}
+.note-window header span{flex:none;font-size:12px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+#dismiss{width:30px;height:30px;margin-right:-8px;border-radius:50%;display:grid;place-content:center;font-size:21px;color:var(--text)}
+.editor-shell{padding:22px 26px 26px}
+.tiptap h1{margin-bottom:16px;font-weight:610}
+.tiptap li[data-type=taskItem]{margin:6px 0}
+.tiptap>p:only-child:has(br:only-child):before{content:"写点什么…";float:left;opacity:.58;pointer-events:none;height:0}
+.sample .editor-shell{overflow:hidden}
+@media(max-width:380px),(max-height:320px){
+ body{--editor-font:15px}.note-window header{height:44px;margin:0 19px;font-size:13px}.editor-shell{padding:14px 19px}.tiptap h1{margin-bottom:10px}.tiptap li[data-type=taskItem]{margin:4px 0}
+}
+@media(max-height:225px){.note-window header{height:36px}.editor-shell{padding-block:8px}.tiptap h1{margin-bottom:4px}.tiptap li[data-type=taskItem]{margin:2px 0}}
+.sample header{border:0;margin:0 8%;height:22%}
+.sample header span,.sample header strong:before{display:none}
+.sample header strong{font-size:17px;font-weight:500;font-family:var(--note-font-family);letter-spacing:.06em;opacity:.89;padding:0}
+.sample.right header{justify-content:flex-end}
+.sample .editor-shell{padding:0}
+.sample .editor-shell:after{position:absolute;right:8%;bottom:12%}
+.sample.left .editor-shell:after{left:8%;right:auto}
+.sample[data-skin=marker] header strong{background:linear-gradient(transparent 60%,var(--marker-a) 60%)}
+.main header{cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.main header:active{cursor:grabbing}
+@media(max-width:380px){.sample header{visibility:hidden}}

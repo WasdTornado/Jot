@@ -52,12 +52,12 @@ function parseXml(xml) {
   return new JSDOM(xml,{contentType:'application/xml'}).window.document;
 }
 
-export function verifyMacGroup(signed, group, appGroup) {
+export function verifyMacGroup(signed, group, appGroup, team) {
   // 应用标识也可能与组名同名，只有应用组数组中的值才授予共享容器访问权。
   const keys = [...parseXml(signed).querySelectorAll('plist > dict > key')]
     .filter(key => key.textContent === 'com.apple.security.application-groups');
   const groups = keys[0]?.nextElementSibling;
-  check(group === appGroup && /^[A-Z0-9]{10}\.local\.totnotes\.core$/.test(group) &&
+  check(group === appGroup && group === team + '.local.totnotes.core' && /^[A-Z0-9]{10}\.local\.totnotes\.core$/.test(group) &&
     keys.length === 1 && groups?.localName === 'array' &&
     [...groups.children].some(value => value.localName === 'string' && value.textContent === group),
     '主程序和小组件必须具有相同的共享容器授权');
@@ -93,6 +93,21 @@ export function verifyWindowsDirectory(dir, config) {
   const sums = readFileSync(path.join(dir,'SHA256SUMS.txt'),'utf8').trim();
   check(sums === manifest.sha256.toLowerCase() + '  ' + installer, 'MSI 校验和文件与安装包不一致');
   return {json,data};
+}
+// 官网预览只打入白名单文件，写盘时复用已验签的字节，避免复制到同名旧包。
+export function readDualPreview(dir,config=versions()) {
+  const name='Jot-'+config.version+'-preview.dmg';
+  const files=new Map(['appcast.xml','windows.json','downloads/'+name,'downloads/'+installer,'downloads/SHA256SUMS.txt']
+    .map(file=>[file,readFileSync(path.join(dir,file))]));
+  const dm=files.get('downloads/'+name),win=files.get('downloads/'+installer);
+  const xml=files.get('appcast.xml').toString('utf8');
+  verifyMac(xml,dm,config,name);
+  const manifest=files.get('windows.json');
+  check(manifest.length<=16384,'Windows 更新清单超过 16 KB');
+  verifyWindows(JSON.parse(manifest.toString('utf8')),win,config);
+  const expected=digest(dm)+'  '+name+'\n'+digest(win)+'  '+installer;
+  check(files.get('downloads/SHA256SUMS.txt').toString('utf8').trim().replaceAll('\r\n','\n')===expected,'双端校验和文件与安装包不一致');
+  return {files,version:config.version};
 }
 function mac(dir, config) {
   const xml = read(path.join(dir,'appcast.xml'));

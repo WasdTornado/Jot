@@ -1,0 +1,33 @@
+name: 发布 Jot 双端预览版
+on:
+  push:
+    tags: ['v0.3.1-preview']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'WasdTornado/Jot' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 读取标签对应的版本说明和校验值
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/contents/Website"
+          gh api -H "Accept: application/vnd.github.raw+json" "$api/SHA256SUMS.txt?ref=$GITHUB_SHA" > SHA256SUMS.txt
+          gh api -H "Accept: application/vnd.github.raw+json" "$api/releases/0.3.1.md?ref=$GITHUB_SHA" > notes.md
+      - name: 从预置地址回读双端安装包
+        run: |
+          for file in Jot-0.3.1-preview.dmg Jot-Windows-x64.msi; do
+            curl -fSL --retry 4 --retry-all-errors --max-time 180 "https://wasdtornado.github.io/Jot/downloads/$file" -o "$file"
+            grep -Fqx "$(sha256sum "$file")" SHA256SUMS.txt
+          done
+          sha256sum --strict --check SHA256SUMS.txt
+      - name: 发布预览版及附件
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Jot 0.3.1 · Mac 与 Windows 双端预览版" --notes-file notes.md \
+            Jot-0.3.1-preview.dmg Jot-Windows-x64.msi SHA256SUMS.txt

@@ -929,3 +929,6 @@ const previousSurfaceClose = surfaces.onClose;
 surfaces.onClose = id => { previousSurfaceClose?.(id); scheduleDragRegion(); };
 // 浮层和模态框变化时同步热区，避免原生层拦截网页控件。
 new MutationObserver(scheduleDragRegion).observe(document.querySelector('.note-window')!, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+
+// 仅供官网试写模块导入，桌面构建不增加运行时代码或全局接口。
+export {workspace, busy, saveSettings, settings};

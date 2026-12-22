@@ -2,6 +2,28 @@ import XCTest
 @testable import TotNotesCore
 
 final class WidgetSnapshotTests: XCTestCase {
+    @MainActor
+    func testWidgetStoreKeepsContainerAccessOffMainThread() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("JotPages.json")
+        let store = WidgetSnapshotStore {
+            XCTAssertFalse(Thread.isMainThread)
+            return file
+        }
+        let page = PageDigest(id:"page-1", name:"验收")
+        let first = try await store.update(pages:[page], skin:"sea")
+        let repeated = try await store.update(pages:[page], skin:"sea")
+        XCTAssertTrue(first)
+        XCTAssertFalse(repeated)
+        let saved = try JSONDecoder().decode(WidgetSnapshot.self, from:Data(contentsOf:file))
+        let link = try XCTUnwrap(URL(string:"jot-local://page-1/" + saved.token.uuidString + "/open"))
+        let action = await store.action(link)
+        XCTAssertEqual(action?.page, page)
+        try await store.clear()
+        XCTAssertFalse(FileManager.default.fileExists(atPath:file.path))
+    }
+
     func testRefreshingAnotherPagePreservesLinksButRejectsChangedTasks() throws {
         var first = PageDigest(id:"page-1", name:"日常", tasks:[.init(index:0, text:"买花", done:false)])
         var second = PageDigest(id:"page-2", name:"灵感")

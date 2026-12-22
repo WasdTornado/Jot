@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {verifyWindows,verifyWindowsDirectory,verifyMac,verifyMacGroup,versions} from './release.mjs';
+import {verifyWindows,verifyWindowsDirectory,verifyMac,verifyMacGroup,readDualPreview,versions} from './release.mjs';
 
 test('双端版本及更新说明一致', () => versions());
 function windowsFixture() {
@@ -55,11 +55,13 @@ test('Mac 共享容器必须出现在应用组授权数组中，且主程序和�
   const plist=content=>'<plist version="1.0"><dict><key>com.apple.application-identifier</key>'+value+
     '<key>com.apple.security.application-groups</key>'+content+'</dict></plist>';
   const valid=plist('<array>'+value+'</array>');
-  verifyMacGroup(valid,group,group);
+  verifyMacGroup(valid,group,group,'ABC1234567');
+  assert.throws(()=>verifyMacGroup(valid,group,group,'OTHER12345'),/共享容器/);
+  assert.throws(()=>verifyMacGroup(valid,group,group,undefined),/共享容器/);
   for (const bad of [plist('<array/>'),plist(value),plist('<array><string>other</string></array>')]) {
-    assert.throws(()=>verifyMacGroup(bad,group,group),/共享容器/);
+    assert.throws(()=>verifyMacGroup(bad,group,group,'ABC1234567'),/共享容器/);
   }
-  assert.throws(()=>verifyMacGroup(valid,group,'OTHER12345.local.totnotes.core'),/共享容器/);
+  assert.throws(()=>verifyMacGroup(valid,group,'OTHER12345.local.totnotes.core','ABC1234567'),/共享容器/);
 });
 test('Mac 拒绝错包、错误路径、旧构建以及混合更新源', () => {
   const {publicKey,privateKey} = generateKeyPairSync('ed25519');
@@ -76,4 +78,36 @@ test('Mac 拒绝错包、错误路径、旧构建以及混合更新源', () => {
     xml.replace('<enclosure','<!--<enclosure').replace('/></item>','/>--></item>'),
     xml.replace('<enclosure','</item><enclosure').replace('/></item>','/>')]) assert.throws(()=>check(feed));
   check(xml.replace('<enclosure','<description><![CDATA[<item>示例</item>]]></description><enclosure'));
+});
+
+test('双端官网只接收同版本且两端都通过验签的候选文件', t=>{
+  const dir=mkdtempSync(join(tmpdir(),'jot-site-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  mkdirSync(join(dir,'downloads'));
+  const win=windowsFixture();
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const config={...win.config,build:'9',base:'https://example.org/',macKey:publicKey.export({format:'jwk'}).x};
+  const mac=Buffer.from('demo');
+  const name='Jot-1.2.3-preview.dmg';
+  const xml='<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>'+
+    '<sparkle:version>9</sparkle:version><sparkle:shortVersionString>1.2.3</sparkle:shortVersionString>'+
+    '<enclosure url="https://example.org/downloads/'+name+'" length="4" sparkle:edSignature="'+sign(null,mac,privateKey).toString('base64')+'"/></item></channel></rss>';
+  const sums=createHash('sha256').update(mac).digest('hex')+'  '+name+'\n'+win.json.sha256.toLowerCase()+'  Jot-Windows-x64.msi\n';
+  const put=(file,data)=>writeFileSync(join(dir,file),data);
+  put('appcast.xml',xml);
+  put('downloads/'+name,mac);
+  put('downloads/Jot-Windows-x64.msi',win.bytes);
+  put('downloads/SHA256SUMS.txt',sums);
+  const check=()=>readDualPreview(dir,config);
+  assert.throws(check,/windows.json/);
+  put('windows.json',JSON.stringify(win.json));
+  assert.equal(check().files.size,5);
+  put('downloads/SHA256SUMS.txt',sums.split('\n')[0]);
+  assert.throws(check,/校验和/);
+  put('downloads/SHA256SUMS.txt',sums);
+  put('windows.json',JSON.stringify({...win.json,version:'1.2.4'}));
+  assert.throws(check,/版本/);
+  put('windows.json',JSON.stringify(win.json));
+  put('downloads/'+name,Buffer.from('test'));
+  assert.throws(check,/签名/);
 });

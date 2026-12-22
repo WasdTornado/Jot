@@ -1,0 +1,12 @@
+Jot 官网使用的机身与壁纸
+
+macOS 27 Golden Gate 浅色、深色
+Apple 产品页 https://www.apple.com/macos/
+素材来源 https://512pixels.net/projects/default-mac-wallpapers-in-5k/#macos-golden-gate
+
+Windows 11 Bloom 默认壁纸，浅色 img0、深色 img19
+素材来源 https://windowswallpaper.miraheze.org/wiki/Bloom
+官网将两张原图等比缩放至 2880 × 1800 并编码为 WebP。
+
+MacBook Pro with PROLED XDR Display 16-inch Space Black 和 Silver 机身来自项目方提供的原始 PNG。
+2026-12-22 项目方确认可在 Jot 官网公开使用上述机身及壁纸。该确认仅适用于本项目的官网展示。

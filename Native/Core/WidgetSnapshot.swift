@@ -41,18 +41,9 @@ struct WidgetSnapshot: Codable {
         guard let group = Bundle.main.object(forInfoDictionaryKey:"JotGroup") as? String else { return nil }
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:group)?.appendingPathComponent("JotPages.json")
     }
-    static func read() -> WidgetSnapshot? {
+    static func read(from location: URL? = Self.location) -> WidgetSnapshot? {
         guard let location, let data = try? Data(contentsOf:location) else { return nil }
         return try? JSONDecoder().decode(Self.self,from:data)
-    }
-    static func clear() throws {
-        guard let location, FileManager.default.fileExists(atPath:location.path) else { return }
-        try FileManager.default.removeItem(at:location)
-    }
-    func write() throws {
-        guard let url = Self.location else { throw CocoaError(.fileWriteNoPermission) }
-        try FileManager.default.createDirectory(at:url.deletingLastPathComponent(),withIntermediateDirectories:true)
-        try JSONEncoder().encode(self).write(to:url,options:.atomic)
     }
     func action(_ url: URL) -> (page:PageDigest, task:Int?)? {
         guard url.scheme == Self.scheme, let page = pages.first(where: { $0.id == url.host }),
@@ -64,3 +55,35 @@ struct WidgetSnapshot: Codable {
         return (page,index)
     }
 }
+
+#if !JOT_WIDGET
+// macOS 首次访问共享容器可能等待用户确认。读写串行执行，避免阻塞编辑器或用旧摘要覆盖新内容。
+actor WidgetSnapshotStore {
+    private let location: @Sendable () -> URL?
+
+    init(location: @escaping @Sendable () -> URL? = { WidgetSnapshot.location }) {
+        self.location = location
+    }
+
+    func action(_ url: URL) -> (page: PageDigest, task: Int?)? {
+        WidgetSnapshot.read(from: location())?.action(url)
+    }
+
+    func clear() throws {
+        guard let url = location(), FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+
+    func update(pages: [PageDigest], skin: String) throws -> Bool {
+        try Task.checkCancellation()
+        guard let url = location() else { throw CocoaError(.fileWriteNoPermission) }
+        let previous = WidgetSnapshot.read(from: url)
+        if let previous, previous.pages == pages && previous.skin == skin { return false }
+        let snapshot = WidgetSnapshot.updated(pages: pages, skin: skin, previous: previous)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Task.checkCancellation()
+        try JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
+        return true
+    }
+}
+#endif

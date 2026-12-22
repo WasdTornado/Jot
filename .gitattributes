@@ -1,0 +1,2 @@
+# Windows 更新清单保留打包机输出的原始字节。
+Website/windows.json -text whitespace=cr-at-eol

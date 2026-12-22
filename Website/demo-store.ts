@@ -57,7 +57,17 @@ export function digest(snapshot:NoteSnapshot) {
 }
 
 // 网页沿用应用的编辑与保存协议，数据只存内存，不访问本机便签。
-export function createDemoStore(skin: AppSettings['skin'] = 'default', english = false) {
+export interface Trial {
+ language:'en'|'zh-CN';
+ settings:AppSettings;
+ notes:[string,NoteSnapshot][];
+ history:[string,NoteSnapshot[]][];
+ archives:[string,{id:string; title:string; date:string; snapshot:NoteSnapshot}][];
+ nextID:number;
+}
+
+export function createDemoStore(skin: AppSettings['skin'] = 'default', english = false, showcase = false, trial?:Trial) {
+ const language=english?'en':'zh-CN';
  let settings: AppSettings = structuredClone({ ...defaultSettings, skin });
  const notes = new Map(pages.map((page, index) => [page.id, {
   schemaVersion:1, pageID:page.id, revision:0, updatedAt:new Date().toISOString(),
@@ -66,12 +76,29 @@ export function createDemoStore(skin: AppSettings['skin'] = 'default', english =
  const history = new Map<string, NoteSnapshot[]>();
  const filed = new Map<string, {id:string; title:string; date:string; snapshot:NoteSnapshot}>();
  let nextID = 0;
+ if(showcase){
+  settings.pageID=pages[2].id;
+  notes.get(settings.pageID)!.document=parseMarkdown(english
+    ? '# Saturday by the sea\n\n- [x] Charge the camera\n- [ ] Pack the telephoto lens\n- [ ] Check the sunrise time'
+    : '# 周六，去海边。\n\n- [x] 给相机充电\n- [ ] 带上长焦镜头\n- [ ] 看看日出时间');
+ }
+ // 仅恢复同语言的试写。换语言时七页正文、待办、历史和归档一起回到新语言的样例。
+ if(trial?.language===language && trial.notes.length===pages.length && notes.has(trial.settings.pageID)){
+  settings=trial.settings;
+  for(const [id,note] of trial.notes)if(notes.has(id))notes.set(id,note);
+  for(const [id,list] of trial.history)history.set(id,list);
+  for(const [id,entry] of trial.archives)filed.set(id,entry);
+  nextID=trial.nextID;
+ }
  function preserve(snapshot:NoteSnapshot, title:string) {
   const id = String(++nextID);
   filed.set(id,{id,title,date:new Date().toISOString(),snapshot});
   return id;
  }
  return {
+  capture():Trial {
+   return structuredClone({language,settings,notes:[...notes],history:[...history],archives:[...filed],nextID});
+  },
   get settings() { return structuredClone(settings); },
   configure(value: AppSettings) { settings = structuredClone(value); return this.settings; },
   load(id: string) { if (!notes.has(id)) throw Error('无效演示页'); return {snapshot:structuredClone(notes.get(id)!),recovered:false}; },

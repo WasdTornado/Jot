@@ -1,42 +1,134 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Jot 随记 — Mac 与 Windows 的七页便签</title>
-  <meta name="description" content="在 Mac 菜单栏或 Windows 桌面边缘随手记下想法和待办。七页便签，本机自动保存，支持归档搜索、折叠勾选和 Markdown 导出。">
-  <link rel="icon" href="assets/jot.svg">
-  <link rel="stylesheet" href="jot.css">
-  <script>
-    try { if (localStorage.getItem('jot-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
-  </script>
-  <script defer src="jot.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jot 随记 · 一念闪，随手记。</title>
+<link rel="icon" href="assets/jot.svg">
+<meta name="description" content="在 Mac 菜单栏或 Windows 屏幕边缘打开七页便签，记灵感、列待办。无需注册，桌面版保存在本机。">
+<script src="appearance.js"></script>
+<link rel="stylesheet" href="jot.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="coast.css">
+<link rel="stylesheet" href="rail.css">
+<link rel="stylesheet" href="ring.css">
+<link rel="stylesheet" href="desktop.css">
+<script src="experience.js" defer></script>
 </head>
 <body>
-  <div class="stage">
-    <div class="scene" aria-hidden="true"><div class="silk"></div><canvas id="dust"></canvas></div>
-    <!-- NAV -->
-    <div id="main">
-    <div class="hero wrap" id="demo">
-      <section class="intro">
-        <div class="platform mac-only"><svg aria-hidden="true"><use href="#apple"/></svg>Jot for macOS</div>
-        <div class="platform win-only"><svg aria-hidden="true"><use href="#windows"/></svg>Jot for Windows</div>
-        <h1>一念闪，<br><span>随手记。</span><svg class="spark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 1C37 1 34 25 60 29Q67 32 60 35C36 39 37 63 32 63S29 39 4 35Q-3 32 4 29C29 25 27 1 32 1"/></svg></h1>
-        <p><span class="mac-only">藏在 Mac 菜单栏里的七页便签。</span><span class="win-only">藏在 Windows 桌面边缘的七页便签。</span><br>随时记下灵感和待办，写完就收起。</p>
-        <div class="actions">
-          <a class="button mac-only" href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
-          <a class="button win-only" href="download.html"><svg aria-hidden="true"><use href="#windows"/></svg>Windows 版</a>
-          <button id="play"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M10 7.6v8.8l6.8-4.4z"/><rect x="8" y="8" width="8" height="8" rx="1.2" fill="currentColor"/></svg><span>观看演示</span></button>
-        </div>
-        <div class="spec"><span class="mac-only">免费预览版</span><span class="win-only">Windows x64</span><i></i><span class="mac-only">macOS 14+</span><span class="win-only">Ctrl + Alt + J</span></div>
-      </section>
-      <section class="preview" aria-label="Jot 小窗互动演示">
-        <div class="os-switch" role="group" aria-label="选择系统">
-          <button data-platform="mac" aria-pressed="true"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
-          <button data-platform="windows" aria-pressed="false"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
-        </div>
-        <div class="desktop">
-          <div class="bar">
+<svg class="symbols" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-docked" viewBox="0 0 24 24"><path d="M2.5 3h19M6 8.5h3l3-3 3 3h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2Z"/></symbol>
+    <symbol id="i-floating" viewBox="0 0 24 24"><rect x="8.5" y="9" width="7" height="6" rx="1.3"/><path d="M12 8.5V2m-2.8 2.8L12 2l2.8 2.8M12 15.5V22m-2.8-2.8L12 22l2.8-2.8M8.5 12H2m2.8-2.8L2 12l2.8 2.8M15.5 12H22m-2.8-2.8L22 12l-2.8 2.8"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><rect x="3" y="9.5" width="18" height="5" rx="2.5"/><path d="m9 3 3 3 3-3M9 21l3-3 3 3"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M5 3h14v11l-6 7H5zM13 21v-7h6M9 8h6M9 11h3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 3-.7 2.4-2 .9L5 5.7 3 9l1.7 1.8v2.4L3 15l2 3.3 2.3-.6 2 .9.7 2.4h4l.7-2.4 2-.9 2.3.6 2-3.3-1.7-1.8v-2.4L21 9l-2-3.3-2.3.6-2-.9L14 3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m8 3 8 0-1 5 3 4v2H6v-2l3-4-1-5Zm4 11v7"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="m3 18 5.5-13L14 18M5 14h7m5-4c4-2 5 1 5 3v5m0-5c-8-1-7 7 0 3"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M7 9H5a1 1 0 0 0-1 1v10h16V10a1 1 0 0 0-1-1h-2M12 15V3m-4 4 4-4 4 4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 8h8M8 12h8m-8 4h5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01M7 16h10"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="4.5" rx="1.5"/><path d="M4.5 8v10.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8M9.5 12.5h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 5v14M10 8h10M10 12h10M10 16h6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6"/></symbol>
+  </svg><svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 1c.1 1.3-.5 2.6-1.3 3.5-.8 1-2.1 1.7-3.4 1.6-.2-1.3.5-2.6 1.3-3.5C14.6 1.7 16 1 17.2 1ZM21 17.1c-.4 1.1-.9 2.1-1.6 3.1-1 1.4-2 2.9-3.5 2.9-1.4 0-1.9-.9-3.7-.9-1.7 0-2.3.9-3.7.9-1.5.1-2.6-1.5-3.6-2.9C2.9 17.4 1.5 12.4 3.6 9a5.6 5.6 0 0 1 4.7-2.8c1.5 0 2.8 1 3.8 1s2.7-1.2 4.5-1.1c.8 0 3 .3 4.4 2.4-3.8 2.3-3.1 7.1 0 8.6Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+<svg width="0" height="0" aria-hidden="true" class="symbols">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+ <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="restart" viewBox="0 0 24 24"><path d="M4 5v6h6M4 10a8.3 8.3 0 1 1 1 7"/></symbol>
+ <symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c5 0-2-6 4-6 8 0 5-12-4-12zM7 10h.1M11 7h.1M16 9h.1"/></symbol>
+ <symbol id="macbar" viewBox="0 0 24 24"><path d="M3 4h18M8 4v2"/><rect x="3" y="9" width="18" height="12" rx="3"/><path d="M7 13h10M7 17h6"/></symbol>
+ <symbol id="tiles" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 11h18M11 11v9"/></symbol>
+ <symbol id="dots" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16M17.5 8h.1M17.5 12h.1M17.5 16h.1"/></symbol>
+ <symbol id="trayicon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 14h18M15 17h2"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M3 10V3h7M21 14v7h-7M21 21 3 3"/></symbol>
+ <symbol id="sparkle" viewBox="0 0 64 64"><path d="M32 1C37 1 34 25 60 29Q67 32 60 35C36 39 37 63 32 63S29 39 4 35Q-3 32 4 29C29 25 27 1 32 1"/></symbol>
+</svg>
+<a class="skip" href="#main">跳到正文</a><main id="main">
+<div id="journey">
+ <span id="demo" aria-hidden="true"></span>
+ <div id="stage">
+  <div class="world" aria-hidden="true"><div class="silk"></div><div id="stars"></div></div>
+  <header id="top" class="wrap">
+   <a class="brand" href="#journey"><img src="assets/jot.svg" width="44" height="44" alt=""><!-- WORDMARK --></a>
+   <div id="nav">
+    <button data-go="editor">交互体验</button><a href="#features">桌面体验</a><a href="#themes">纸张主题</a>
+    <a href="#faq">常见问题</a>
+    <a data-page href="changelog.html">更新记录</a>
+   </div>
+   <div class="top-end"><a data-page id="language" href="__OTHER__" aria-label="Switch to English" lang="en">EN</a><button id="mode" aria-label="切换浅色外观"><svg aria-hidden="true" class="glyph"><use href="#i-sun"/></svg><svg aria-hidden="true" class="glyph"><use href="#i-moon"/></svg></button>
+    <a class="button small" data-page href="download.html"><svg aria-hidden="true" class="glyph"><use href="#down"/></svg><span class="mac-only">免费下载</span><span class="win-only">免费下载</span></a></div>
+  </header>
+  <div class="intro" id="intro">
+   <h1>一念闪，<br><span>随手记。</span><svg class="spark" aria-hidden="true"><use href="#sparkle"/></svg></h1>
+   <p><span class="mac-only">藏在 Mac 菜单栏里的七页便签。</span><span class="win-only">贴在 Windows 屏幕边缘的七页便签。</span><br>不用翻找窗口，记下灵感和待办。</p>
+   <div class="actions"><a class="button mac-only" data-page href="download.html"><span><svg aria-hidden="true" class="glyph"><use href="#apple"/></svg>下载 Mac 版</span></a>
+   <a class="button win-only" data-page href="download.html"><span><svg aria-hidden="true" class="glyph"><use href="#windows"/></svg>下载 Windows 版</span></a>
+   <button class="try" data-go="editor">在线试写 <svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></button></div>
+   <div class="spec"><span class="mac-only">预览版 · macOS 14+</span><span class="win-only">Windows x64</span><i></i>无需注册<i></i>桌面版保存在本机</div>
+  </div>
+  <section id="board" aria-labelledby="b-title" inert>
+   <div class="board-head"><h2 id="b-title"><span>亲手试试。</span></h2>
+    <div class="board-actions">
+     <button type="button" id="frame-toggle" role="switch" aria-checked="true" aria-label="显示笔记本机身"><span>机身</span><i aria-hidden="true"></i></button>
+     <button class="go-back"><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg>回到演示</button></div></div>
+   <div class="panorama"></div>
+   <div class="scenes" role="group" aria-label="体验功能">
+    <div class="scene-group" role="group" aria-label="书写">
+     <button data-use="editor"><svg aria-hidden="true" class="glyph"><use href="#i-note"/></svg>七页便签</button>
+     <button data-use="format"><svg aria-hidden="true" class="glyph"><use href="#i-type"/></svg>文字格式</button>
+     <button data-use="theme"><svg aria-hidden="true" class="glyph"><use href="#palette"/></svg>纸张主题</button>
+     <button data-use="strip"><svg aria-hidden="true" class="glyph"><use href="#i-collapse"/></svg>极简折叠</button>
+    </div>
+    <div class="scene-group" role="group" aria-label="整理">
+     <button data-use="search"><svg aria-hidden="true" class="glyph"><use href="#i-search"/></svg>搜索</button>
+     <button data-use="archive"><svg aria-hidden="true" class="glyph"><use href="#i-archive"/></svg>归档换页</button>
+     <button data-use="history"><svg aria-hidden="true" class="glyph"><use href="#i-history"/></svg>历史与归档</button>
+    </div>
+    <div class="scene-group" role="group" aria-label="桌面入口">
+     <button data-use="menu" class="mac-only"><svg aria-hidden="true" class="glyph"><use href="#macbar"/></svg>菜单栏预览</button>
+     <button data-use="widget" class="mac-only"><svg aria-hidden="true" class="glyph"><use href="#tiles"/></svg>桌面小组件</button>
+     <button data-use="edge" class="win-only"><svg aria-hidden="true" class="glyph"><use href="#dots"/></svg>贴边圆点</button>
+     <button data-use="ring" class="win-only"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.1"/><path d="m7 9 1-1m5-2 1 .5m3.2 5.6.3 1.2M12 18l1-.4M6.8 14l.8 1"/></svg>甜甜圈</button>
+     <button data-use="tray" class="win-only"><svg aria-hidden="true" class="glyph"><use href="#trayicon"/></svg>系统托盘</button>
+    </div>
+    <div class="scene-group" role="group" aria-label="帮助与设置">
+     <button data-use="help"><svg aria-hidden="true" class="glyph"><use href="#i-keyboard"/></svg>快捷键</button>
+     <button data-use="guide"><svg aria-hidden="true" class="glyph"><use href="#i-task"/></svg>使用引导</button>
+     <button data-use="settings"><svg aria-hidden="true" class="glyph"><use href="#i-settings"/></svg>设置</button>
+    </div>
+   </div>
+   <div class="board-tools">
+    <a class="continue" href="#features">继续探索<svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></a>
+    <button id="reset"><svg aria-hidden="true" class="glyph"><use href="#restart"/></svg>重置体验</button>
+   </div>
+  </section>
+  <div id="switch" role="group" class="os-switch" aria-label="切换演示系统">
+   <button data-os="mac" aria-pressed="true"><svg aria-hidden="true" class="glyph"><use href="#apple"/></svg>Mac</button><button data-os="windows" aria-pressed="false"><svg aria-hidden="true" class="glyph"><use href="#windows"/></svg>Windows</button>
+  </div>
+  <div class="wall16" aria-hidden="true"></div>
+  <div class="machine" aria-hidden="true">
+   <div class="base"></div>
+  </div>
+  <section class="desktop" id="desk" aria-label="试写便签">
+   <div class="bar">
+            <span class="system-menu mac-only" aria-hidden="true"><svg><use href="#apple"/></svg><strong>访达</strong><span>文件　编辑　显示</span></span>
+            <span class="task-apps win-only" aria-hidden="true"><svg><use href="#windows"/></svg><i></i><b></b></span>
             <svg class="win-only" aria-hidden="true"><use href="#windows"/></svg>
             <button id="tray" aria-expanded="true" aria-controls="live-demo"><img src="assets/jot.svg" width="24" height="24" alt="打开或收起 Jot"></button>
             <div aria-hidden="true"><svg class="battery" viewBox="0 0 28 14"><rect x="1" y="1" width="23" height="12" rx="3.5" stroke="currentColor" fill="none"/><rect x="3" y="3" width="18" height="8" rx="2"/><path d="M26 5q3 2 0 4Z"/></svg>
@@ -45,135 +137,159 @@
             <svg viewBox="0 0 20 20"><rect x="1" y="2" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="5" r="1.8"/><rect x="0" y="11" width="20" height="8" rx="4"/><circle cx="15" cy="15" r="2.3" fill="white"/></svg>
             <time>09:41</time></div>
           </div>
-          <div class="edge win-only" role="group" aria-label="贴边选页"></div>
-          <div id="panel" class="panel">
-            <iframe title="Jot 七页便签，试写内容刷新后清空" id="live-demo" src="demo/index.html?desktop&amp;skin=sea"></iframe>
-          </div>
-          <button class="reopen" data-reopen="live-demo" hidden>重新打开便签</button>
-          <output id="caption" hidden></output>
-        </div>
-        <div class="hint"><span>直接试写，刷新后清空</span><button data-try="guide">使用引导</button><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.2 8.2 0 1 1 1.9 6.4"/></svg>重置</button></div>
-      </section>
+   <div class="rail-motion win-only" aria-hidden="true" hidden><canvas></canvas></div>
+   <div class="paper-rail win-only"><div class="windows-dots" role="group" aria-label="贴边选页，可拖动换边"></div></div>
+   <div id="panel" class="panel" aria-busy="true">
+    <iframe id="live-demo" title="Jot 试写，刷新后清空"></iframe>
+   </div>
+   <button class="reopen" hidden>重新打开便签</button>
+   <div id="widget" hidden>
+    <div id="widget-note" class="quick-card"><button id="widget-open"><span class="quick-meta"><strong></strong><span></span></span><b></b></button><div id="widget-body"></div></div>
+    <div id="widget-pages" class="quick-dots" role="group" aria-label="选择一页放在桌面上"></div>
+   </div>
+   <div id="tray-menu" hidden>
+    <button data-use="editor"><svg aria-hidden="true" class="glyph"><use href="#i-note"/></svg>打开便签<small>Ctrl+Alt+J</small></button>
+    <button id="edge-toggle" aria-pressed="true"><svg aria-hidden="true" class="glyph"><use href="#dots"/></svg>贴边浮窗<svg aria-hidden="true" class="glyph"><use href="#i-check"/></svg></button>
+    <button data-use="settings"><svg aria-hidden="true" class="glyph"><use href="#i-settings"/></svg>设置</button>
+   </div>
+   <div id="movie" hidden aria-hidden="true">
+    <div id="peek"><div class="pearls"></div><div><b>03　日常</b><span>周六的出行计划</span></div></div>
+    <div id="sheet">
+     <div class="film-bar"><div><svg aria-hidden="true" class="glyph"><use href="#i-close"/></svg><svg aria-hidden="true" class="glyph"><use href="#i-collapse"/></svg><svg aria-hidden="true" class="glyph"><use href="#i-search"/></svg></div><div class="pearls"></div><div><svg aria-hidden="true" class="glyph"><use href="#i-docked"/></svg><svg aria-hidden="true" class="glyph"><use href="#i-pin"/></svg></div></div>
+     <div class="film-head"><small>03　 日常</small><svg aria-hidden="true" class="glyph"><use href="#i-archive"/></svg></div>
+     <div class="film-body"></div>
+     <div class="film-foot"><small>刷新后清空</small><svg aria-hidden="true" class="glyph"><use href="#i-keyboard"/></svg><svg aria-hidden="true" class="glyph"><use href="#i-type"/></svg><svg aria-hidden="true" class="glyph"><use href="#palette"/></svg><svg aria-hidden="true" class="glyph"><use href="#i-more"/></svg></div>
     </div>
-    </div>
+    <div id="fold"><div class="pearls"></div><strong>日常</strong><small>3 项</small><svg aria-hidden="true" class="glyph"><use href="#expand"/></svg></div>
+    <div id="fold-list"><strong>周六，去海边。</strong><div>给相机充电</div><div>带上长焦镜头</div><div>看看日出时间</div></div>
+    <div id="pointer"><svg viewBox="0 0 28 34"><path d="M3 2 23 21 14.5 21.5 19.2 30.4 14.3 32.4 9.9 23.7 3.1 30Z"/></svg><i></i></div>
+   </div>
+  </section>
+  <div class="narration"><span id="caption" aria-live="polite"></span>
+   <div id="ring-options" role="group" aria-label="甜甜圈样式" hidden>
+    <span>拖动圆点换边</span><button data-skin="classic">经典</button><button data-skin="strawberry">草莓</button><button data-skin="vanilla">香草</button>
+   </div>
   </div>
-  <main>
-    <section class="wrap features" id="features" aria-labelledby="features-title">
-      <div class="feature-heading">
-        <h2 id="features-title">写下之后，也好找。</h2>
-        <a class="board-link" href="design/index.html" target="_blank" rel="noopener">打开交互画板<span aria-hidden="true"> ↗</span></a>
-      </div>
-      <div class="feature-list">
-        <article class="win-only">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 14h20m-5 3h1m-6 0h1"/></svg>
-          <h3>系统托盘</h3>
-          <p>点击任务栏右侧的 Jot 图标，打开或收起便签。右键可以开关贴边浮窗、进入设置或检查更新。</p>
-          <a class="board-link" href="design/index.html#systray" target="_blank" rel="noopener">试试托盘菜单<span aria-hidden="true"> ↗</span></a>
-        </article>
-        <article class="mac-only">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M8 4v3"/><rect x="3" y="9" width="18" height="12" rx="3"/><path d="M7 13h10M7 17h6"/></svg>
-          <h3>菜单栏悬停预览</h3>
-          <p>收起便签，鼠标停在菜单栏图标上。滑过圆点或滚动翻页，点一下就能接着写。</p>
-          <button data-try="menu">试试预览</button>
-        </article>
-        <article>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9.5" width="20" height="5" rx="2.5"/><path d="m9 3 3 3 3-3M9 21l3-3 3 3"/></svg>
-          <h3>极简折叠</h3>
-          <p>把便签折成一条，拖到手边。悬停就能勾掉待办，点圆点或放大按钮继续写。</p>
-          <button data-try="fold">折叠小窗</button>
-        </article>
-        <article>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10q0 1 1 1h12q1 0 1-1V9m-9 4h4"/></svg>
-          <h3>归档并换页</h3>
-          <p>点页名行右侧的归档图标，保留页名和颜色，换一张空白页。想找回旧内容，按 <span class="mac-only">⌘F</span><span class="win-only">Ctrl+F</span> 搜索「已归档」。</p>
-          <button data-try="archive">试试归档</button>
-        </article>
-      </div>
-    </section>
-    <section class="wrap split widget-section win-only" id="edge-demo">
-      <div class="copy">
-        <h2>沿着屏幕边缘，<br>翻到那一页。</h2>
-        <p>沿右侧圆点滑动，便签会依次探出一角。点一下圆点，就能回到上方小窗接着写。</p>
-        <a class="board-link" href="design/index.html#edge" target="_blank" rel="noopener">在画板里试试拖动贴边浮窗<span aria-hidden="true"> ↗</span></a>
-      </div>
-      <div class="widget-scene edge-scene">
-        <div class="edge" role="group" aria-label="滑过圆点预览，点击打开便签"></div>
-        <div class="taskbar">
-          <svg aria-hidden="true"><use href="#windows"/></svg>
-          <button data-try="editor" aria-label="打开当前便签"><img src="assets/jot.svg" alt="" width="24" height="24"></button>
-          <time>09:41</time>
-        </div>
-      </div>
-    </section>
-    <section class="wrap split widget-section mac-only" id="widget">
-      <div class="copy">
-        <h2>把待办，<br>放到桌面。</h2>
-        <p>在 Mac 桌面放一页便签，没做完的事排在前面。直接勾掉一项，下一件事就会补上来。点下方圆点试试切换便签。</p>
-        <div id="widget-pages" class="quick-dots" role="group" aria-label="选择小组件便签"></div>
-        <small>这里的勾选会同步到上方试写小窗。</small>
-        <a class="board-link" href="design/index.html#widget" target="_blank" rel="noopener">在画板里体验小组件<span aria-hidden="true"> ↗</span></a>
-      </div>
-      <div class="widget-scene">
-        <div id="widget-note" class="quick-card" role="group" aria-label="桌面小组件演示">
-          <button id="widget-open"><span class="quick-meta"><strong></strong><span></span></span><b></b></button>
-          <div id="widget-body"></div>
-        </div>
-      </div>
-    </section>
-    <section id="themes" class="theme-section">
-      <div class="wrap split">
-        <div class="copy">
-          <h2>十一款主题，<br>随心换纸。</h2>
-          <p>从月相手册到橘子汽水，滑过纸样预览，点一下选定。换张纸，刚才写的字还在。</p>
-          <div id="swatches" role="group" aria-label="切换主题"></div>
-          <span id="skin-name" aria-live="polite"></span>
-        </div>
-        <div class="paper">
-          <iframe id="theme-demo" title="外观试写，独立于上方小窗，刷新后清空" loading="lazy" src="demo/index.html?skin=grid"></iframe>
-          <button class="reopen" data-reopen="theme-demo" hidden>重新打开便签</button>
-        </div>
-      </div>
-    </section>
-    <section class="wrap split info" id="shortcuts">
-      <div class="copy">
-        <h2>指尖一按，<br>小窗就来。</h2>
-        <p>按下快捷键，Jot 就会展开。写完再按一次，回到刚才的工作。</p>
-        <a href="#demo">回到小窗试写</a>
-      </div>
-      <dl>
-        <div><dt>呼出或收起小窗</dt><dd><kbd class="mac-only">⌃</kbd><kbd class="mac-only">⌥</kbd><kbd class="mac-only">空格</kbd><kbd class="win-only">Ctrl</kbd><kbd class="win-only">Alt</kbd><kbd class="win-only">J</kbd></dd></div>
-        <div><dt>切换便签</dt><dd><kbd class="mac-only">⌘</kbd><kbd class="win-only">Ctrl</kbd><kbd>1 – 7</kbd></dd></div>
-        <div><dt>新建待办</dt><dd><kbd>[]</kbd><kbd>空格</kbd></dd></div>
-        <div><dt>打开格式菜单</dt><dd><kbd>/</kbd></dd></div>
-        <div><dt>搜索便签与归档</dt><dd><kbd class="mac-only">⌘</kbd><kbd class="win-only">Ctrl</kbd><kbd>F</kbd></dd></div>
-      </dl>
-    </section>
-    <section id="faq" class="wrap split info">
-      <h2>常见问题</h2>
-      <div class="faq">
-        <details><summary>Mac 和 Windows 之间怎么迁移便签？</summary><p>在设置里导出完整 JSON 备份，传到另一台电脑后从设置中恢复。恢复前请先备份目标电脑的内容。两端的便签不会自动同步。</p></details>
-        <details class="win-only"><summary>怎么打开 Windows 贴边浮窗？</summary><p>从系统托盘打开 Jot，在设置中开启「贴边浮窗」。按 Ctrl + Alt + J 也能呼出或收起便签。</p></details>
-        <details class="mac-only"><summary>怎么给 Mac 桌面添加小组件？</summary><p>先打开一次 Jot。右键点桌面，选择「编辑小组件」，搜索 Jot，拖到桌面。右键点小组件即可选择便签。小组件会显示正文摘要和待办。</p></details>
-        <details><summary>归档的便签和之前写的版本去哪找？</summary><p>点「···」打开「历史与归档」。「已归档」里可以搜索、预览、恢复或删除归档。「本页历史」保留当前页最近 10 个版本。刚归档时有 5 秒可以撤销，鼠标停在提示上会暂停倒计时。</p><button data-try="history">查看历史与归档</button></details>
-        <details><summary>如何再看一次使用引导？</summary><p>从右下角「···」进入「设置」，点击「重新体验使用引导」。四步学会切页、悬浮与折叠、换主题和写待办。</p><button data-try="guide">打开使用引导</button></details>
-        <details><summary>便签存在哪里？需要账号吗？</summary><p>无需账号，日常书写也无需联网。Jot 自动把内容保存在这台电脑上，目前不提供云同步。网页的两处试写区彼此独立，刷新后会清空。</p></details>
-        <details><summary>能把写好的内容导出来吗？</summary><p>在「···」中选「导出当前页」，可保存为 Markdown。要备份全部七页，在桌面应用的「设置」里找到「数据与备份」。JSON 备份包括正文、格式、页名和归档，恢复前可以先预览。</p></details>
-        <details><summary>会收集我的便签内容吗？</summary><p><span class="mac-only">不会。Mac 正式版仅发送随机安装标识、日期、版本和活跃事件。</span><span class="win-only">不会。Windows 版不发送使用统计。</span>官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
-        <details class="win-only"><summary>Windows 版支持哪些电脑？</summary><p>Windows 版面向 x64 电脑。<a href="download.html">查看 Windows 版下载信息</a></p></details>
-        <details class="mac-only"><summary>支持哪些 Mac？预览版免费吗？</summary><p>支持运行 macOS 14 或更新系统的 Apple 芯片和 Intel Mac。预览期间可免费使用，包含全部纸张主题。</p></details>
-        <details class="win-only"><summary>如何安装 Windows 版？</summary><p>运行 MSI 后，从开始菜单启动 Jot。查看<a href="download.html#windows-installation">安装说明</a>，了解首次运行提示和托盘位置。</p></details>
-        <details class="mac-only"><summary>第一次打开时遇到系统提示怎么办？</summary><p>当前预览版未经 Apple 公证。请先确认来源和校验值，再按<a href="download.html#installation">安装说明</a>操作。如果提示应用已损坏或将损坏电脑，请停止打开。</p></details>
-      </div>
-    </section>
+  <section id="chapters" aria-label="产品演示章节">
+   <button id="transport" aria-label="重播演示"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" class="pause"/><path d="M7 4 20 12 7 20Z" class="resume"/><use href="#restart" class="again"/></svg></button>
+   <button data-step="0">随时唤起<i></i></button><button data-step="1">随手记录<i></i></button><button data-step="2">七页切换<i></i></button><button data-step="3">极简折叠<i></i></button>
+  </section>
+ </div>
+</div>
+
+<section id="features" class="wrap" aria-labelledby="features-title">
+ <div class="desk-copy">
+  <div class="compare" role="group" aria-label="切换桌面系统"><button data-os="mac"><svg aria-hidden="true" class="glyph"><use href="#apple"/></svg>Mac</button><button data-os="windows"><svg aria-hidden="true" class="glyph"><use href="#windows"/></svg>Windows</button></div>
+  <h2 id="features-title">不打断手头的事。</h2>
+  <p>聊到周六去拍日出，顺手记下要带的东西。<br>收起便签，接着聊。</p>
+  <button id="keychord" aria-expanded="false" aria-controls="local-note">
+   <span class="mac-only"><kbd>⌃ <small>control</small></kbd><kbd>⌥ <small>option</small></kbd><kbd>空格</kbd></span>
+   <span class="win-only"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>J</kbd></span>
+   <span id="key-action">点按试试这组快捷键</span>
+  </button>
+ </div>
+ <div class="postcard">
+ <div id="worktop" class="edge-scene">
+  <div class="desktop-line">
+   <span class="mac-only"><svg aria-hidden="true" class="glyph"><use href="#apple"/></svg> <b class="app-name">信息</b> <span>文件　编辑　显示</span></span>
+   <span class="win-only"><svg aria-hidden="true" class="glyph"><use href="#windows"/></svg><span class="app-name">信息</span></span>
+   <button id="local-tray" aria-label="打开或收起 Jot 便签"><img src="assets/jot.svg" width="22" height="22" alt="Jot"></button>
+   <svg viewBox="0 0 20 16" width="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 5Q10 -2 19 5M4 8Q10 3 16 8M7 11Q10 8 13 11M9 14H11"/></svg>
+   <time>09:41</time>
+  </div>
+  <section class="conversation" aria-label="和小满的周末计划">
+   <div class="chat-head"><i class="mac-only"></i><strong>小满</strong><span class="win-only" aria-hidden="true">─　□　×</span></div>
+   <div class="chat-body">
+    <div class="chat-in">
+     <img class="friend" src="coast/2.webp" alt="">
+     <div><button class="shared-shot" aria-label="打开小满分享的海边相册"><img src="coast/0.webp" alt="清晨的灯塔"></button>
+     <div class="bubble invite">周六去这儿拍日出？</div>
+     <div class="bubble reminder">记得带长焦，我带三脚架。</div></div>
+    </div>
+    <div class="bubble reply">好，我带长焦！</div>
+   </div>
+   <div class="compose" aria-hidden="true"><span></span><svg class="glyph" viewBox="0 0 24 24"><path d="m4 12 8-8 8 8m-8-8v16"/></svg></div>
+  </section>
+  <div class="album" hidden>
+   <button class="chat-back" aria-label="回到聊天">‹ 返回</button>
+   <div class="album-bar"><b>海边相册</b><span id="photo-num">1 / 3</span></div>
+   <button id="photo-switch" aria-label="下一张照片"><img alt="清晨海边的灯塔" src="coast/0.webp" draggable="false"></button>
+   <div class="film" role="group" aria-label="选择海边照片">
+    <button aria-pressed="true" aria-label="清晨的灯塔"><img alt="" src="coast/0.webp"></button>
+    <button aria-pressed="false" aria-label="日落时分"><img alt="" src="coast/1.webp"></button>
+    <button aria-pressed="false" aria-label="月下归帆"><img alt="" src="coast/2.webp"></button>
+   </div>
+  </div>
+  <div id="scene-note" aria-hidden="true">
+    <div class="scene-head"><div class="pearls"><i class="" style="--dot:#b58d29"></i><i class="" style="--dot:#bd7647"></i><i class="on" style="--dot:#b74760"></i><i class="" style="--dot:#9a78ac"></i><i class="" style="--dot:#87838c"></i><i class="" style="--dot:#438b98"></i><i class="" style="--dot:#758d5d"></i></div><span>日常</span><svg class="glyph"><use href="#i-collapse"/></svg></div>
+    <div class="scene-paper"><strong></strong><div class="scene-lines"><div></div><div></div><div></div></div></div>
+  </div>
+  <div id="example-widget-note" class="quick-card mac-only" role="group" aria-label="桌面小组件演示">
+    <button id="example-widget-open"><span class="quick-meta"><strong></strong><span></span></span><b></b></button>
+    <div id="example-widget-body"></div>
+  </div>
+  <div hidden id="example-widget-pages"></div>
+  <div class="rail-motion win-only" aria-hidden="true" hidden><canvas></canvas></div>
+  <div id="edge-demo" class="paper-rail win-only"><div class="windows-dots" role="group" aria-label="滑过圆点预览，点击打开，拖动换边"></div></div>
+  <div id="local-note" hidden><iframe title="桌面便签，和上方画板共用同一页"></iframe></div>
+ </div>
+ <div class="story-controls" role="group" aria-label="周六去海边，场景演示">
+  <button id="play-scene" aria-label="暂停场景演示"><svg class="glyph" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <span class="scene-cue"></span><div class="scene-progress"><i></i></div>
+  <button id="replay-scene" aria-label="重播场景演示"><svg class="glyph"><use href="#restart"/></svg></button>
+ </div>
+ </div>
+</section>
+<section id="themes" aria-labelledby="theme-title">
+ <h2 id="theme-title">每种心情, <wbr>都有你想要的主题</h2>
+ <p>选一张喜欢的纸，接着写刚才那一页。</p>
+ <div class="sheets">
+  <button class="wing prev" data-delta="-1" aria-label="上一款纸张"><iframe inert tabindex="-1" title="上一款纸张预览"></iframe></button>
+  <button class="wing next" data-delta="1" aria-label="下一款纸张"><iframe inert tabindex="-1" title="下一款纸张预览"></iframe></button>
+  <iframe id="theme-demo" title="在当前纸张上继续试写，刷新后清空"></iframe>
+ </div>
+ <div class="paper-controls">
+  <button data-delta="-1" aria-label="上一款主题"><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></button>
+  <strong id="skin-name" aria-live="polite">海盐蓝调</strong>
+  <button data-delta="1" aria-label="下一款主题"><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></button>
+ </div>
+ <div id="samples" role="group" aria-label="十一款纸张主题"></div>
+</section>
+<section id="faq" class="wrap">
+ <div class="ownership">
+  <h2>写下的，<br>都留在自己手里。</h2>
+  <p>不用注册，断网也能写。桌面版自动保存在本机。换电脑时，用一份 JSON 备份带走七页便签和归档。</p>
+  <button id="take-note" disabled><svg aria-hidden="true" class="glyph"><use href="#down"/></svg>导出刚才试写的这一页</button><small>导出为 Markdown。刷新网页会清空试写内容。</small>
+ </div>
+ <div class="answers">
+  <h3>常见问题</h3>
+  <div class="faq">
+   <details><summary>Mac 和 Windows 会自动同步吗？</summary><p>不会。两台电脑的便签各自保存在本机。可以在「设置」里导出完整 JSON 备份，传到另一台电脑上恢复。恢复前，记得先备份那台电脑的内容。</p></details>
+   <details class="mac-only"><summary>怎么把便签放到 Mac 桌面？</summary><p>先打开一次 Jot。右键点桌面，选择「编辑小组件」，搜索 Jot 并拖到桌面。右键点小组件就能选择要显示的便签。</p></details>
+   <details class="win-only"><summary>怎么打开 Windows 贴边圆点？</summary><p>从系统托盘打开 Jot，在设置中开启「贴边浮窗」。按 Ctrl + Alt + J 可以呼出或收起便签。</p></details>
+   <details><summary>能找回归档或改动前的内容吗？</summary><p>打开「···」里的「历史与归档」。在「已归档」中查找、预览或恢复整页，在「本页历史」中查看最近 10 个版本。</p></details>
+   <details class="mac-only"><summary>支持哪些 Mac？预览版免费吗？</summary><p>支持运行 macOS 14 或更新系统的 Apple 芯片和 Intel Mac。预览期间可免费使用，包含全部纸张主题。</p></details>
+   <details class="win-only"><summary>Windows 版支持哪些电脑？</summary><p>支持 Windows x64 电脑。<a data-page href="download.html">查看下载信息</a></p></details>
+   <div id="further" hidden>
+    <details><summary>怎么导出这一页？</summary><p>打开「···」，选择「导出当前页」即可保存为 Markdown。桌面版的「数据与备份」可以导出全部七页。</p></details>
+    <details><summary>会收集便签内容吗？</summary><p>不会。<span class="mac-only">Mac 正式版仅发送随机安装标识、日期、版本和活跃事件。</span><span class="win-only">Windows 版不发送使用统计。</span>官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
+    <details><summary>如何再看一次使用引导？</summary><p>从右下角「···」进入「设置」，点击「重新体验使用引导」。</p></details>
+    <details class="mac-only"><summary>第一次打开时遇到系统提示怎么办？</summary><p>当前预览版未经 Apple 公证。请先确认来源和校验值，再按<a data-page href="download.html#installation">安装说明</a>操作。如果提示应用已损坏或将损坏电脑，请停止打开。</p></details>
+   </div>
+  </div>
+  <button id="all-questions" aria-expanded="false" aria-controls="further"><span>查看更多问题</span><svg aria-hidden="true" class="glyph"><use href="#i-down"/></svg></button>
+ </div>
+</section>
     <section class="closing" id="get">
       <img src="assets/jot.svg" alt="" width="100" height="100">
       <h2 class="mac-only">把 Jot 放进菜单栏。</h2>
       <h2 class="win-only">让 Jot 留在桌面边缘。</h2>
-      <a class="button mac-only" href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
-          <a class="button win-only" href="download.html"><svg aria-hidden="true"><use href="#windows"/></svg>Windows 版</a>
-      <p class="mac-only">免费预览版 · macOS 14 及以上</p><p class="win-only">Windows x64</p>
+      <a class="button mac-only" data-page href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
+          <a class="button win-only" data-page href="download.html"><svg aria-hidden="true"><use href="#windows"/></svg>下载 Windows 版</a>
+      <p class="mac-only">公开预览版 __VERSION__ · macOS 14 及以上</p><p class="win-only">公开预览版 __VERSION__ · Windows x64</p>
     </section>
   </main>
-  <footer class="wrap"><strong>Jot</strong><a href="changelog.html">更新记录</a><a href="download.html#installation">安装说明</a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>
+  <footer class="wrap"><a href="#journey" aria-label="回到顶部"><!-- WORDMARK --><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></a><a data-page href="changelog.html">更新记录</a><a data-page href="download.html#installation"><span class="mac-only">安装说明</span><span class="win-only">安装说明</span></a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>
+<dialog id="confirm"><h3>重置体验？</h3><p>这次试写的内容会清空，便签将恢复到初始样例。</p><form method="dialog"><button value="cancel">取消</button><button value="reset">重置</button></form></dialog>
 </body>
 </html>

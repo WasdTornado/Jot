@@ -37,6 +37,7 @@ import ServiceManagement
     var onToggleWindowMode: (() -> Void)?
     var onPreviewSkin: ((String?) -> Void)?
     var onPageNames: (([String: String]) -> Void)?
+    private let widgetStore = WidgetSnapshotStore()
     private var widgetUpdate: Task<Void,Never>?
     private var pendingWidgetURL: URL?
     private var widgetAvailable: Bool {
@@ -52,38 +53,41 @@ import ServiceManagement
     func widgetLink(_ url: URL) {
         guard widgetAvailable, settings.widgetEnabled else { return }
         guard editorInitialized else { pendingWidgetURL = url; return }
-        guard let action = WidgetSnapshot.read()?.action(url) else {
-            WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
-            return
-        }
-        if let index = action.task {
-            guard !settings.widgetPrivate else { return }
-            send(["type":"widgetToggle","pageID":action.page.id,"index":index,"revision":action.page.revision])
-        } else if let i = PageDigest.ids.firstIndex(of:action.page.id) {
-            onWidgetOpen?()
-            send(["type":"selectPage","index":i])
+        Task { [weak self] in
+            guard let self else { return }
+            guard let action = await widgetStore.action(url) else {
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
+                return
+            }
+            if let index = action.task {
+                guard !settings.widgetPrivate else { return }
+                send(["type":"widgetToggle","pageID":action.page.id,"index":index,"revision":action.page.revision])
+            } else if let i = PageDigest.ids.firstIndex(of:action.page.id) {
+                onWidgetOpen?()
+                send(["type":"selectPage","index":i])
+            }
         }
     }
     private func syncWidget() {
         guard widgetAvailable else { return }
         widgetUpdate?.cancel()
         let enabled = settings.widgetEnabled, redact = settings.widgetPrivate
-        if !enabled || (redact && WidgetSnapshot.read()?.pages.contains(where: { !$0.hidden }) == true) {
-            do { try WidgetSnapshot.clear() } catch { NSLog("清除小组件摘要失败") }
-            WidgetCenter.shared.reloadTimelines(ofKind:WidgetSnapshot.kind)
-        }
-        guard enabled else { return }
         widgetUpdate = Task { [weak self] in
-            guard let self else { return }
-            let pages = await repository.digests(names:settings.pageNames, redact:redact)
-            guard !Task.isCancelled else { return }
-            let skin = settings.decorations ? settings.skin : "default"
-            let previous = WidgetSnapshot.read()
-            if let previous, previous.pages == pages && previous.skin == skin { return }
+            guard let self, !Task.isCancelled else { return }
             do {
-                try WidgetSnapshot.updated(pages: pages, skin: skin, previous: previous).write()
-                WidgetCenter.shared.reloadTimelines(ofKind:WidgetSnapshot.kind)
-            } catch { send(["type":"widgetError"]) }
+                if !enabled || redact {
+                    try await widgetStore.clear()
+                    WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
+                }
+                guard enabled, !Task.isCancelled else { return }
+                let pages = await repository.digests(names:settings.pageNames, redact:redact)
+                let skin = settings.decorations ? settings.skin : "default"
+                if try await widgetStore.update(pages: pages, skin: skin) {
+                    WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
+                }
+            } catch {
+                if !Task.isCancelled { send(["type":"widgetError"]) }
+            }
         }
     }
     private var pendingArchive: (token: String, archive: WorkspaceArchive)?

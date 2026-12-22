@@ -28,16 +28,17 @@ function dots(group, pages, selected, pick, preview) {
   });
 }
 
-export function setupWidget(open, toggle) {
-  const card = document.querySelector('#widget-note');
-  const body = document.querySelector('#widget-body');
-  const group = document.querySelector('#widget-pages');
+export function setupWidget(open, toggle, prefix='') {
+  const card = document.querySelector('#'+prefix+'widget-note');
+  const body = document.querySelector('#'+prefix+'widget-body');
+  const group = document.querySelector('#'+prefix+'widget-pages');
   let selected = 2;
   let state;
   const pick = index => { selected = index; render(state); };
-  card.querySelector('#widget-open').onclick = () => open(selected);
+  card.querySelector('#'+prefix+'widget-open').onclick = () => open(selected);
   function render(next) {
     state = next;
+    if (prefix) selected = Math.max(0,state.pages.findIndex(page => page.id === state.pageID));
     const page = state.pages[selected];
     dots(group,state.pages,selected,pick);
     appearance(card,state);
@@ -128,6 +129,10 @@ export function setupQuickPanels(container, {open, present, dismiss, interact, r
     if (folded()) summary.removeAttribute('role');
     else summary.setAttribute('role','button');
     moved = false;
+    if(next==='menu'&&container.closest('.on-board')&&innerWidth>780){
+      const icon=container.querySelector('#tray').getBoundingClientRect();
+      left=icon.left+icon.width/2-container.getBoundingClientRect().left-container.clientWidth/2;
+    }
     place(left,top);
     render();
     present(mode);
@@ -155,7 +160,9 @@ export function setupQuickPanels(container, {open, present, dismiss, interact, r
   };
   summary.onclick = () => { if (!folded()) open(index); };
   box.addEventListener('wheel',event => {
-    if (event.ctrlKey || !event.deltaY || drag) return;
+    // 只在菜单栏预览的圆点上接管滚轮，滑到首尾就交还给网页。
+    if (event.ctrlKey || !event.deltaY || drag || folded() || !group.contains(event.target)) return;
+    if (index + Math.sign(event.deltaY) < 0 || index + Math.sign(event.deltaY) >= state.pages.length) return;
     event.preventDefault();
     interact();
     if (event.timeStamp - lastWheel < 180) return;

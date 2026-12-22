@@ -384,3 +384,8 @@ main .board-link:hover{text-decoration:underline;text-underline-offset:4px}
 .taskbar button:hover{background:var(--line)}
 @media(max-width:600px){.edge-scene .edge button{height:24px}.edge-scene .edge span{padding-block:10px}.edge-scene .edge{top:calc(50% - 30px)}}
 @media(prefers-reduced-motion:reduce){.edge span{transition:none!important;animation:none!important}}
+
+.jot-signature{display:block;width:64px;height:auto;flex:none}
+[data-platform=windows] .nav .button.small svg{display:none}
+@media(max-width:780px){.jot-signature{width:48px}}
+@media(max-width:420px){.brand .jot-signature{width:40px}}
