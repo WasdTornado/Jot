@@ -39,7 +39,7 @@ test.each(['installation','windows-installation'])('%s 可以逐步查看、播�
   }
   play.click();
   expect(current()).toBe(buttons[0].getAttribute('aria-controls'));
-  vi.advanceTimersByTime(5000);
+  vi.advanceTimersByTime(id === 'installation' ? 5000 : 7500);
   expect(current()).toBe(buttons[1].getAttribute('aria-controls'));
   buttons[0].click();
   vi.runAllTimers();
@@ -97,4 +97,51 @@ test('播放 Mac 安装流程时留足三个标记的时间，手选标记停止
   expect(play.getAttribute('aria-pressed')).toBe('false');
   expect(frame.hidden).toBe(false);
   expect(frame.querySelector('button').getAttribute('aria-pressed')).toBe('true');
+});
+
+test('Windows 三段引导可逐项查看，手选、停止与切换平台均中止计时', () => {
+  vi.useFakeTimers();
+  openGuide('#windows-installation');
+  const section = document.getElementById('windows-installation');
+  const play = section.querySelector('.guide-play');
+  const current = () => section.querySelector('figure:not([hidden]) .settings-path [aria-pressed=true]').textContent;
+  const points = [...section.querySelectorAll('.settings-path button')];
+  expect(points).toHaveLength(7);
+  play.click();
+  for (const [i,point] of points.entries()) {
+    expect(current()).toBe(point.textContent);
+    vi.advanceTimersByTime([1,4,6].includes(i) ? 4000 : 3000);
+  }
+  expect(play.getAttribute('aria-pressed')).toBe('false');
+  play.click();
+  points[1].click();
+  vi.runAllTimers();
+  expect(current()).toBe(points[1].textContent);
+  expect(play.getAttribute('aria-pressed')).toBe('false');
+  play.click();
+  play.click();
+  vi.runAllTimers();
+  expect(current()).toBe(points[0].textContent);
+  section.querySelector('[aria-controls="win-screen"]').click();
+  vi.advanceTimersByTime(3000);
+  document.querySelector('[data-platform=mac]').click();
+  vi.runAllTimers();
+  document.querySelector('[data-platform=windows]').click();
+  expect(current()).toBe(points[3].textContent);
+});
+
+test('减少动态效果时 Windows 单步停在首个标记，仍能手选安全提示', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('matchMedia', () => ({matches:true}));
+  try {
+    openGuide('#windows-installation');
+    document.querySelector('[aria-controls="win-screen"]').click();
+    vi.runAllTimers();
+    const points = document.querySelectorAll('#win-screen .settings-path button');
+    expect(points[0].getAttribute('aria-pressed')).toBe('true');
+    points[2].click();
+    expect(points[2].getAttribute('aria-pressed')).toBe('true');
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

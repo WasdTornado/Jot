@@ -1,4 +1,4 @@
-// 整段播放和设置页的逐项提示共用一个计时器，手动选取位置即可停下来对照。
+// 每个画面有独立的编号。整段播放、单步演示和手动定位共用一个计时器。
 export function setupInstallGuides() {
   let timer, active;
   function stop() {
@@ -10,16 +10,20 @@ export function setupInstallGuides() {
     const play = guide.querySelector('.guide-play');
     const steps = [...guide.querySelectorAll('.guide-steps button')];
     const frames = steps.map(button => document.getElementById(button.getAttribute('aria-controls')));
-    const points = [...guide.querySelectorAll('.settings-path button')];
-    const highlights = guide.querySelectorAll('.settings-focus');
-    function highlight(index) {
-      points.forEach((point,i) => {
-        point.setAttribute('aria-pressed',String(i === index));
-        highlights[i].hidden = i !== index;
+    const paths = frames.map(frame => {
+      const points = frame.querySelectorAll('.settings-path button');
+      const highlights = frame.querySelectorAll('.settings-focus');
+      function highlight(index) {
+        frame.dataset.point = String(index+1);
+        points.forEach((point,i) => {
+          point.setAttribute('aria-pressed',String(i === index));
+          highlights[i].hidden = i !== index;
+        });
+      }
+      points.forEach((point,index) => {
+        point.onclick = () => { stop(); highlight(index); };
       });
-    }
-    points.forEach((point,index) => {
-      point.onclick = () => { stop(); highlight(index); };
+      return {highlight, count:points.length};
     });
     function show(index) {
       if (index === steps.length) { stop(); return; }
@@ -27,12 +31,12 @@ export function setupInstallGuides() {
         button.setAttribute('aria-pressed',String(i === index));
         frames[i].hidden = i !== index;
       });
-      const frame = frames[index];
-      if (frame.querySelector('.settings-path')) {
-        // 先保留完整窗口，再在原位置逐一放大。单独查看时停在「仍要打开」。
+      const {highlight,count} = paths[index];
+      if (count) {
+        // 单独查看时停在最后一处。减少动态效果时由用户选择下一处。
         function explain(i) {
           highlight(i);
-          if (i + 1 < points.length) timer = setTimeout(() => explain(i+1),3000);
+          if (i + 1 < count) timer = setTimeout(() => explain(i+1),3000);
           else if (active) timer = setTimeout(() => show(index+1),4000);
         }
         if (!active && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) highlight(0);
@@ -41,7 +45,7 @@ export function setupInstallGuides() {
         timer = setTimeout(() => show(index+1),4500);
       }
       // 重选当前步骤时也能从头观看动画。
-      for (const animation of frame.getAnimations?.({subtree:true}) || []) animation.currentTime = 0;
+      for (const animation of frames[index].getAnimations?.({subtree:true}) || []) animation.currentTime = 0;
     }
     steps.forEach((button,index) => {
       button.onclick = () => { stop(); show(index); };

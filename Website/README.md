@@ -19,7 +19,7 @@ python3 -m http.server 55320 --bind 127.0.0.1 --directory dist/site
 
 ## 安装流程
 
-下载页的 `#installation` 和 `#windows-installation` 分别指向 Mac 与 Windows 安装指南。步骤文字、截图与示意画面在 `download.html`，切换逻辑在 `install-guide.js`。系统启用减少动态效果时，各步显示静态图。Mac 安装窗口来自 0.3.1 候选包。修改 DMG 布局后，应重新挂载和截取窗口，核对拖拽动画起止点。Windows 根据 MSI 与实机验收记录制作，界面均标为操作示意。
+下载页的 `#installation` 和 `#windows-installation` 分别指向 Mac 与 Windows 安装指南。步骤文字、截图与示意画面在 `download.html`，切换逻辑在 `install-guide.js`。系统启用减少动态效果时，各步显示静态图。Mac 安装窗口来自 0.3.1 候选包。修改 DMG 布局后，应重新挂载和截取窗口，核对拖拽动画起止点。Windows 的下载页、文件夹和配置窗口按 0.3.1 实机流程重绘，只取用安装器图标。SmartScreen 是条件示意，点「更多信息」后先核对官方来源和 SHA-256。未出现提示时可直接选择第 3 步。切勿将含账号、文件列表或个人目录的整屏截图加入网站。
 
 ## 交互画板
 

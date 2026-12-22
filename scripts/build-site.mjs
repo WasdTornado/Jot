@@ -152,8 +152,9 @@ async function stamp(entry, files) {
  await writeFile(target,source);
 }
 await buildPlayground(root,output);
+const installImages=(await readdir(output+'/assets/install')).map(file=>'assets/install/'+file);
 for (const page of ['download.html','download-en.html']) {
-  await stamp(page,['assets/install/dmg.png','assets/install/privacy-security.png','assets/install/note.png']);
+  await stamp(page,installImages);
 }
 await stamp('design/index.html',['board.css','board.js','windows/board.js','playground.css','playground.js','generated/editor.js','generated/windows-editor.js']);
 await stamp('demo/en.html',['demo-en.js','demo.css','style.css','appearance.css','windows.css']);

@@ -46,7 +46,7 @@
 .dmg-window{position:relative;width:95%;display:block}
 .dmg-window>img{display:block;width:100%;height:auto}
 .drag-icon{position:absolute;top:47%;left:17%;width:18%;aspect-ratio:1;background:url(assets/jot.svg) center/contain no-repeat;opacity:0;filter:drop-shadow(0 6px 8px #14232944)}
-.drag-icon:after,.win-item:after,.tray-extra:after,.mini-menu:after{content:"";position:absolute;width:4cqw;aspect-ratio:3/4;background:#20212a;clip-path:polygon(0 0,92% 63%,53% 63%,76% 91%,59% 100%,36% 69%,11% 92%);rotate:-10deg;left:58%;top:60%}
+.drag-icon:after,.mini-menu:after{content:"";position:absolute;width:4cqw;aspect-ratio:3/4;background:#20212a;clip-path:polygon(0 0,92% 63%,53% 63%,76% 91%,59% 100%,36% 69%,11% 92%);rotate:-10deg;left:58%;top:60%}
 /* 保留完整设置窗口。坐标按 1646 × 1454 实拍图计算，放大镜和原图同步缩放。 */
 #install-permission{scroll-margin-top:300px}
 .settings-window{position:absolute;height:100%;aspect-ratio:1646/1454}
@@ -92,41 +92,120 @@
   @keyframes settings-point{from{opacity:0;transform:scale(.55)}}
 }
 .desktop-scene{background:linear-gradient(135deg,#acc2ee,#d6d3f5 40%,#f3d2ac)}
-.mini-menu,.mini-taskbar{position:absolute;inset:0 0 auto;height:10cqw;background:#ffffffb8;color:#17191e;display:flex;justify-content:flex-end;align-items:center;padding:0 5cqw;gap:4cqw;font-size:3cqw;font-weight:550}
+.mini-menu{position:absolute;inset:0 0 auto;height:10cqw;background:#ffffffb8;color:#17191e;display:flex;justify-content:flex-end;align-items:center;padding:0 5cqw;gap:4cqw;font-size:3cqw;font-weight:550}
 .mini-menu img{width:6cqw;height:auto;margin-right:14cqw}
 .mini-menu span{position:absolute;right:5cqw}
 .mini-menu:after{left:78%;top:56%;z-index:1}
 .mini-note{position:absolute;top:11cqw;right:3cqw;width:53%;height:auto;transform-origin:65% top}
-/* Windows 安装示意使用实际文件名、开始菜单快捷方式和托盘图标。 */
-#windows-installation .guide-scene{background:radial-gradient(ellipse at 75% 100%,#4279ec,transparent 70%),linear-gradient(120deg,#ebf5ff,#84bffd);font:500 3.5cqw/1.4 "Segoe UI",system-ui,sans-serif;color:#161a1f}
-.win-panel,.tray-extra{border-radius:2.5cqw;background:#f6fafff2;box-shadow:0 2cqw 6cqw #0b256633,inset 0 0 0 1px #ffffffb0;width:78%;padding:4.5cqw}
-.win-panel b{display:flex;align-items:center;gap:2cqw;font-size:3cqw;font-weight:600;margin-bottom:2cqw}
-.folder-title:before{content:"↓";font:bold 4cqw/1 sans-serif;color:#238975;border-bottom:2px solid}
-.win-item,.win-search{display:flex;gap:2cqw;align-items:center;position:relative;padding:2cqw;background:#d9edff;border-radius:1.4cqw}
-.win-item svg,.win-item img{width:7cqw;height:7cqw}
-.win-item:after{left:77%}
-.win-progress{height:.9cqw;border-radius:1cqw;margin-top:4cqw;background:#1673c6;transform-origin:left}
-#win-launch .win-panel{margin-bottom:9cqw}
-.win-search{border-radius:5cqw;background:#fff;padding:1.3cqw 3cqw;box-shadow:0 1px 2px #5488c4;margin-bottom:3cqw}
-.win-search svg{width:4cqw;fill:none;stroke:currentColor;stroke-width:2}
-.mini-taskbar{inset:auto 0 0;height:11cqw;background:#eff5ffeb}
-.mini-taskbar svg{width:5cqw;height:5cqw;position:absolute;left:47%;color:#1673ce}
-.mini-taskbar i{width:2cqw;height:2cqw;transform:rotate(45deg);border-left:2px solid;border-top:2px solid}
-.tray-extra{position:absolute;bottom:13cqw;right:12cqw;padding:4cqw;width:auto;transform-origin:bottom}
-.tray-extra img{display:block;width:16cqw;height:auto}
+/* 以实机窗口为参照重绘。窗口、标注和鼠标共用同一画布，字号跟随画布宽度。 */
+.win-scene{font:400 2.4cqw/1.4 "Segoe UI","Microsoft YaHei",sans-serif;color:#162234;background:#addcff;user-select:none}
+.win-sky{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.win-window{position:absolute;overflow:hidden;width:82%;height:83%;background:#fff;border-radius:1.8cqw;box-shadow:0 2.6cqw 5cqw #0a195338,0 .4cqw 1cqw #0a195324,0 0 0 1px #15295c20}
+.win-title,.win-address,.win-file,.win-cta,.win-folders span{display:flex;align-items:center;gap:1.5cqw}
+.win-title{background:#dce9f8;height:6cqw;padding:0 2.6cqw;font-size:2.1cqw}
+.win-title img,.win-folders svg{width:3.2cqw;height:3.2cqw}
+.win-title span{margin-left:13cqw}
+.win-title:after{content:"—　 □　 ×";margin-left:auto}
+.win-address{background:#f3f7fd;padding:0 2.4cqw;height:7cqw;font-size:2cqw}
+.win-address span:nth-child(2){flex:1;padding:.7cqw 2.5cqw;background:white;border-radius:2cqw}
+.win-page{display:flex;flex-direction:column;align-items:center;height:100%;padding-top:1.8cqw;gap:.3cqw;background:var(--bg);color:var(--ink)}
+.win-page img{width:9cqw;height:9cqw}
+.win-page strong{font-size:3.8cqw}
+.win-cta{padding:1.9cqw 4cqw;color:#111508;background:var(--accent);font-weight:650;border-radius:6cqw}
+.win-scene .win-cta svg{width:1.2em;height:1.2em;background:none}
+#win-download[data-point="1"] .win-files,#win-download[data-point="2"] .win-browser{display:none}
+.win-title i{width:3.5cqw;height:2.6cqw;background:linear-gradient(#ffe597,#ffbf26);border-radius:.4cqw;box-shadow:0 -.45cqw #ec9d1f}
+.win-folders,.win-list{padding:2cqw;position:absolute;top:13cqw;bottom:0}
+.win-folders{border-right:1px solid #dbe2ee;width:30%;background:#f8faff}
+.win-folders span{padding:1.3cqw;gap:1.2cqw}
+.win-folders span:nth-child(2){color:#03695e;background:#e0edfb;border-radius:.8cqw}
+.win-folders span:not(:nth-child(2)):before{content:"";width:3cqw;height:2.35cqw;background:#55a6ee;border-radius:.4cqw}
+.win-folders span:nth-child(3):before{background:#aabcca}
+.win-folders span:last-child:before{background:#a387ea}
+.win-list{right:0;width:70%;display:grid;align-content:start;gap:1.6cqw}
+.win-list>span:first-child{font-size:2cqw;color:#586580;border-bottom:1px solid #dde4ed;padding-bottom:1cqw}
+.win-list strong{font-weight:500;color:#24527e}
+.win-list strong:before{content:"⌄";margin-right:1.2cqw}
+.win-file{padding:1.8cqw 3cqw;border-radius:inherit}
+.win-file img{width:1.45em;height:auto}
+
+/* SmartScreen 只在展开后显示文件详情和「仍要运行」，「不运行」始终可见。 */
+.win-alert{background:#0868b5;color:white;border-radius:1.1cqw;padding:4.6cqw 5cqw}
+.win-alert:before{content:"×";position:absolute;right:2cqw;top:1cqw;font-size:2.8cqw}
+.win-alert strong{font-size:4cqw;font-weight:500}
+.win-alert p{margin:1.6cqw 0;font-size:2.3cqw;line-height:1.5}
+.win-scene u{text-underline-offset:.35cqw}
+.win-actions{position:absolute;bottom:4cqw;right:5cqw;display:flex;gap:4.6cqw}
+.win-actions span,.win-run span{display:grid;place-items:center;width:20cqw;height:6.5cqw;background:#005399;border:1px solid #cce9ff}
+.win-actions span:last-child{outline:1px solid white;outline-offset:.35cqw}
+.win-details{display:grid;grid-template-columns:auto 1fr;gap:1.1cqw 2cqw}
+#win-screen:not([data-point="3"]) .win-details,#win-screen[data-point="1"] .win-actions span:first-child{display:none}
+#win-screen[data-point="3"] .win-actions span:first-child{visibility:hidden}
+.win-msi{width:84%;height:32cqw;background:#f4f5f6}
+.win-msi>div{background:#ecf3fc;padding:1cqw 2cqw}
+.win-msi img{width:6.2cqw;margin:3.8cqw 3cqw}
+.win-msi>span{position:absolute;right:2.5cqw;bottom:2.2cqw;background:white;color:#29394d;padding:.8cqw 6cqw;border:1px solid #0478d4;border-radius:.6cqw}
+#win-install[data-point="2"] .win-msi{opacity:0;transform:scale(.9)}
+
+/* 放大层仅覆盖对应控件，复用 Mac 引导的编号、指针和点击反馈。 */
+.win-scene .settings-focus{display:grid;place-items:center;font-size:max(3.4cqw,12px);white-space:nowrap;font-weight:500}
+.win-scene .settings-focus:nth-of-type(1){--number:"1"}
+.win-scene .settings-focus:nth-of-type(2){--number:"2"}
+.win-scene .settings-focus:nth-of-type(3){--number:"3"}
+.win-scene .win-get{left:50%;top:77%;background:#15171c;border-radius:6cqw}
+.win-scene .win-double{left:62%;top:58%;background:#d2ebff}
+.win-scene :is(.win-more,.win-verify,.win-run){background:#0766b7;color:white}
+.win-more{left:24%;top:55%;padding:1.7cqw 3cqw}
+.win-scene .win-more b{left:calc(100% + 14px);bottom:50%;translate:0 50%}
+.win-scene .win-more b:after{top:calc(50% - 6px);left:-11px;border-color:transparent #17191c transparent transparent}
+.win-verify{left:43%;top:62%;padding:1.2cqw 3.2cqw;gap:.3cqw}
+.win-verify small{opacity:.94;font-weight:400}
+.win-run{left:50%;top:80%}
+.win-run span{width:max(26cqw,86px);height:9cqw;border-radius:inherit}
+.win-wait{left:54%;top:46%;background:#f4f5f6;padding:1.7cqw}
+.win-scene .win-done{left:50%;top:56%;border-radius:5cqw;background:#fff;padding:3cqw 6cqw;gap:1.4cqw;box-shadow:0 2cqw 5cqw #0a195345}
+.win-done img{width:14cqw;height:14cqw}
+.win-scene :is(.win-verify,.win-wait,.win-done):after{display:none}
+#win-download .settings-pointer{left:67%;top:80%}
+#win-download[data-point="2"] .settings-pointer{left:79%;top:61%}
+#win-screen .settings-pointer{left:30%;top:58%}
+#win-screen[data-point="2"] .settings-pointer{left:58%;top:64%}
+#win-screen[data-point="3"] .settings-pointer{left:60%;top:83%}
+.win-hash{display:block;background:var(--mist);border-radius:10px;padding:16px;margin:0 0 20px;overflow-wrap:anywhere;user-select:all}
+#windows-installation .settings-path{justify-content:space-evenly}
+#windows-installation .settings-path button{flex:1}
+#windows-installation .settings-path button:not(:last-child):after{left:100%}
+#windows-installation .settings-path button:focus-visible{outline-offset:-2px;border-radius:8px}
+@container(max-width:475px){
+  .win-scene{aspect-ratio:1.28}
+  .win-page{padding-top:4cqw}
+  .win-scene .settings-focus:not(.win-more) b{bottom:calc(100% + 9px)}
+  .win-scene .settings-focus b{font-size:11px;padding:4px 8px 4px 4px;gap:4px}
+  .win-scene .win-double{left:58%;top:60%}
+  .win-alert p{font-size:2.65cqw;line-height:1.35}
+  :lang(en) .win-alert p{font-size:2.3cqw}
+  .win-actions span{height:8cqw;font-size:2.9cqw}
+  .win-details{font-size:2.65cqw}
+  .win-scene .win-more{left:25%;top:56%}
+  .win-scene .win-wait{top:48%;font-size:max(3.35cqw,11px);width:69%;white-space:normal;text-align:center;text-wrap:balance}
+  .win-msi{height:40cqw}
+  .win-scene .win-verify{top:60%}
+  .win-scene .win-run{left:47%;top:81%}
+  .win-scene .win-run span{height:max(9cqw,30px)}
+  #win-screen[data-point="3"] .settings-pointer{left:57%}
+}
 @media(prefers-reduced-motion:no-preference){
+  .win-window{animation:guide-open .45s var(--ease) backwards}
+  .win-scene .settings-focus:not(.win-done){animation:win-lift .48s .48s var(--ease) both}
+  .win-scene .settings-focus b{animation:guide-open .4s .7s var(--ease) both}
+  @keyframes win-lift{from{transform:scale(.72);box-shadow:none}}
+  .win-msi{transition:opacity .28s,transform .32s}
+  .win-scene .win-double:after{animation-duration:.46s;animation-iteration-count:2}
   .drag-icon{animation:drag-copy 3.2s ease-in-out both}
-  .mini-note,.tray-extra{animation:guide-open .6s .55s var(--ease) both}
-  #win-install .win-item:after{animation:guide-click .36s .25s 2}
-  .win-progress{animation:guide-fill 1.9s 1s ease both}
-  #win-launch .win-item{animation:guide-open .45s .85s var(--ease) both}
-  .win-search span{overflow:hidden;animation:guide-type .65s steps(3) both}
+  .mini-note{animation:guide-open .6s .55s var(--ease) both}
 }
 @keyframes drag-copy{0%,10%{opacity:0}20%{opacity:.86;translate:0 0}48%{translate:135% -38%}76%{opacity:.9;translate:265% 0;scale:1}90%,100%{translate:265% 0;opacity:0;scale:.52}}
 @keyframes guide-open{from{opacity:0;transform:translateY(6px) scale(.92)}}
-@keyframes guide-fill{from{transform:scaleX(0)}}
-@keyframes guide-click{50%{scale:.7}}
-@keyframes guide-type{from{width:0}to{width:7cqw}}
 @media(max-width:850px){
   .guide-body{grid-template-columns:minmax(0,1fr);gap:16px}
   .guide-stage{grid-row:1;width:100%;max-width:540px;margin:auto}

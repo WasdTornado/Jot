@@ -90,40 +90,92 @@
       </div>
     </section>
     <section class="win-only download-section install-guide" id="windows-installation" aria-labelledby="win-install-title">
-      <div class="guide-head"><div><p class="eyebrow">Windows x64 · 安装指南</p><h2 id="win-install-title">从系统托盘打开 Jot</h2></div>
+      <div class="guide-head"><div><p class="eyebrow">Windows x64 · 操作示意</p><h2 id="win-install-title">下载并安装 Jot</h2></div>
         <button class="guide-play" hidden aria-pressed="false"><span>播放流程</span><span>停止播放</span></button>
       </div>
       <div class="guide-body">
         <ol class="guide-steps">
-          <li><button aria-controls="win-install" aria-pressed="true"><strong>运行安装包</strong><span>在「下载」中双击 Jot-Windows-x64.msi，等待安装完成。若出现安全提示，先按下方说明核对文件。</span></button></li>
-          <li><button aria-controls="win-launch" aria-pressed="false"><strong>从开始菜单启动</strong><span>按 Windows 键，输入 Jot，在搜索结果中选择 Jot，按回车打开。安装完成后无需再次运行 MSI。</span></button></li>
-          <li><button aria-controls="win-tray" aria-pressed="false"><strong>找到托盘图标</strong><span>点击任务栏右侧的 Jot 图标。没看到时，先点向上箭头展开隐藏图标。也可以按 Ctrl + Alt + J 呼出或收起便签。</span></button></li>
+          <li><button aria-controls="win-download" aria-pressed="true"><strong>下载并双击 MSI</strong><span>从官方渠道下载 Jot-Windows-x64.msi，在「下载」文件夹中双击打开。</span></button></li>
+          <li><button aria-controls="win-screen" aria-pressed="false"><strong>如果出现 SmartScreen</strong><span>点击「更多信息」。仅当来源为官方且 SHA-256 一致时选「仍要运行」，否则选「不运行」。没有提示就跳到第 3 步。</span></button></li>
+          <li><button aria-controls="win-install" aria-pressed="false"><strong>等待安装完成</strong><span>Windows 会自动配置 Jot。等待窗口自行关闭，无需点击「取消」或再次运行 MSI。</span></button></li>
         </ol>
         <div class="guide-stage" aria-live="polite">
-          <figure id="win-install">
-            <div class="guide-scene" aria-hidden="true">
-              <div class="win-panel"><b class="folder-title">下载</b>
-                <div class="win-item"><svg viewBox="0 0 32 32" fill="none" stroke-linejoin="round" stroke-width="1.6" stroke="#48647a"><path fill="#fff" d="M4 3h17l6 6v20H4z"/><path d="M21 3v6h6"/><path fill="#7ab7ee" d="m10 15 6-3 6 3v7l-6 3-6-3z"/><path d="m10 15 6 3 6-3m-6 3v7"/></svg>Jot-Windows-x64.msi</div>
-                <div class="win-progress"></div>
+          <figure id="win-download" data-point="1">
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg" alt="">
+              <div class="win-window win-browser">
+                <div class="win-title"><img src="assets/jot.svg" alt="">Jot<span>＋</span></div>
+                <div class="win-address"><span>←　→　↻</span><span>wasdtornado.github.io/Jot/</span>···</div>
+                <div class="win-page">
+                  <img src="assets/jot.svg" alt=""><strong>下载 Jot 随记</strong>
+                </div>
               </div>
-            </div>
-            <figcaption>操作示意 · 双击安装包 <span>MSI · x64</span></figcaption>
-          </figure>
-          <figure id="win-launch" hidden>
-            <div class="guide-scene" aria-hidden="true">
-              <div class="win-panel"><div class="win-search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Jot</span></div>
-                <b>最佳匹配</b><div class="win-item"><img src="assets/jot.svg" alt="">Jot</div>
+              <div class="win-window win-files">
+                <div class="win-title"><i></i>下载<span>＋</span></div>
+                <div class="win-address"><span>←　→　↑　↻</span><span>下载</span>···</div>
+                <div class="win-folders">
+                  <span>桌面</span><span><svg><use href="#down"/></svg>下载</span><span>文档</span><span>图片</span>
+                </div>
+                <div class="win-list"><span>名称</span><strong>今天</strong></div>
               </div>
-              <div class="mini-taskbar"><svg><use href="#windows"/></svg></div>
+              <span class="settings-focus win-get">
+                <b>点击下载</b><span class="win-cta">下载 Windows 版 MSI<svg><use href="#down"/></svg></span>
+              </span>
+              <span class="settings-focus win-double" hidden>
+                <b>双击安装包</b><span class="win-file"><img src="assets/install/win-msi.png" alt="">Jot-Windows-x64.msi</span>
+              </span>
+              <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
             </div>
-            <figcaption>操作示意 · 搜索 Jot <span>Win → Jot → Enter</span></figcaption>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">下载 MSI</button>
+              <button aria-pressed="false">双击安装包</button>
+            </figcaption>
           </figure>
-          <figure id="win-tray" hidden>
-            <div class="guide-scene" aria-hidden="true">
-              <div class="tray-extra"><img src="assets/jot.svg" alt=""></div>
-              <div class="mini-taskbar"><svg><use href="#windows"/></svg><i></i><span>10:24</span></div>
+          <figure id="win-screen" data-point="1" hidden>
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg" alt="">
+              <div class="win-window win-alert">
+                <strong>Windows 已保护你的电脑</strong>
+                <p>Microsoft Defender SmartScreen 阻止了无法识别的应用启动。运行此应用可能会使你的电脑存在风险。</p>
+                <div class="win-details"><span>应用</span><span>Jot-Windows-x64.msi</span><span>发布者</span><span>未知发布者</span></div>
+                <div class="win-actions"><span>仍要运行</span><span>不运行</span></div>
+              </div>
+              <span class="settings-focus win-more">
+                <b>点击展开</b><u>更多信息</u>
+              </span>
+              <span class="settings-focus win-verify" hidden>
+                <b>核对来源和 SHA-256</b><span>Jot-Windows-x64.msi</span><small>未知发布者</small>
+              </span>
+              <span class="settings-focus win-run" hidden>
+                <b>仅在核对无误后点击</b><span>仍要运行</span>
+              </span>
+              <svg class="settings-pointer" viewBox="0 0 24 30" aria-hidden="true"><path d="M2 2v23l6-6 4 9 4-2-4-9h9Z" stroke="white" stroke-width="1.6" stroke-linejoin="round" fill="#181a1f"/></svg>
             </div>
-            <figcaption>操作示意 · 展开隐藏图标 <span>Ctrl + Alt + J</span></figcaption>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">更多信息</button>
+              <button aria-pressed="false">核对文件</button>
+              <button aria-pressed="false">仍要运行</button>
+            </figcaption>
+          </figure>
+          <figure id="win-install" data-point="1" hidden>
+            <div class="guide-scene win-scene" aria-hidden="true">
+              <img class="win-sky" src="assets/install/win-sky.svg" alt="">
+              <div class="win-window win-msi">
+                <div>Jot</div>
+                <img src="assets/install/win-msi.png" alt="">
+                <span>取消</span>
+              </div>
+              <span class="settings-focus win-wait">
+                <b>等待配置，暂勿操作</b><span>Windows 正在配置 Jot，请稍候。</span>
+              </span>
+              <span class="settings-focus win-done" hidden>
+                <b>窗口自动关闭</b><img src="assets/jot.svg" alt=""><strong>安装完成</strong>
+              </span>
+            </div>
+            <figcaption class="settings-path">
+              <button aria-pressed="true">等待配置</button>
+              <button aria-pressed="false">自动关闭</button>
+            </figcaption>
           </figure>
         </div>
       </div>
@@ -132,8 +184,11 @@
       <p class="eyebrow">首次打开</p>
       <h2 id="win-security">Windows 提示无法识别发布者？</h2>
       <p>预览版尚未进行 Authenticode 签名。如果 SmartScreen 只提示应用不常见或发布者未知，请先确认文件来自项目官方渠道，并核对该版本的 SHA-256。确认无误且系统允许时，可点「更多信息 → 仍要运行」。</p>
-      <p class="install-note">如果提示恶意软件、校验值不符或设备策略禁止安装，请停止安装。无需关闭安全防护。受管理的电脑请联系管理员。</p>
+      <p class="install-note">如果无法确认来源、校验值不符或提示恶意软件，请点「不运行」。没有「仍要运行」按钮时请停止安装，受管理的电脑请联系管理员。无需关闭安全防护。</p>
       <div class="faq">
+        <details><summary>如何核对安装包的 SHA-256？</summary><p>在文件所在的文件夹中打开 PowerShell，运行下面的命令。将 Hash 一栏与官方发布的同版本 Windows 安装包校验值逐位比对。如果没有官方校验值，请先不要运行。</p>
+          <code class="win-hash">Get-FileHash -Algorithm SHA256 -LiteralPath .\Jot-Windows-x64.msi</code>
+        </details>
         <details><summary>提示缺少 WebView2？</summary><p>请从微软官网安装 <a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 Runtime ↗</a>，然后从开始菜单重新打开 Jot。</p></details>
       </div>
       <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">反馈安装问题 ↗</a>
