@@ -645,21 +645,21 @@ kbd {font-family:inherit;border-radius:8px;padding:8px 10px;background:var(--sur
   #note.writing .editing svg {display:none}
 }
 
-/* 纸扇外侧的纸角也可点按，手势仅在明显横滑时换纸。 */
-.fan {position:relative;display:flex;justify-content:center;align-items:center;isolation:isolate;width:min(100%,520px);margin:12px auto 0;padding:22px 0 30px;overflow:clip}
-.fan,.fan .paper {touch-action:pan-y pinch-zoom}
+/* 纸张在同一格内运动，三个点击区域保持固定，连续点按时不会点错。 */
+.fan {position:relative;display:grid;grid-template-columns:100%;place-items:center;isolation:isolate;width:min(100%,520px);margin:12px auto 0;padding:22px 0 30px;overflow:clip;user-select:none;-webkit-user-select:none}
+.fan,.fan button {touch-action:pan-y pinch-zoom}
 .fan:not(.nearby) .paper {background-image:none}
 .fan.nearby {contain:layout paint}
-.fan .paper {aspect-ratio:.86;width:72%;max-width:347px}
-/* 侧纸内缘固定压暗。换纸时避免在三张旋转的纸上重新计算模糊阴影。 */
-.fan .wing:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 10%,#0003 27%,#0003 73%,transparent 90%);pointer-events:none}
-.fan .center-sheet:not(:focus-visible) {outline:1px solid #0002;outline-offset:-1px}
-.fan .wing {position:absolute;width:66%;z-index:-1;top:13%}
-.wing.previous {right:43%;transform:rotate(-10deg)}
-.wing.next {left:43%;transform:rotate(10deg)}
-.center-sheet {display:flex;flex-direction:column;align-items:stretch;gap:1.3em;padding:5.5%;font-size:clamp(14px,4vw,20px);text-align:left;line-height:1.42}
-.center-sheet .dots {margin:0 auto;gap:.6em}
-.center-sheet b {color:var(--berry);font-size:14px;margin-top:.42em}
+.fan .paper,.fan .center-sheet {grid-area:1/1;width:min(72%,347px);aspect-ratio:.86;border-radius:19px}
+.fan .paper {pointer-events:none;outline:1px solid #0002;outline-offset:-1px}
+.sheet-shade {position:absolute;inset:0;background:linear-gradient(90deg,transparent 10%,#0003 27%,#0003 73%,transparent 90%)}
+.fan button {z-index:5}
+.fan .wing {position:absolute;top:16%;bottom:12%;width:max(14%,50% - 173.5px);border-radius:12px}
+.wing.previous {left:0}
+.wing.next {right:0}
+.sheet-body {position:absolute;inset:0;display:flex;flex-direction:column;gap:1.3em;padding:7.64%;font-size:clamp(14px,4vw,20px);text-align:left;line-height:1.42}
+.sheet-body .dots {margin:0 auto;gap:.6em}
+.sheet-body b {color:var(--berry);font-size:14px;margin-top:.42em}
 .paper-copy {font-size:1.15em;line-height:1.55;font-weight:570;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
 .paper-copy>span:not(.row) {display:block}
 .paper-copy .big {font-size:1.18em;font-weight:740}
@@ -667,6 +667,7 @@ kbd {font-family:inherit;border-radius:8px;padding:8px 10px;background:var(--sur
 .paper-copy .row:before {display:inline-block;vertical-align:-.05em;margin:0 .44em 0 0}
 .paper-controls {display:flex;justify-content:space-between;align-items:center;max-width:350px;margin:4px auto 27px;gap:8px}
 .paper-controls .square {background:var(--surface);border:1px solid var(--line);border-radius:50%}
+.paper-name {flex:1}
 .paper-name strong,.paper-name small {display:block}
 .paper-name strong {font-size:20px;line-height:1.3}
 .paper-name small {font-size:13.5px;font-weight:500;letter-spacing:.06em;color:var(--copy);margin-top:9px;font-variant-numeric:tabular-nums}
@@ -677,7 +678,7 @@ kbd {font-family:inherit;border-radius:8px;padding:8px 10px;background:var(--sur
 .samples .paper[data-skin=marker]:after {content:"";position:absolute;top:12%;left:12%;width:66%;height:8%;background:#efd19f;box-shadow:0 14px #bcd4ae,0 28px #b4cfe4,0 42px #e1bad2}
 @media (max-width:355px) {
   #note {height:268px;min-height:260px}
-  .center-sheet {gap:.93em}
+  .sheet-body {gap:.93em}
   #format button,.editing button {gap:4px;font-size:12.8px}
 }
 

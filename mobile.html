@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=d617aadea85e">
-  <script type="module" src="mobile.js?v=a29ff06f1104"></script>
+  <link rel="stylesheet" href="mobile.css?v=50a15780ad2f">
+  <script type="module" src="mobile.js?v=5223b3e59aa1"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/">
@@ -340,11 +340,12 @@
         <p>在桌面版换纸，七页一起变。</p>
       </div>
       <div class="fan">
-        <button class="paper wing previous" aria-label="上一款主题"></button>
-        <button class="paper wing next" aria-label="下一款主题"></button>
-        <button class="paper center-sheet" aria-label="用这张纸继续写">
-          <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>03　日常</b><span class="paper-copy">给小满发两张原片</span>
-        </button>
+        <div class="paper" aria-hidden="true">
+          <div class="sheet-body"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>03　日常</b><span class="paper-copy">给小满发两张原片</span></div>
+        </div>
+        <button class="wing previous" aria-label="上一款主题"></button>
+        <button class="wing next" aria-label="下一款主题"></button>
+        <button class="center-sheet" aria-label="用这张纸继续写"></button>
       </div>
       <div class="wrap paper-controls">
         <button class="square previous" aria-label="上一款主题"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -444,5 +445,5 @@
     <div class="actions"><button class="pill outline" data-close>取消</button><button class="pill" id="save-draft">先导出</button></div>
     <a class="jump" id="change-language">继续切换 <svg aria-hidden="true"><use href="#go"/></svg></a>
   </dialog>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=b965440df006"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=deb3043da307"></script></body>
 </html>

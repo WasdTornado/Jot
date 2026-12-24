@@ -1,6 +1,7 @@
 // 只在点击实际安装包时打开。用同一对象仓库的读写事务，让多个标签页拿到同一份凭据。
 const key='jot.website.download.v1';
 const counted='counted';
+const displayThreshold=1213;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function receipt(win, update) {
@@ -43,13 +44,12 @@ export function installDownloadCount(doc, nav, endpoint, send=fetch, transact=re
     if (response.status!==200) return;
     const {count}=await response.json();
     if (!Number.isSafeInteger(count) || count<0 || (ticket && count===0)) return;
-    if (active && count>total) {
+    // 门槛只控制展示，未达标的点击也要保存回执，防止跨系统重复计数。
+    if (active && count>=displayThreshold && count>total) {
       total=count;
       const n=count.toLocaleString(en?'en-US':'zh-CN');
+      const label=en?'Unique downloaders':'累计下载人数';
       for (const field of fields) {
-        // 首屏达到展示门槛后才出现，下载区照常读取去重人数。门槛不参与计数。
-        if (field.hasAttribute('data-hero') && count<1213) continue;
-        const label=en?'Unique downloaders':'累计下载人数';
         const value=doc.createElement('b');
         value.textContent=n;
         field.replaceChildren((field.hasAttribute('data-inline')?' · ':'')+label+' ',value);
