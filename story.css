@@ -353,3 +353,14 @@ footer a:first-child{display:inline-flex;align-items:center;gap:5px}
  :lang(en) .scenes .glyph{display:none}
  :lang(en) #ring-options span{display:none}
 }
+
+/* 固定预留一行，人数返回时不移动下载按钮和桌面演示。 */
+.download-tally{display:flex;align-items:center;height:44px}
+.download-tally a{display:inline-flex;align-items:center;min-height:44px;gap:10px;font-size:14px;font-weight:590;color:var(--ink);white-space:nowrap}
+.download-tally a:before{content:"";width:20px;height:20px;flex:none;background:var(--link);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4'/%3E%3C/svg%3E") center/contain no-repeat}
+.download-tally b{font-size:23px;letter-spacing:-.035em;color:var(--link);line-height:1.1;font-weight:740;font-variant-numeric:tabular-nums}
+.download-tally a[hidden]{display:none}
+.intro .download-tally{position:absolute;top:100%;width:100%;margin-top:6px}
+@media(max-width:930px){.intro .download-tally{justify-content:center}}
+.closing [data-download-count] b{color:var(--link);font-size:17px}
+@media(max-height:750px){.intro .download-tally{margin-top:0}}

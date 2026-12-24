@@ -46,9 +46,13 @@ export function installDownloadCount(doc, nav, endpoint, send=fetch, transact=re
     if (active && count>total) {
       total=count;
       const n=count.toLocaleString(en?'en-US':'zh-CN');
-      const label=en?n+(count===1?' visitor':' visitors')+' clicked Download':'累计 '+n+' 位访客点击下载';
       for (const field of fields) {
-        field.textContent=(field.hasAttribute('data-inline')?' · ':'')+label;
+        // 首屏达到展示门槛后才出现，下载区照常读取去重人数。门槛不参与计数。
+        if (field.hasAttribute('data-hero') && count<1213) continue;
+        const label=en?'Unique downloaders':'累计下载人数';
+        const value=doc.createElement('b');
+        value.textContent=n;
+        field.replaceChildren((field.hasAttribute('data-inline')?' · ':'')+label+' ',value);
         field.hidden=false;
       }
     }
@@ -81,12 +85,19 @@ export function installDownloadCount(doc, nav, endpoint, send=fetch, transact=re
     void claim();
   }
   if (win.IntersectionObserver) {
+    const visible=new Set();
     observer=new win.IntersectionObserver(entries=>{
       const was=nearby;
-      nearby=entries.at(-1).isIntersecting;
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      nearby=visible.size>0;
       if (!was && nearby) read();
-    },{rootMargin:'360px 0px'});
-    observer.observe(fields[0].closest('#get,.download-intro') || fields[0].parentElement);
+    },{rootMargin:'240px 0px'});
+    for (const field of fields) {
+      observer.observe(field.closest('#intro,#get,.download-intro') || field.parentElement);
+    }
   } else {
     nearby=true;
     read();
