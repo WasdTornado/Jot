@@ -114,18 +114,93 @@
     };
   }
 
+  // Website/mobile/viewport.js
+  var phoneQuery = "(max-width:780px), (pointer:coarse) and (max-width:1024px) and (max-height:540px)";
+
+  // Website/experience/language.js
+  var phrase = (zh, en) => document.documentElement.lang === "en" ? en : zh;
+
+  // Website/mobile/handoff.js
+  function installURL() {
+    const file = phrase("download.html", "download-en.html");
+    const url = new URL(file, "https://wasdtornado.github.io/Jot/");
+    url.searchParams.set("platform", document.documentElement.dataset.platform === "windows" ? "windows" : "mac");
+    return url.href;
+  }
+  function setupHandoff(host, device = navigator) {
+    const row = document.createElement("div");
+    row.className = "handoff";
+    row.innerHTML = `
+    <button type="button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l4-4 4 4m-4-4v11M7 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-2"/></svg>${phrase("\u5206\u4EAB\u5B89\u88C5\u94FE\u63A5", "Share link")}</button>
+    <button type="button" data-copy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3h8q2 0 2 2"/></svg>${phrase("\u590D\u5236\u5B89\u88C5\u94FE\u63A5", "Copy link")}</button>
+    <span role="status"></span><input readonly hidden aria-label="${phrase("\u5B89\u88C5\u9875\u7F51\u5740", "Installation page URL")}">`;
+    const share = row.querySelector("[data-share]");
+    const copy = row.querySelector("[data-copy]");
+    const message = row.querySelector("[role=status]");
+    const field = row.querySelector("input");
+    function clear() {
+      field.hidden = true;
+      message.textContent = "";
+    }
+    function manual(url) {
+      message.textContent = phrase("\u8BF7\u957F\u6309\u4E0B\u65B9\u7F51\u5740\u590D\u5236", "Press and hold to copy the link.");
+      field.value = url;
+      field.hidden = false;
+      field.select();
+    }
+    copy.onclick = async () => {
+      clear();
+      const url = installURL();
+      try {
+        await device.clipboard.writeText(url);
+        if (installURL() === url) message.textContent = phrase("\u5DF2\u590D\u5236\uFF0C\u53EF\u53D1\u5230\u7535\u8111\u6253\u5F00", "Copied. Open this link on your computer.");
+      } catch {
+        if (installURL() === url) manual(url);
+      }
+    };
+    share.hidden = typeof device.share !== "function";
+    share.onclick = async () => {
+      clear();
+      const url = installURL();
+      try {
+        await device.share({ title: "Jot", url });
+      } catch (error) {
+        if (error.name !== "AbortError" && installURL() === url) manual(url);
+      }
+    };
+    row.addEventListener("reset-handoff", clear);
+    host.append(row);
+    return row;
+  }
+
   // Website/jot.js
   var $ = (selector) => document.querySelector(selector);
   var english = document.documentElement.lang === "en";
-  var phrase = (zh, en) => english ? en : zh;
+  var phrase2 = (zh, en) => english ? en : zh;
   var root = document.documentElement;
   var stopGuide = setupInstallGuides();
-  setupPlatform(stopGuide);
+  var downloadSwitch = $(".download-intro .os-switch");
+  var handoff;
+  if (downloadSwitch) {
+    let placeHandoff = function() {
+      if (phone.matches) {
+        handoff ??= setupHandoff(downloadSwitch.parentElement);
+        downloadSwitch.after(handoff);
+      } else handoff?.remove();
+    };
+    const phone = matchMedia(phoneQuery);
+    placeHandoff();
+    phone.addEventListener("change", placeHandoff);
+  }
+  setupPlatform(() => {
+    stopGuide();
+    handoff?.dispatchEvent(new Event("reset-handoff"));
+  });
   window.addEventListener("pagehide", stopGuide);
   var motion = matchMedia("(prefers-reduced-motion: reduce)");
   var isLight = () => root.dataset.theme === "light";
   function syncTheme() {
-    const label = isLight() ? phrase("\u5207\u6362\u6DF1\u8272\u6A21\u5F0F", "Switch to dark mode") : phrase("\u5207\u6362\u6D45\u8272\u6A21\u5F0F", "Switch to light mode");
+    const label = isLight() ? phrase2("\u5207\u6362\u6DF1\u8272\u6A21\u5F0F", "Switch to dark mode") : phrase2("\u5207\u6362\u6D45\u8272\u6A21\u5F0F", "Switch to light mode");
     $("#mode").title = label;
     $("#mode").setAttribute("aria-label", label);
   }
