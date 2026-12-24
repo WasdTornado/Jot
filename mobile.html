@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=729908873780">
-  <script type="module" src="mobile.js?v=c71271b3b319"></script>
+  <link rel="stylesheet" href="mobile.css?v=828218727d0b">
+  <script type="module" src="mobile.js?v=33b941fddc68"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/">
@@ -119,9 +119,7 @@
 
     <section class="block tone" aria-labelledby="coast-title" id="coast">
       <div class="wrap">
-        <div class="eyebrow">使用场景</div>
         <h2 id="coast-title">不打断手头的事。</h2>
-        <p id="scene-lede">约好周末拍日出。说到要带什么，<br>在聊天窗口旁记一笔，接着聊。</p>
         <div class="seg" role="group" id="scenes" aria-label="使用场景">
           <button aria-pressed="true">聊天</button><button aria-pressed="false">工作</button><button aria-pressed="false">阅读</button>
         </div>
@@ -134,11 +132,11 @@
               <div class="message"><span>我带三脚架，你带<mark>长焦镜头。</mark></span></div>
               <div class="reply">好，交给我！</div>
             </div>
-            <div class="scene-body review" hidden>
+            <div class="scene-body review" inert>
               <h3>样稿评审</h3><small>进行中</small>
               <p>小唐 · 周五前把封面发我。</p><p>阿澈 · 地名再核对一遍。</p><p>小唐 · 别忘了补上图注。</p>
             </div>
-            <div class="scene-body book" hidden>
+            <div class="scene-body book" inert>
               <h3>潮汐手记</h3>
               <p>天亮之前，灯塔还亮着。</p><p><mark>海风先翻开了书。</mark></p><p>我们坐在岸边，等第一班船。</p>
             </div>
@@ -150,38 +148,35 @@
         </div>
         <div class="result">
           <div aria-live="polite"><b id="result-page"></b><span id="result-text"></span></div>
-          <button class="pill" id="play-scene"><svg aria-hidden="true"><use href="#play"/></svg><span>看我怎么记</span></button>
+          <button class="pill" id="play-scene" aria-expanded="false"><svg aria-hidden="true"><use href="#play"/></svg><svg aria-hidden="true"><use href="#i-close"/></svg><span>看我怎么记</span></button>
         </div>
       </div>
     </section>
 
     <section class="block wrap" id="seven" aria-labelledby="page-title">
       <h2 id="page-title">七页，各记各的。</h2>
-      <p>出行清单放「日常」，交稿进度放「工作」。<br>点一种颜色，看看这一页写了什么。</p>
+      <p>切回这一页，光标还在上次停笔的地方。</p>
       <div class="page-tabs" role="group" aria-label="选择示例页"></div>
       <article class="example-note">
         <div><b id="sample-name"></b><button data-open="rename">改页名</button></div>
         <div id="example-text" aria-live="polite"></div>
       </article>
-      <div class="eyebrow">试试来回切页</div>
-      <p id="back-tip">先看「工作」，再回到「日常」。<br>刚才写到哪儿，光标就停在哪儿。</p>
     </section>
 
     <section class="tone" id="features" aria-labelledby="motion-title">
       <div id="window-motion">
         <div class="sequence">
           <div class="wrap">
-            <div class="eyebrow">桌面小窗</div>
             <h2 id="motion-title">把清单拉到手边。</h2>
-            <p id="action-copy">翻照片找机位时，让 Jot 留在相册旁。<br>往下滑，看便签怎么跟着你。</p>
+            <p id="action-copy">往下滑，看便签从菜单栏移出来。</p>
           </div>
           <div class="album" id="album">
             <div class="mac-bar"><svg aria-hidden="true"><use href="#apple"/></svg><b>海边相册</b><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><span>09:41</span></div>
             <div class="photos">
-              <img loading="lazy" src="coast/0.webp" alt="清晨海边的灯塔">
-              <img loading="lazy" src="coast/1.webp" alt="日落时分">
-              <img loading="lazy" src="coast/2.webp" alt="月下归帆">
-              <img loading="lazy" src="coast/3.webp" alt="远山">
+              <img decoding="async" data-src="mobile/art/0.webp?v=8bcc0fac6c86" alt="清晨海边的灯塔">
+              <img decoding="async" data-src="mobile/art/1.webp?v=ee9e1f087b6a" alt="日落时分">
+              <img decoding="async" data-src="mobile/art/2.webp?v=7dd17e19a397" alt="月下归帆">
+              <img decoding="async" data-src="mobile/art/3.webp?v=5803160c1f53" alt="远山">
             </div>
             <div class="filmstrip" role="group" aria-label="选择海边照片"></div>
             <div class="float-note native-note" aria-hidden="true">
@@ -206,8 +201,7 @@
               <button>唤起</button><button>移出</button><button>置顶</button><button>折叠</button><button>勾选</button>
             </div>
             <div class="context">
-              <span id="hint">往下滑，或轻点上面的步骤</span>
-              <span role="status" id="task-status"></span>
+              <span class="sr" role="status" id="task-status"></span>
               <button id="reverse" hidden>撤销</button>
               <button id="expand" hidden>展开便签 <svg aria-hidden="true"><use href="#go-up"/></svg></button>
               <a id="skip-story" href="#shortcuts">跳过演示 <svg aria-hidden="true"><use href="#go-down"/></svg></a>
@@ -239,29 +233,25 @@
         </div>
       </div>
       <div class="mac">
-        <h3>菜单栏与桌面小组件</h3>
-        <p>指针停在菜单栏图标上，先看一眼。<br>常用的那页，还能放到桌面上。</p>
+        <p>在菜单栏看清单，用桌面小组件打勾。</p>
         <button class="shortcut"><span>唤起或收起</span><kbd>Control</kbd><kbd>Option</kbd><kbd>空格</kbd></button>
       </div>
       <div class="windows">
-        <h3>屏幕边缘的七个圆点</h3>
-        <p>开启贴边浮窗，点圆点直达对应页。<br>也可以从系统托盘打开 Jot。</p>
+        <p>点屏幕边缘的圆点，直达对应页。</p>
         <button class="shortcut"><span>唤起或收起</span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>J</kbd></button>
       </div>
     </section>
 
     <section class="block tone" id="demo" aria-labelledby="trial-title">
       <div class="wrap">
-        <div class="eyebrow">网页试写</div>
         <h2 id="trial-title">轮到你写一句。</h2>
-        <p>照片拍好了，还有一件事。<br>把下面这句话变成待办，或者自己写。</p>
-        <article id="note" data-skin="default" class="paper" tabindex="-1" aria-label="试写便签">
+        <article id="note" data-writer="mobile/writer-V65WNBOZ.js" data-skin="default" class="paper" tabindex="-1" aria-label="试写便签" aria-describedby="trial-notice">
           <div class="trial-top"><span id="page-name">日常</span>
             <button id="picker" data-open="palette-dialog" aria-label="选择纸张主题"><svg aria-hidden="true"><use href="#palette"/></svg></button>
             <button data-open="reset">重置</button>
           </div>
           <div id="editor"><div class="placeholder">给小满发两张原片</div></div>
-          <span id="draft-state" role="status">仅在这次试写中暂存</span>
+          <span id="draft-state" role="status"></span>
           <div class="editing" role="group" aria-label="书写工具">
             <button id="task"><svg aria-hidden="true"><use href="#i-task"/></svg><span>变成待办</span></button>
             <button id="type" aria-expanded="false" aria-controls="format"><svg aria-hidden="true"><use href="#i-type"/></svg>排版</button>
@@ -277,15 +267,13 @@
           <button class="pill" id="try"><svg aria-hidden="true"><use href="#pen"/></svg>自己写一句</button>
           <button class="pill outline" id="export"><svg aria-hidden="true"><use href="#down"/></svg>导出 Markdown</button>
         </div>
-        <div class="notice"><svg aria-hidden="true"><use href="#i-history"/></svg><span>刷新网页或切换语言，试写内容会清空。<br>想留住这页，先导出一份。</span></div>
-        <a href="#themes" class="jump">用这页试试纸张 <svg aria-hidden="true"><use href="#go"/></svg></a>
+        <div class="notice" id="trial-notice"><svg aria-hidden="true"><use href="#i-history"/></svg><span>刷新或切换语言会清空试写内容。</span></div>
       </div>
     </section>
 
     <section class="block wrap" id="organize" aria-labelledby="find-title">
       <div class="eyebrow">搜索示例</div>
       <h2 id="find-title">只记得「长焦」，<br>也能找到那一天。</h2>
-      <p>过了一个月，忘了写在哪一页。<br>输入两个字，七页一起找。</p>
       <form id="find" role="search">
         <svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" aria-label="搜索示例" value="长焦" placeholder="搜一搜海边的记录" autocomplete="off" maxlength="100" enterkeyhint="search">
         <button type="button" class="square" aria-label="清空搜索"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -299,16 +287,15 @@
         <p></p>
         <button>老码头</button><button>封面</button><button>海风</button><button>长焦</button>
       </div>
-      <p class="caption">折叠起来的已完成待办，也能搜到。</p>
     </section>
 
     <section class="block tone" id="archive" aria-labelledby="archive-title">
       <div class="wrap">
         <h2 id="archive-title">这一趟，收好了。</h2>
-        <p>把海边清单归档，「日常」就空出来了。<br>旧清单还在「已归档」里，随时能找。</p>
+        <p>旧清单留在「已归档」，随时能找回。</p>
       </div>
       <div class="sunset">
-        <img loading="lazy" src="coast/1.webp" alt="">
+        <img loading="lazy" decoding="async" src="mobile/art/1.webp?v=ee9e1f087b6a" alt="">
         <div class="pair" aria-hidden="true">
           <div class="old-page"><b>日常</b><strong>周六，去海边。</strong><div class="old-items"></div></div>
           <span><svg aria-hidden="true"><use href="#go"/></svg></span>
@@ -317,20 +304,20 @@
       </div>
       <div class="wrap">
         <div class="archive-action">
-          <button class="pill" id="file-away" data-open="file"><svg aria-hidden="true"><use href="#i-archive"/></svg>试试归档并换页</button>
+          <button class="pill" id="file-away" data-open="file"><svg aria-hidden="true"><use href="#i-archive"/></svg>归档并换页</button>
           <div id="file-status" hidden><span role="status">已归档</span>
             <button id="unfile">撤销</button><button id="see-file">查看归档 <svg aria-hidden="true"><use href="#go"/></svg></button></div>
         </div>
         <h3><svg aria-hidden="true"><use href="#i-history"/></svg>想找回改掉的那句话？</h3>
-        <p>本页历史会保留最近 10 份快照。<br>先看看旧内容，再决定要不要恢复。</p>
-        <button class="jump" data-open="history">看看上一个版本 <svg aria-hidden="true"><use href="#go"/></svg></button>
+        <p>每页保留最近 10 份快照。</p>
+        <button class="jump" data-open="history">查看上一版 <svg aria-hidden="true"><use href="#go"/></svg></button>
       </div>
     </section>
 
     <section class="block" id="themes" aria-labelledby="paper-title">
       <div class="wrap">
         <h2 id="paper-title">换张纸，接着写。</h2>
-        <p>十一种纸张，拿刚才那句试一试。<br>在桌面版选好，七页都会换上它。</p>
+        <p>在桌面版换纸，七页一起变。</p>
       </div>
       <div class="fan">
         <button class="paper wing previous" aria-label="上一款主题"></button>
@@ -351,16 +338,14 @@
 
     <section id="faq" class="block tone" aria-labelledby="trust-title">
       <div class="wrap">
-        <div class="eyebrow">桌面版 / 数据与备份</div>
         <h2 id="trust-title">便签就留在<em>自己的电脑上。</em></h2>
-        <p>无需注册，断网也可以写。<br>Mac 和 Windows 之间不会自动同步。</p>
-        <div class="storage"><svg aria-hidden="true"><use href="#i-note"/></svg><div><h3>只带走一页</h3><p>导出 Markdown，方便阅读和分享。</p></div></div>
-        <div class="storage"><svg aria-hidden="true"><use href="#i-archive"/></svg><div><h3>换电脑，带走全部七页</h3><p>完整的 JSON 备份包含正文、页名和归档。</p></div></div>
+        <p>断网也能写。Mac 和 Windows 不会自动同步。</p>
         <div class="faq">
-          <details name="faq" open><summary>手机上可以安装吗？</summary><p>手机可以在网页上试写。安装和长期保存，请用 Mac 或 Windows 电脑。</p></details>
+          <details name="faq" open><summary>手机上可以安装吗？</summary><p>手机可以试写。安装请用 Mac 或 Windows。</p></details>
           <details name="faq"><summary>预览版免费吗？</summary><p>预览期间可免费使用，包含全部十一款纸张主题。</p></details>
           <details name="faq"><summary>会收集我写的内容吗？</summary><p>不会收集便签正文。Mac 正式版只发送随机安装标识、日期、版本和事件类型。体验版与 Windows 版不发送使用统计。</p><p>官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
-          <details name="faq"><summary>怎么把便签搬到新电脑？</summary><p>在「设置 → 数据与备份」导出完整 JSON 备份。先备份新电脑上的便签，再导入旧电脑的文件，预览后确认替换。历史快照和应用偏好不会迁移。</p></details>
+          <details name="faq"><summary>可以只导出一页吗？</summary><p>可以。导出 Markdown，就能单独保存或分享这一页。</p></details>
+          <details name="faq"><summary>怎么把便签搬到新电脑？</summary><p>完整的 JSON 备份包含正文、页名和归档。</p><p>在「设置 → 数据与备份」导出完整 JSON 备份。先备份新电脑上的便签，再导入旧电脑的文件，预览后确认替换。历史快照和应用偏好不会迁移。</p></details>
         </div>
       </div>
     </section>
@@ -369,19 +354,17 @@
       <div class="wrap">
         <div class="last-icon"><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><svg aria-hidden="true"><use href="#sparkle"/></svg></div>
         <h2 id="install-title">把 Jot 带回电脑。</h2>
-        <p>把安装链接发给自己，回到电脑再打开。</p>
         <div class="install-card">
           <div class="seg systems" role="group" aria-label="选择系统">
     <button data-platform="mac"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
     <button data-platform="windows"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
   </div>
           <b class="mac">macOS 14+ · Apple 芯片与 Intel</b><b class="windows">Windows x64 · 需要 WebView2</b>
-          <small>预览期间免费</small>
           <div id="handoff"></div>
           <small>只分享链接，不含试写内容。</small>
         </div>
-        <p class="caption mac">预览版未经 Apple 公证，安装前请先查看说明。</p>
-        <p class="caption windows">预览包尚未签名，安装前请先查看说明。</p>
+        <p class="caption mac">预览版未经 Apple 公证，请先看安装说明。</p>
+        <p class="caption windows">预览包尚未签名，请先看安装说明。</p>
         <div class="more-links">
           <a data-page href="download.html#installation">安装说明 <svg aria-hidden="true"><use href="#go-up"/></svg></a>
           <a data-page href="changelog.html">更新记录 <svg aria-hidden="true"><use href="#go-up"/></svg></a>
@@ -418,7 +401,6 @@
   </dialog>
   <dialog id="history" aria-labelledby="history-label">
     <h3 id="history-label">本页历史</h3>
-    <p>选择一个时间，预览这页的旧内容。</p>
     <div class="seg" role="group" aria-label="选择历史快照">
       <button>09:41</button><button>09:45</button>
     </div>

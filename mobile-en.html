@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=729908873780">
-  <script type="module" src="mobile-en.js?v=a42af30b2999"></script>
+  <link rel="stylesheet" href="mobile.css?v=828218727d0b">
+  <script type="module" src="mobile-en.js?v=9212f42a07cd"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/">
@@ -119,9 +119,7 @@
 
     <section class="block tone" aria-labelledby="coast-title" id="coast">
       <div class="wrap">
-        <div class="eyebrow">Jot in action</div>
         <h2 id="coast-title">Stay in the moment.</h2>
-        <p id="scene-lede">Planning a sunrise shoot?<br>Note what to pack and keep chatting.</p>
         <div class="seg" role="group" id="scenes" aria-label="Jot in action">
           <button aria-pressed="true">Chat</button><button aria-pressed="false">Work</button><button aria-pressed="false">Reading</button>
         </div>
@@ -134,11 +132,11 @@
               <div class="message"><span>I’ll bring a tripod. Pack your <mark>zoom lens.</mark></span></div>
               <div class="reply">Will do!</div>
             </div>
-            <div class="scene-body review" hidden>
+            <div class="scene-body review" inert>
               <h3>Cover review</h3><small>Live</small>
               <p>Ada · Send me the cover by Friday.</p><p>Leo · Double-check the place names.</p><p>Ada · And add the captions.</p>
             </div>
-            <div class="scene-body book" hidden>
+            <div class="scene-body book" inert>
               <h3>Tide Notes</h3>
               <p>The lighthouse glowed before dawn.</p><p><mark>The sea breeze turned the page first.</mark></p><p>We sat and waited for the first ferry.</p>
             </div>
@@ -150,38 +148,35 @@
         </div>
         <div class="result">
           <div aria-live="polite"><b id="result-page"></b><span id="result-text"></span></div>
-          <button class="pill" id="play-scene"><svg aria-hidden="true"><use href="#play"/></svg><span>See it in Jot</span></button>
+          <button class="pill" id="play-scene" aria-expanded="false"><svg aria-hidden="true"><use href="#play"/></svg><svg aria-hidden="true"><use href="#i-close"/></svg><span>See note</span></button>
         </div>
       </div>
     </section>
 
     <section class="block wrap" id="seven" aria-labelledby="page-title">
       <h2 id="page-title">Seven places to think.</h2>
-      <p>Packing in Daily. Deadlines in Work.<br>Tap a colour to see what’s on that page.</p>
+      <p>Your cursor stays where you left it.</p>
       <div class="page-tabs" role="group" aria-label="Pick a sample note"></div>
       <article class="example-note">
         <div><b id="sample-name"></b><button data-open="rename">Rename</button></div>
         <div id="example-text" aria-live="polite"></div>
       </article>
-      <div class="eyebrow">Try switching pages</div>
-      <p id="back-tip">Open Work, then come back to Daily.<br>The cursor is right where you left it.</p>
     </section>
 
     <section class="tone" id="features" aria-labelledby="motion-title">
       <div id="window-motion">
         <div class="sequence">
           <div class="wrap">
-            <div class="eyebrow">The floating window</div>
             <h2 id="motion-title">Keep your list in sight.</h2>
-            <p id="action-copy">Keep Jot beside your photo album.<br>Scroll to see the window move.</p>
+            <p id="action-copy">Scroll to see the note move.</p>
           </div>
           <div class="album" id="album">
             <div class="mac-bar"><svg aria-hidden="true"><use href="#apple"/></svg><b>By the sea</b><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><span>09:41</span></div>
             <div class="photos">
-              <img loading="lazy" src="coast/0.webp" alt="Lighthouse at sunrise">
-              <img loading="lazy" src="coast/1.webp" alt="Sunset">
-              <img loading="lazy" src="coast/2.webp" alt="Moonlight">
-              <img loading="lazy" src="coast/3.webp" alt="Distant hills">
+              <img decoding="async" data-src="mobile/art/0.webp?v=8bcc0fac6c86" alt="Lighthouse at sunrise">
+              <img decoding="async" data-src="mobile/art/1.webp?v=ee9e1f087b6a" alt="Sunset">
+              <img decoding="async" data-src="mobile/art/2.webp?v=7dd17e19a397" alt="Moonlight">
+              <img decoding="async" data-src="mobile/art/3.webp?v=5803160c1f53" alt="Distant hills">
             </div>
             <div class="filmstrip" role="group" aria-label="Choose a photo"></div>
             <div class="float-note native-note" aria-hidden="true">
@@ -206,8 +201,7 @@
               <button>Open</button><button>Move</button><button>Pin</button><button>Fold</button><button>Check</button>
             </div>
             <div class="context">
-              <span id="hint">Scroll or tap a step</span>
-              <span role="status" id="task-status"></span>
+              <span class="sr" role="status" id="task-status"></span>
               <button id="reverse" hidden>Undo</button>
               <button id="expand" hidden>Expand note <svg aria-hidden="true"><use href="#go-up"/></svg></button>
               <a id="skip-story" href="#shortcuts">Skip demo <svg aria-hidden="true"><use href="#go-down"/></svg></a>
@@ -239,29 +233,25 @@
         </div>
       </div>
       <div class="mac">
-        <h3>Menu bar and widget</h3>
-        <p>Hover over the menu bar icon for a peek.<br>Pin a favourite page to your desktop.</p>
+        <p>Preview in the menu bar, tick tasks in the widget.</p>
         <button class="shortcut"><span>Show or hide</span><kbd>Control</kbd><kbd>Option</kbd><kbd>Space</kbd></button>
       </div>
       <div class="windows">
-        <h3>Seven dots at the edge</h3>
-        <p>Turn on the edge bar. Tap a dot for its note.<br>Or open Jot from the system tray.</p>
+        <p>Tap a dot at the edge to open its note.</p>
         <button class="shortcut"><span>Show or hide</span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>J</kbd></button>
       </div>
     </section>
 
     <section class="block tone" id="demo" aria-labelledby="trial-title">
       <div class="wrap">
-        <div class="eyebrow">Try it here</div>
         <h2 id="trial-title">Your turn to write.</h2>
-        <p>The shoot is over. One last thing.<br>Make this line a task, or write your own.</p>
-        <article id="note" data-skin="default" class="paper" tabindex="-1" aria-label="Try writing">
+        <article id="note" data-writer="mobile/writer-AREQJYA4.js" data-skin="default" class="paper" tabindex="-1" aria-label="Try writing" aria-describedby="trial-notice">
           <div class="trial-top"><span id="page-name">Daily</span>
             <button id="picker" data-open="palette-dialog" aria-label="Choose paper"><svg aria-hidden="true"><use href="#palette"/></svg></button>
             <button data-open="reset">Reset</button>
           </div>
           <div id="editor"><div class="placeholder">Send Mia two originals</div></div>
-          <span id="draft-state" role="status">Temporary browser note</span>
+          <span id="draft-state" role="status"></span>
           <div class="editing" role="group" aria-label="Writing tools">
             <button id="task"><svg aria-hidden="true"><use href="#i-task"/></svg><span>Make task</span></button>
             <button id="type" aria-expanded="false" aria-controls="format"><svg aria-hidden="true"><use href="#i-type"/></svg>Format</button>
@@ -277,15 +267,13 @@
           <button class="pill" id="try"><svg aria-hidden="true"><use href="#pen"/></svg>Write a line</button>
           <button class="pill outline" id="export"><svg aria-hidden="true"><use href="#down"/></svg>Export .md</button>
         </div>
-        <div class="notice"><svg aria-hidden="true"><use href="#i-history"/></svg><span>Reloading or switching languages clears this note.<br>Export it first to keep a copy.</span></div>
-        <a href="#themes" class="jump">Try a paper with this note <svg aria-hidden="true"><use href="#go"/></svg></a>
+        <div class="notice" id="trial-notice"><svg aria-hidden="true"><use href="#i-history"/></svg><span>Reloading or switching languages clears this note.</span></div>
       </div>
     </section>
 
     <section class="block wrap" id="organize" aria-labelledby="find-title">
       <div class="eyebrow">Search the samples</div>
-      <h2 id="find-title">All you remember<br>is “zoom”.</h2>
-      <p>One month later, which note was that?<br>One word searches all seven pages.</p>
+      <h2 id="find-title">Remember “zoom”?<br>Find the whole trip.</h2>
       <form id="find" role="search">
         <svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" aria-label="Search the samples" value="zoom" placeholder="Search the trip notes" autocomplete="off" maxlength="100" enterkeyhint="search">
         <button type="button" class="square" aria-label="Clear search"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -299,16 +287,15 @@
         <p></p>
         <button>Old pier</button><button>Cover</button><button>Sea breeze</button><button>zoom</button>
       </div>
-      <p class="caption">Even folded, completed tasks turn up.</p>
     </section>
 
     <section class="block tone" id="archive" aria-labelledby="archive-title">
       <div class="wrap">
         <h2 id="archive-title">File this trip away.</h2>
-        <p>Archive the list for a fresh Daily page.<br>The old one is still there in Archived.</p>
+        <p>Find the old list in Archived anytime.</p>
       </div>
       <div class="sunset">
-        <img loading="lazy" src="coast/1.webp" alt="">
+        <img loading="lazy" decoding="async" src="mobile/art/1.webp?v=ee9e1f087b6a" alt="">
         <div class="pair" aria-hidden="true">
           <div class="old-page"><b>Daily</b><strong>Saturday by the sea</strong><div class="old-items"></div></div>
           <span><svg aria-hidden="true"><use href="#go"/></svg></span>
@@ -317,20 +304,20 @@
       </div>
       <div class="wrap">
         <div class="archive-action">
-          <button class="pill" id="file-away" data-open="file"><svg aria-hidden="true"><use href="#i-archive"/></svg>Try archiving this page</button>
+          <button class="pill" id="file-away" data-open="file"><svg aria-hidden="true"><use href="#i-archive"/></svg>Archive and start fresh</button>
           <div id="file-status" hidden><span role="status">Archived</span>
             <button id="unfile">Undo</button><button id="see-file">View archive <svg aria-hidden="true"><use href="#go"/></svg></button></div>
         </div>
         <h3><svg aria-hidden="true"><use href="#i-history"/></svg>Miss a line you changed?</h3>
-        <p>Jot keeps the last ten snapshots of each page.<br>Preview one before restoring it.</p>
-        <button class="jump" data-open="history">See an earlier version <svg aria-hidden="true"><use href="#go"/></svg></button>
+        <p>Jot keeps 10 snapshots per page.</p>
+        <button class="jump" data-open="history">View earlier version <svg aria-hidden="true"><use href="#go"/></svg></button>
       </div>
     </section>
 
     <section class="block" id="themes" aria-labelledby="paper-title">
       <div class="wrap">
         <h2 id="paper-title">Pick a paper.</h2>
-        <p>Try your own line on eleven papers.<br>On desktop, your choice applies to all seven notes.</p>
+        <p>On desktop, all seven pages use the same paper.</p>
       </div>
       <div class="fan">
         <button class="paper wing previous" aria-label="Previous theme"></button>
@@ -351,16 +338,14 @@
 
     <section id="faq" class="block tone" aria-labelledby="trust-title">
       <div class="wrap">
-        <div class="eyebrow">Desktop storage and backup</div>
         <h2 id="trust-title">Your notes stay<em>on your computer.</em></h2>
-        <p>No account needed. Write offline.<br>Mac and Windows don’t sync automatically.</p>
-        <div class="storage"><svg aria-hidden="true"><use href="#i-note"/></svg><div><h3>Take one page</h3><p>Export Markdown to read or share.</p></div></div>
-        <div class="storage"><svg aria-hidden="true"><use href="#i-archive"/></svg><div><h3>Move all seven to a new computer</h3><p>A JSON backup includes text, page names and archives.</p></div></div>
+        <p>Write offline. Mac and Windows don’t sync automatically.</p>
         <div class="faq">
-          <details name="faq" open><summary>Can I install Jot on my phone?</summary><p>Try Jot here in your browser. To install it and keep your notes, use a Mac or Windows PC.</p></details>
+          <details name="faq" open><summary>Can I install Jot on my phone?</summary><p>Try it here. To install Jot, use a Mac or Windows PC.</p></details>
           <details name="faq"><summary>Is the preview free?</summary><p>Yes. All eleven papers are included.</p></details>
           <details name="faq"><summary>Does Jot collect my notes?</summary><p>No. Mac release builds send a random installation ID, date, version and event type. Demo builds and the Windows app send no usage statistics.</p><p>The website counts download clicks without visitor IDs and respects Do Not Track.</p></details>
-          <details name="faq"><summary>How do I move my notes?</summary><p>Export a full JSON backup in Settings → Data & Backup. Back up your new computer’s notes first. Import the file, preview it, then confirm. History and preferences stay behind.</p></details>
+          <details name="faq"><summary>Can I export just one note?</summary><p>Yes. Export the note as Markdown to keep or share it.</p></details>
+          <details name="faq"><summary>How do I move my notes?</summary><p>A JSON backup includes text, page names and archives.</p><p>Export a full JSON backup in Settings → Data & Backup. Back up your new computer’s notes first. Import the file, preview it, then confirm. History and preferences stay behind.</p></details>
         </div>
       </div>
     </section>
@@ -368,20 +353,18 @@
     <section class="block closing" id="get" aria-labelledby="install-title">
       <div class="wrap">
         <div class="last-icon"><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><svg aria-hidden="true"><use href="#sparkle"/></svg></div>
-        <h2 id="install-title">Take Jot with you.</h2>
-        <p>Send yourself a link and open it on your computer.</p>
+        <h2 id="install-title">Get Jot for desktop.</h2>
         <div class="install-card">
           <div class="seg systems" role="group" aria-label="Choose a platform">
     <button data-platform="mac"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
     <button data-platform="windows"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
   </div>
           <b class="mac">macOS 14+ · Apple silicon and Intel</b><b class="windows">Windows x64 · Requires WebView2</b>
-          <small>Free during the preview</small>
           <div id="handoff"></div>
-          <small>Only the link is shared. Your note stays here.</small>
+          <small>Only the link is shared, never your note.</small>
         </div>
-        <p class="caption mac">This preview isn’t notarized by Apple. Read the guide before installing.</p>
-        <p class="caption windows">This preview is unsigned. Read the guide before installing.</p>
+        <p class="caption mac">This preview isn’t notarized by Apple. Check the install guide.</p>
+        <p class="caption windows">This preview is unsigned. Read the install guide first.</p>
         <div class="more-links">
           <a data-page href="download-en.html#installation">Install guide <svg aria-hidden="true"><use href="#go-up"/></svg></a>
           <a data-page href="changelog-en.html">Changelog <svg aria-hidden="true"><use href="#go-up"/></svg></a>
@@ -410,7 +393,7 @@
   </dialog>
   <dialog id="file" aria-labelledby="file-label">
     <form id="file-form">
-      <h3 id="file-label">Archive a page</h3>
+      <h3 id="file-label">Archive and start fresh</h3>
       <input autocomplete="off" maxlength="80" aria-label="Archive title" enterkeyhint="done" required>
       <p>This only affects the sample. Your own note is safe.</p>
       <div class="actions"><button type="button" class="pill outline" data-close>Cancel</button><button class="pill">Archive</button></div>
@@ -418,7 +401,6 @@
   </dialog>
   <dialog id="history" aria-labelledby="history-label">
     <h3 id="history-label">Page history</h3>
-    <p>Pick a time to preview this page.</p>
     <div class="seg" role="group" aria-label="Choose a snapshot">
       <button>09:41</button><button>09:45</button>
     </div>
