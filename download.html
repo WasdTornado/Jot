@@ -8,7 +8,7 @@
   
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <link rel="stylesheet" href="jot.css?v=3fe79c02f9bd">
-  <link rel="stylesheet" href="install.css?v=dbb7f5279f0c">
+  <link rel="stylesheet" href="install.css?v=77af7dd1da51">
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
 <script src="appearance.js?v=3ce1202a9aa8"></script>
   <script defer src="jot.js?v=ea92c3df3ea1"></script>
@@ -69,6 +69,7 @@
       <a class="button download-button mac-only" href="downloads/Jot-0.3.1-preview.dmg">下载 Mac 版 DMG <span aria-hidden="true">↓</span></a>
       <p class="download-meta mac-only">macOS 14 及更新版本 · Apple 芯片 / Intel<br>此预览版未经 Apple 公证，首次打开可能需要在系统设置中确认。</p>
       <div class="download-links mac-only"><a href="#installation">安装步骤 ↓</a><a href="changelog.html#v0.3.1">更新记录</a><a href="downloads/SHA256SUMS.txt">SHA-256 校验值 ↗</a></div>
+      <div data-download-count role="status" hidden></div>
     </section>
     <section class="mac-only download-section install-guide" id="installation" aria-labelledby="installation-title">
       <div class="guide-head"><div><p class="eyebrow">macOS · 安装指南</p><h2 id="installation-title">从菜单栏打开 Jot</h2></div>
@@ -248,7 +249,7 @@
       </div>
       <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">反馈安装问题 ↗</a>
     </section>
-  <p class="privacy mac-only">下载按钮点击将用于汇总下载意向，不代表下载完成。网站不为此创建个人标识，也不会接收便签内容；尊重浏览器的“请勿跟踪”设置。正式构建启用使用统计，仅发送随机安装标识、日期、版本和活跃事件。应用内没有关闭选项。</p></main>
+  <p class="privacy">每个浏览器只计首次点击，无法确认下载是否完成。去重使用随机凭据，服务端只保存摘要，浏览器收到确认后只保留已计数标记。官网尊重“请勿跟踪”设置，不收集便签内容。<span class="mac-only">Mac 正式版仅发送随机安装标识、日期、版本和活跃事件，应用内没有关闭选项。</span></p></main>
   <footer class="wrap"><a class="brand" href="index.html">Jot</a><a href="index.html">返回官网 ↗</a></footer>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=7e8ba9675f4f"></script></body>
 </html>

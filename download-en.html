@@ -8,7 +8,7 @@
   
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <link rel="stylesheet" href="jot.css?v=3fe79c02f9bd">
-  <link rel="stylesheet" href="install.css?v=dbb7f5279f0c">
+  <link rel="stylesheet" href="install.css?v=77af7dd1da51">
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
 <script src="appearance.js?v=3ce1202a9aa8"></script>
   <script defer src="jot.js?v=ea92c3df3ea1"></script>
@@ -69,6 +69,7 @@
       <a class="button download-button mac-only" href="downloads/Jot-0.3.1-preview.dmg">Download the DMG <span aria-hidden="true">↓</span></a>
       <p class="download-meta mac-only">macOS 14 or later · Apple silicon and Intel<br>Apple has not notarized this preview. You may need to confirm the first launch in System Settings.</p>
       <div class="download-links mac-only"><a href="#installation">How to install ↓</a><a href="changelog-en.html#v0.3.1">Changelog</a><a href="downloads/SHA256SUMS.txt">SHA-256 checksum ↗</a></div>
+      <div data-download-count role="status" hidden></div>
     </section>
     <section class="mac-only download-section install-guide" id="installation" aria-labelledby="installation-title">
       <div class="guide-head"><div><p class="eyebrow">macOS · Installation</p><h2 id="installation-title">Open Jot from the menu bar</h2></div>
@@ -248,7 +249,7 @@
       </div>
       <a class="install-link" href="https://github.com/WasdTornado/Jot/issues">Report an installation problem ↗</a>
     </section>
-  <p class="privacy mac-only">This site counts download clicks and respects Do Not Track. A click does not confirm installation. The site creates no visitor ID and receives no notes. Release builds send only a random installation ID, date, version and activity event. There is no in-app opt-out.</p></main>
+  <p class="privacy">Only the first click per browser counts. We can’t verify that a download finished. The server stores a hash of a random token. After confirmation, the browser keeps only a flag. This site respects Do Not Track and never collects your notes. <span class="mac-only">Mac release builds send only a random installation ID, date, version and activity event. There is no in-app opt-out.</span></p></main>
   <footer class="wrap"><a class="brand" href="en.html">Jot</a><a href="en.html">Back to Jot ↗</a></footer>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=7e8ba9675f4f"></script></body>
 </html>

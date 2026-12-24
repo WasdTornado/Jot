@@ -284,7 +284,7 @@
    <details class="win-only"><summary>Windows 版支持哪些电脑？</summary><p>支持 Windows x64 电脑。<a data-page href="download.html">查看下载信息</a></p></details>
    <div id="further" hidden>
     <details><summary>怎么导出这一页？</summary><p>打开「···」，选择「导出当前页」即可保存为 Markdown。桌面版的「数据与备份」可以导出全部七页。</p></details>
-    <details><summary>会收集便签内容吗？</summary><p>不会。<span class="mac-only">Mac 正式版仅发送随机安装标识、日期、版本和活跃事件。</span><span class="win-only">Windows 版不发送使用统计。</span>官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
+    <details><summary>会收集便签内容吗？</summary><p><span class="mac-only">不会。Mac 正式版仅发送随机安装标识、日期、版本和活跃事件。</span><span class="win-only">不会。Windows 版不发送使用统计。</span>官网按浏览器去重下载点击，尊重“请勿跟踪”设置。</p></details>
     <details><summary>如何再看一次使用引导？</summary><p>从右下角「···」进入「设置」，点击「重新体验使用引导」。</p></details>
     <details class="mac-only"><summary>第一次打开时遇到系统提示怎么办？</summary><p>当前预览版未经 Apple 公证。请先确认来源和校验值，再按<a data-page href="download.html#installation">安装说明</a>操作。如果提示应用已损坏或将损坏电脑，请停止打开。</p></details>
    </div>
@@ -298,7 +298,7 @@
       <h2 class="win-only">让 Jot 留在桌面边缘。</h2>
       <a class="button mac-only" data-page href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
           <a class="button win-only" data-page href="download.html"><svg aria-hidden="true"><use href="#windows"/></svg>下载 Windows 版</a>
-      <p class="mac-only">公开预览版 0.3.1 · macOS 14 及以上</p><p class="win-only">公开预览版 0.3.1 · Windows x64</p>
+      <p class="mac-only">公开预览版 0.3.1 · macOS 14 及以上<span data-download-count data-inline hidden></span></p><p class="win-only">公开预览版 0.3.1 · Windows x64<span data-download-count data-inline hidden></span></p>
     </section>
   </main>
   <footer class="wrap"><a href="#journey" aria-label="回到顶部"><svg class="jot-signature" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 141 76" role="img" aria-label="Jot" fill="currentColor"><title>Jot</title>
@@ -308,5 +308,5 @@
 <path transform="translate(8 0)" d="M106 6C109 1 117 4 114 10C107 22 100 38 100 45C100 55 115 44 124 35C127 32 131 36 128 40C117 55 105 61 97 57C89 54 89 45 93 34C96 25 102 13 106 6Z"/>
 <path transform="translate(8 -1)" d="M88 21C100 18 115 15 126 15C130 15 131 21 126 22C116 23 99 26 90 29C85 31 83 23 88 21Z"/></svg><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></a><a data-page href="changelog.html">更新记录</a><a data-page href="download.html#installation"><span class="mac-only">安装说明</span><span class="win-only">安装说明</span></a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>
 <dialog id="confirm"><h3>重置体验？</h3><p>这次试写的内容会清空，便签将恢复到初始样例。</p><form method="dialog"><button value="cancel">取消</button><button value="reset">重置</button></form></dialog>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=7e8ba9675f4f"></script></body>
 </html>

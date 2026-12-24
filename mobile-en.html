@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=945f8ba7d6b8">
+  <link rel="stylesheet" href="mobile.css?v=621d40eab7a0">
   <script type="module" src="mobile-en.js?v=c01c49e6b7a0"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
@@ -362,7 +362,7 @@
         <div class="faq">
           <details name="faq" open><summary>Can I install Jot on my phone?</summary><p>Try it here. To install Jot, use a Mac or Windows PC.</p></details>
           <details name="faq"><summary>Is the preview free?</summary><p>Yes. All eleven papers are included.</p></details>
-          <details name="faq"><summary>Does Jot collect my notes?</summary><p>No. Mac release builds send a random installation ID, date, version and event type. Demo builds and the Windows app send no usage statistics.</p><p>The website counts download clicks without visitor IDs and respects Do Not Track.</p></details>
+          <details name="faq"><summary>Does Jot collect my notes?</summary><p>No. Mac release builds send a random installation ID, date, version and event type. Demo builds and the Windows app send no usage statistics.</p><p>This site counts one download click per browser and respects Do Not Track.</p></details>
           <details name="faq"><summary>Can I export just one note?</summary><p>Yes. Export the note as Markdown to keep or share it.</p></details>
           <details name="faq"><summary>How do I move my notes?</summary><p>A JSON backup includes text, page names and archives.</p><p>Export a full JSON backup in Settings → Data & Backup. Back up your new computer’s notes first. Import the file, preview it, then confirm. History and preferences stay behind.</p></details>
         </div>
@@ -374,6 +374,7 @@
         <div class="last-icon"><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><svg aria-hidden="true"><use href="#sparkle"/></svg></div>
         <h2 id="install-title">Get Jot for desktop.</h2>
         <div class="install-card">
+          <small data-download-count hidden></small>
           <div class="seg systems" role="group" aria-label="Choose a platform">
     <button data-platform="mac"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
     <button data-platform="windows"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
@@ -442,5 +443,5 @@
     <div class="actions"><button class="pill outline" data-close>Cancel</button><button class="pill" id="save-draft">Export first</button></div>
     <a class="jump" id="change-language">Switch anyway <svg aria-hidden="true"><use href="#go"/></svg></a>
   </dialog>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=7e8ba9675f4f"></script></body>
 </html>

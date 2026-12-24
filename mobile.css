@@ -747,7 +747,8 @@ summary::-webkit-details-marker {display:none}
 .last-icon svg {right:-29px;top:5px;width:18px;height:18px;transform:rotate(15deg)}
 .closing h2 {font-size:clamp(28px,8.5vw,39px)}
 .closing p {color:var(--ink)}
-.install-card {padding:19px;border-radius:24px;margin:32px auto 27px;background:var(--panel);border:1px solid var(--line);box-shadow:0 7px 33px #0001}
+.install-card>[data-download-count] {position:absolute;inset:auto -8px calc(100% + 6px);line-height:1.5;font-variant-numeric:tabular-nums}
+.install-card {position:relative;padding:19px;border-radius:24px;margin:32px auto 27px;background:var(--panel);border:1px solid var(--line);box-shadow:0 7px 33px #0001}
 .install-card>b {display:block;line-height:1.4;margin:24px 0 9px;font-size:15.5px}
 .install-card>small {display:block;color:var(--copy);font-size:13.5px}
 #handoff .handoff {flex-direction:column;margin:24px auto 16px}

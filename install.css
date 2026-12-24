@@ -1,6 +1,8 @@
 .install-link,.download-links a,.install-note a,.download-section .faq a{font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .download-main{max-width:1000px}
-.download-intro{padding:65px 0 60px;text-align:center}
+.download-intro{padding:65px 0 60px;text-align:center;position:relative}
+.download-intro>[data-download-count]{position:absolute;inset:auto 0 16px;color:var(--muted);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.download-intro>[data-download-count]{bottom:7px;font-size:13px}}
 .download-intro>img{display:block;margin:0 auto 24px}
 .download-intro .eyebrow{justify-content:center}
 .download-intro h1{font-size:clamp(30px,4.5vw,52px);line-height:1.3;letter-spacing:-.04em;margin:16px 0}

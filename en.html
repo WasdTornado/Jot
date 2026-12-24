@@ -284,7 +284,7 @@
    <details class="win-only"><summary>Which PCs can run Jot?</summary><p>Jot supports Windows x64 PCs.<a data-page href="download-en.html">Download details</a></p></details>
    <div id="further" hidden>
     <details><summary>How do I export a page?</summary><p>Choose Export current page from the bottom-right menu to save Markdown. Use Data & Backup in the desktop app to export all seven pages.</p></details>
-    <details><summary>Does Jot collect my notes?</summary><p>No.<span class="mac-only">The Mac release sends a random installation ID, date, version and activity events.</span><span class="win-only">Windows sends no usage data.</span>The website counts download clicks without visitor IDs and respects Do Not Track.</p></details>
+    <details><summary>Does Jot collect my notes?</summary><p><span class="mac-only">No. Mac release builds send only a random installation ID, date, version and activity event. </span><span class="win-only">No. Windows sends no usage statistics. </span>This site counts one download click per browser and respects Do Not Track.</p></details>
     <details><summary>How do I replay the tour?</summary><p>Open Settings in the bottom-right menu and choose Replay tutorial.</p></details>
     <details class="mac-only"><summary>What if macOS shows a warning on first launch?</summary><p>Apple has not notarized this preview. Verify the source and checksum before following the <a data-page href="download-en.html#installation">installation guide</a>. Stop if macOS says the app is damaged or will harm your computer.</p></details>
    </div>
@@ -298,7 +298,7 @@
       <h2 class="win-only">Keep Jot at the edge of your desktop.</h2>
       <a class="button mac-only" data-page href="download-en.html"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
           <a class="button win-only" data-page href="download-en.html"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
-      <p class="mac-only">Public preview 0.3.1 · macOS 14+</p><p class="win-only">Public preview 0.3.1 · Windows x64</p>
+      <p class="mac-only">Public preview 0.3.1 · macOS 14+<span data-download-count data-inline hidden></span></p><p class="win-only">Public preview 0.3.1 · Windows x64<span data-download-count data-inline hidden></span></p>
     </section>
   </main>
   <footer class="wrap"><a href="#journey" aria-label="Back to top"><svg class="jot-signature" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 141 76" role="img" aria-label="Jot" fill="currentColor"><title>Jot</title>
@@ -308,5 +308,5 @@
 <path transform="translate(8 0)" d="M106 6C109 1 117 4 114 10C107 22 100 38 100 45C100 55 115 44 124 35C127 32 131 36 128 40C117 55 105 61 97 57C89 54 89 45 93 34C96 25 102 13 106 6Z"/>
 <path transform="translate(8 -1)" d="M88 21C100 18 115 15 126 15C130 15 131 21 126 22C116 23 99 26 90 29C85 31 83 23 88 21Z"/></svg><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></a><a data-page href="changelog-en.html">Changelog</a><a data-page href="download-en.html#installation"><span class="mac-only">installation guide</span><span class="win-only">installation guide</span></a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>
 <dialog id="confirm"><h3>Reset demo?</h3><p>This clears your trial notes and restores the original examples.</p><form method="dialog"><button value="cancel">Cancel</button><button value="reset">Reset</button></form></dialog>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=7e8ba9675f4f"></script></body>
 </html>

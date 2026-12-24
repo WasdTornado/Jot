@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=945f8ba7d6b8">
+  <link rel="stylesheet" href="mobile.css?v=621d40eab7a0">
   <script type="module" src="mobile.js?v=a29ff06f1104"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
@@ -362,7 +362,7 @@
         <div class="faq">
           <details name="faq" open><summary>手机上可以安装吗？</summary><p>手机可以试写。安装请用 Mac 或 Windows。</p></details>
           <details name="faq"><summary>预览版免费吗？</summary><p>预览期间可免费使用，包含全部十一款纸张主题。</p></details>
-          <details name="faq"><summary>会收集我写的内容吗？</summary><p>不会收集便签正文。Mac 正式版只发送随机安装标识、日期、版本和事件类型。体验版与 Windows 版不发送使用统计。</p><p>官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
+          <details name="faq"><summary>会收集我写的内容吗？</summary><p>不会收集便签正文。Mac 正式版只发送随机安装标识、日期、版本和事件类型。体验版与 Windows 版不发送使用统计。</p><p>官网按浏览器去重下载点击，尊重“请勿跟踪”设置。</p></details>
           <details name="faq"><summary>可以只导出一页吗？</summary><p>可以。导出 Markdown，就能单独保存或分享这一页。</p></details>
           <details name="faq"><summary>怎么把便签搬到新电脑？</summary><p>完整的 JSON 备份包含正文、页名和归档。</p><p>在「设置 → 数据与备份」导出完整 JSON 备份。先备份新电脑上的便签，再导入旧电脑的文件，预览后确认替换。历史快照和应用偏好不会迁移。</p></details>
         </div>
@@ -374,6 +374,7 @@
         <div class="last-icon"><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><svg aria-hidden="true"><use href="#sparkle"/></svg></div>
         <h2 id="install-title">把 Jot 带回电脑。</h2>
         <div class="install-card">
+          <small data-download-count hidden></small>
           <div class="seg systems" role="group" aria-label="选择系统">
     <button data-platform="mac"><svg aria-hidden="true"><use href="#apple"/></svg>Mac</button>
     <button data-platform="windows"><svg aria-hidden="true"><use href="#windows"/></svg>Windows</button>
@@ -442,5 +443,5 @@
     <div class="actions"><button class="pill outline" data-close>取消</button><button class="pill" id="save-draft">先导出</button></div>
     <a class="jump" id="change-language">继续切换 <svg aria-hidden="true"><use href="#go"/></svg></a>
   </dialog>
-<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script></body>
+<script type="module" src="analytics-entry.js?v=ccb4e1703d87"></script><script type="module" src="download-count.js?v=7e8ba9675f4f"></script></body>
 </html>
