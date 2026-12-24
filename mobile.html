@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=828218727d0b">
-  <script type="module" src="mobile.js?v=33b941fddc68"></script>
+  <link rel="stylesheet" href="mobile.css?v=945f8ba7d6b8">
+  <script type="module" src="mobile.js?v=a29ff06f1104"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/">
@@ -167,30 +167,39 @@
       <div id="window-motion">
         <div class="sequence">
           <div class="wrap">
-            <h2 id="motion-title">把清单拉到手边。</h2>
-            <p id="action-copy">往下滑，看便签从菜单栏移出来。</p>
+            <h2 id="motion-title">
+              <span>想起来，<em>就记下。</em></span>
+              <span aria-hidden="true">拖出来，<em>留在手边。</em></span>
+              <span aria-hidden="true">收成一条，<em>照样能勾。</em></span>
+              <span aria-hidden="true">记完了，<em>继续生活。</em></span>
+            </h2>
           </div>
           <div class="album" id="album">
             <div class="mac-bar"><svg aria-hidden="true"><use href="#apple"/></svg><b>海边相册</b><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><span>09:41</span></div>
             <div class="photos">
               <img decoding="async" data-src="mobile/art/0.webp?v=8bcc0fac6c86" alt="清晨海边的灯塔">
+              <img decoding="async" data-src="mobile/art/3.webp?v=5803160c1f53" alt="远山">
               <img decoding="async" data-src="mobile/art/1.webp?v=ee9e1f087b6a" alt="日落时分">
               <img decoding="async" data-src="mobile/art/2.webp?v=7dd17e19a397" alt="月下归帆">
-              <img decoding="async" data-src="mobile/art/3.webp?v=5803160c1f53" alt="远山">
             </div>
             <div class="filmstrip" role="group" aria-label="选择海边照片"></div>
             <div class="float-note native-note" aria-hidden="true">
               <div class="float-surface">
-                <span class="tools"><svg aria-hidden="true"><use href="#i-close"/></svg><svg aria-hidden="true"><use href="#i-collapse"/></svg><svg aria-hidden="true"><use href="#i-search"/></svg>
+                <div class="float-content">
+                  <span class="tools"><svg aria-hidden="true"><use href="#i-close"/></svg><svg aria-hidden="true"><use href="#i-collapse"/></svg><svg aria-hidden="true"><use href="#i-search"/></svg>
     <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><svg aria-hidden="true"><use href="#i-floating"/></svg><b class="pin"><svg aria-hidden="true"><use href="#i-pin"/></svg></b></span><span class="pageinfo"><b>03</b><span>日常</span><small>已完成 1 项</small><svg aria-hidden="true"><use href="#i-archive"/></svg></span>
-                <strong>周六，去海边。</strong>
-                <div class="trip-list"></div>
-                <span class="notebar"><span>已保存</span><svg aria-hidden="true"><use href="#i-keyboard"/></svg><svg aria-hidden="true"><use href="#i-type"/></svg><svg aria-hidden="true"><use href="#palette"/></svg><svg aria-hidden="true"><use href="#i-more"/></svg></span>
+                  <div class="trip-content">
+                    <strong>周六，去海边。</strong>
+                    <div class="trip-list"></div>
+                  </div>
+                  <span class="notebar"><span>已保存</span><svg aria-hidden="true"><use href="#i-keyboard"/></svg><svg aria-hidden="true"><use href="#i-type"/></svg><svg aria-hidden="true"><use href="#palette"/></svg><svg aria-hidden="true"><use href="#i-more"/></svg></span>
+                </div>
               </div>
               <div class="travel-dots"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
               <div class="compact-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>日常</b><span data-count></span><svg aria-hidden="true"><use href="#enlarge"/></svg></div>
             </div>
             <div class="pin-state"><svg aria-hidden="true"><use href="#i-pin"/></svg>已置顶</div>
+            <button id="expand" aria-label="展开便签" hidden></button>
             <div id="checklist" inert>
               <div class="checklist-box"></div>
             </div>
@@ -198,13 +207,23 @@
           </div>
           <div class="wrap controls">
             <div class="chapters" role="group" aria-label="选择桌面演示进度">
-              <button>唤起</button><button>移出</button><button>置顶</button><button>折叠</button><button>勾选</button>
+              <button aria-label="翻看照片"></button>
+              <button aria-label="唤起便签"></button>
+              <button aria-label="记下待办"></button>
+              <button aria-label="拖出便签"></button>
+              <button aria-label="自动置顶"></button>
+              <button aria-label="折成一条"></button>
+              <button aria-label="悬停预览"></button>
+              <button aria-label="勾选待办"></button>
+              <button aria-label="收回便签"></button>
             </div>
             <div class="context">
+              <button id="previous-action" aria-label="上一步" disabled><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+              <span id="action-copy" aria-live="polite" aria-atomic="true">翻看照片</span>
+              <button id="next-action" aria-label="下一步"><svg aria-hidden="true"><use href="#i-next"/></svg><svg aria-hidden="true"><use href="#restart"/></svg></button>
               <span class="sr" role="status" id="task-status"></span>
               <button id="reverse" hidden>撤销</button>
-              <button id="expand" hidden>展开便签 <svg aria-hidden="true"><use href="#go-up"/></svg></button>
-              <a id="skip-story" href="#shortcuts">跳过演示 <svg aria-hidden="true"><use href="#go-down"/></svg></a>
+              <a id="skip-story" href="#shortcuts"><span>跳过演示</span> <svg aria-hidden="true"><use href="#go-down"/></svg></a>
             </div>
           </div>
         </div>

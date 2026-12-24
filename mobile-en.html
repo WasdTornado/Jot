@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/jot.svg?v=2ab702653324">
   <script src="appearance.js?v=3ce1202a9aa8"></script>
   <link rel="stylesheet" href="handoff.css?v=d49297198608">
-  <link rel="stylesheet" href="mobile.css?v=828218727d0b">
-  <script type="module" src="mobile-en.js?v=9212f42a07cd"></script>
+  <link rel="stylesheet" href="mobile.css?v=945f8ba7d6b8">
+  <script type="module" src="mobile-en.js?v=c01c49e6b7a0"></script>
 <link rel="canonical" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="en" href="https://wasdtornado.github.io/Jot/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://wasdtornado.github.io/Jot/">
@@ -167,30 +167,39 @@
       <div id="window-motion">
         <div class="sequence">
           <div class="wrap">
-            <h2 id="motion-title">Keep your list in sight.</h2>
-            <p id="action-copy">Scroll to see the note move.</p>
+            <h2 id="motion-title">
+              <span>A thought? <em>Jot it down.</em></span>
+              <span aria-hidden="true">Drag it out. <em>Keep it close.</em></span>
+              <span aria-hidden="true">Fold it. <em>Check it off.</em></span>
+              <span aria-hidden="true">Noted. <em>Back to life.</em></span>
+            </h2>
           </div>
           <div class="album" id="album">
             <div class="mac-bar"><svg aria-hidden="true"><use href="#apple"/></svg><b>By the sea</b><img src="assets/jot.svg?v=2ab702653324" class="appicon" alt="" width="32" height="32"><span>09:41</span></div>
             <div class="photos">
               <img decoding="async" data-src="mobile/art/0.webp?v=8bcc0fac6c86" alt="Lighthouse at sunrise">
+              <img decoding="async" data-src="mobile/art/3.webp?v=5803160c1f53" alt="Distant hills">
               <img decoding="async" data-src="mobile/art/1.webp?v=ee9e1f087b6a" alt="Sunset">
               <img decoding="async" data-src="mobile/art/2.webp?v=7dd17e19a397" alt="Moonlight">
-              <img decoding="async" data-src="mobile/art/3.webp?v=5803160c1f53" alt="Distant hills">
             </div>
             <div class="filmstrip" role="group" aria-label="Choose a photo"></div>
             <div class="float-note native-note" aria-hidden="true">
               <div class="float-surface">
-                <span class="tools"><svg aria-hidden="true"><use href="#i-close"/></svg><svg aria-hidden="true"><use href="#i-collapse"/></svg><svg aria-hidden="true"><use href="#i-search"/></svg>
+                <div class="float-content">
+                  <span class="tools"><svg aria-hidden="true"><use href="#i-close"/></svg><svg aria-hidden="true"><use href="#i-collapse"/></svg><svg aria-hidden="true"><use href="#i-search"/></svg>
     <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><svg aria-hidden="true"><use href="#i-floating"/></svg><b class="pin"><svg aria-hidden="true"><use href="#i-pin"/></svg></b></span><span class="pageinfo"><b>03</b><span>Daily</span><small>1 done</small><svg aria-hidden="true"><use href="#i-archive"/></svg></span>
-                <strong>Saturday by the sea</strong>
-                <div class="trip-list"></div>
-                <span class="notebar"><span>Saved</span><svg aria-hidden="true"><use href="#i-keyboard"/></svg><svg aria-hidden="true"><use href="#i-type"/></svg><svg aria-hidden="true"><use href="#palette"/></svg><svg aria-hidden="true"><use href="#i-more"/></svg></span>
+                  <div class="trip-content">
+                    <strong>Saturday by the sea</strong>
+                    <div class="trip-list"></div>
+                  </div>
+                  <span class="notebar"><span>Saved</span><svg aria-hidden="true"><use href="#i-keyboard"/></svg><svg aria-hidden="true"><use href="#i-type"/></svg><svg aria-hidden="true"><use href="#palette"/></svg><svg aria-hidden="true"><use href="#i-more"/></svg></span>
+                </div>
               </div>
               <div class="travel-dots"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
               <div class="compact-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Daily</b><span data-count></span><svg aria-hidden="true"><use href="#enlarge"/></svg></div>
             </div>
             <div class="pin-state"><svg aria-hidden="true"><use href="#i-pin"/></svg>Pinned</div>
+            <button id="expand" aria-label="Expand note" hidden></button>
             <div id="checklist" inert>
               <div class="checklist-box"></div>
             </div>
@@ -198,13 +207,23 @@
           </div>
           <div class="wrap controls">
             <div class="chapters" role="group" aria-label="Choose a step in the demo">
-              <button>Open</button><button>Move</button><button>Pin</button><button>Fold</button><button>Check</button>
+              <button aria-label="Browse photos"></button>
+              <button aria-label="Open note"></button>
+              <button aria-label="Add a task"></button>
+              <button aria-label="Drag out"></button>
+              <button aria-label="Auto-pin"></button>
+              <button aria-label="Fold note"></button>
+              <button aria-label="Hover to peek"></button>
+              <button aria-label="Check off"></button>
+              <button aria-label="Hide note"></button>
             </div>
             <div class="context">
+              <button id="previous-action" aria-label="Previous step" disabled><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+              <span id="action-copy" aria-live="polite" aria-atomic="true">Browse photos</span>
+              <button id="next-action" aria-label="Next step"><svg aria-hidden="true"><use href="#i-next"/></svg><svg aria-hidden="true"><use href="#restart"/></svg></button>
               <span class="sr" role="status" id="task-status"></span>
               <button id="reverse" hidden>Undo</button>
-              <button id="expand" hidden>Expand note <svg aria-hidden="true"><use href="#go-up"/></svg></button>
-              <a id="skip-story" href="#shortcuts">Skip demo <svg aria-hidden="true"><use href="#go-down"/></svg></a>
+              <a id="skip-story" href="#shortcuts"><span>Skip demo</span> <svg aria-hidden="true"><use href="#go-down"/></svg></a>
             </div>
           </div>
         </div>
