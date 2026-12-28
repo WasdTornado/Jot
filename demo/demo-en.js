@@ -4901,8 +4901,8 @@
         mustMoveInline() {
           if (!this.$to.parent.isTextblock)
             return -1;
-          let top = this.frontier[this.depth], level;
-          if (!top.type.isTextblock || !contentAfterFits(this.$to, this.$to.depth, top.type, top.match, false) || this.$to.depth == this.depth && (level = this.findCloseLevel(this.$to)) && level.depth == this.depth)
+          let top = this.frontier[this.depth], level2;
+          if (!top.type.isTextblock || !contentAfterFits(this.$to, this.$to.depth, top.type, top.match, false) || this.$to.depth == this.depth && (level2 = this.findCloseLevel(this.$to)) && level2.depth == this.depth)
             return -1;
           let { depth } = this.$to, after = this.$to.after(depth);
           while (depth > 1 && after == this.$to.end(--depth))
@@ -9970,9 +9970,9 @@
           this.dirty = CONTENT_DIRTY;
         }
         markParentsDirty() {
-          let level = 1;
-          for (let node = this.parent; node; node = node.parent, level++) {
-            let dirty = level == 1 ? CONTENT_DIRTY : CHILD_DIRTY;
+          let level2 = 1;
+          for (let node = this.parent; node; node = node.parent, level2++) {
+            let dirty = level2 == 1 ? CONTENT_DIRTY : CHILD_DIRTY;
             if (node.dirty < dirty)
               node.dirty = dirty;
           }
@@ -15981,11 +15981,11 @@ ${indentedChild}`;
           pos: 0,
           depth: 0
         } : null;
-        const currentList = parentList !== null && parentList !== void 0 ? parentList : allSelectionList;
+        const currentList2 = parentList !== null && parentList !== void 0 ? parentList : allSelectionList;
         const isInsideExistingList = !!parentList && range.depth >= 1 && range.depth - parentList.depth <= 1;
         const hasWholeDocSelectedList = !!allSelectionList;
-        if ((isInsideExistingList || hasWholeDocSelectedList) && currentList) {
-          if (currentList.node.type === listType) {
+        if ((isInsideExistingList || hasWholeDocSelectedList) && currentList2) {
+          if (currentList2.node.type === listType) {
             if (isAllSelection && hasWholeDocSelectedList) return chain().command(({ tr: trx, dispatch: disp }) => {
               const nextSelection = createInnerSelectionForWholeDocList(trx);
               if (!nextSelection) return false;
@@ -15995,15 +15995,15 @@ ${indentedChild}`;
             }).liftListItem(itemType).run();
             return commands2.liftListItem(itemType);
           }
-          if (isList(currentList.node.type.name, extensions) && listType.validContent(currentList.node.content)) return chain().command(() => {
-            tr2.setNodeMarkup(currentList.pos, listType);
+          if (isList(currentList2.node.type.name, extensions) && listType.validContent(currentList2.node.content)) return chain().command(() => {
+            tr2.setNodeMarkup(currentList2.pos, listType);
             return true;
           }).command(() => joinListBackwards(tr2, listType)).command(() => joinListForwards(tr2, listType)).run();
-          if (isList(currentList.node.type.name, extensions)) {
+          if (isList(currentList2.node.type.name, extensions)) {
             var _currentList$node$fir;
-            const currentItemType = (_currentList$node$fir = currentList.node.firstChild) === null || _currentList$node$fir === void 0 ? void 0 : _currentList$node$fir.type;
+            const currentItemType = (_currentList$node$fir = currentList2.node.firstChild) === null || _currentList$node$fir === void 0 ? void 0 : _currentList$node$fir.type;
             if (currentItemType && currentItemType !== itemType) {
-              const convertedItems = convertListItems(currentList.node, {
+              const convertedItems = convertListItems(currentList2.node, {
                 listType,
                 itemType,
                 isListNode: (node) => isList(node.type.name, extensions)
@@ -16022,13 +16022,13 @@ ${indentedChild}`;
                 } catch {
                   return false;
                 }
-                tr2.replaceWith(currentList.pos, currentList.pos + currentList.node.nodeSize, newList);
+                tr2.replaceWith(currentList2.pos, currentList2.pos + currentList2.node.nodeSize, newList);
                 if (anchorParent.inlineContent && headParent.inlineContent) {
                   const anchorParentPos = findNodePosition(newList, anchorParent);
                   const headParentPos = findNodePosition(newList, headParent);
                   if (anchorParentPos !== null && headParentPos !== null) {
-                    const anchor = currentList.pos + anchorParentPos + 2 + anchorOffset;
-                    const head = currentList.pos + headParentPos + 2 + headOffset;
+                    const anchor = currentList2.pos + anchorParentPos + 2 + anchorOffset;
+                    const head = currentList2.pos + headParentPos + 2 + headOffset;
                     tr2.setSelection(TextSelection.create(tr2.doc, anchor, head));
                   }
                 }
@@ -19777,7 +19777,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         */
         registerTokenizer(tokenizer) {
           if (!this.hasMarked()) return;
-          const { name, start, level = "inline", tokenize: tokenize2 } = tokenizer;
+          const { name, start, level: level2 = "inline", tokenize: tokenize2 } = tokenizer;
           const createTokenizerHelpers = this.createTokenizerHelpers.bind(this);
           const createLexer = this.createLexer.bind(this);
           let startCb;
@@ -19789,7 +19789,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
           else startCb = typeof start === "function" ? start : (src) => src.indexOf(start);
           const markedExtension = {
             name,
-            level,
+            level: level2,
             start: startCb,
             tokenizer(src, tokens) {
               const helper = this.lexer ? createTokenizerHelpers(this.lexer) : createTokenizerHelpers(createLexer());
@@ -20392,7 +20392,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         escapeMarkdownSyntax(text) {
           return text.replace(/([\\`*_[\]~])/g, "\\$1");
         }
-        renderNodeToMarkdown(node, parentNode2, index = 0, level = 0, meta = {}) {
+        renderNodeToMarkdown(node, parentNode2, index = 0, level2 = 0, meta = {}) {
           var _handler$renderMarkdo;
           if (node.type === "text") return this.encodeTextForMarkdown(node.text || "", node, parentNode2);
           if (!node.type) return "";
@@ -20401,12 +20401,12 @@ Please report this to https://github.com/markedjs/marked.`, e) {
           const previousNode = Array.isArray(parentNode2 === null || parentNode2 === void 0 ? void 0 : parentNode2.content) && index > 0 ? parentNode2.content[index - 1] : void 0;
           const helpers = {
             renderChildren: (nodes, separator) => {
-              const childLevel = handler.isIndenting ? level + 1 : level;
+              const childLevel = handler.isIndenting ? level2 + 1 : level2;
               if (!Array.isArray(nodes) && nodes.content) return this.renderNodes(nodes.content, node, separator || "", index, childLevel);
               return this.renderNodes(nodes, node, separator || "", index, childLevel);
             },
             renderChild: (childNode, childIndex) => {
-              const childLevel = handler.isIndenting ? level + 1 : level;
+              const childLevel = handler.isIndenting ? level2 + 1 : level2;
               return this.renderNodeToMarkdown(childNode, node, childIndex, childLevel);
             },
             indent: (content) => {
@@ -20416,7 +20416,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
           };
           const context = {
             index,
-            level,
+            level: level2,
             parentType: parentNode2 === null || parentNode2 === void 0 ? void 0 : parentNode2.type,
             previousNode,
             meta: {
@@ -20430,18 +20430,18 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         * Render a node or an array of nodes. Parent type controls how children
         * are joined (which determines newline insertion between children).
         */
-        renderNodes(nodeOrNodes, parentNode2, separator = "", index = 0, level = 0) {
+        renderNodes(nodeOrNodes, parentNode2, separator = "", index = 0, level2 = 0) {
           if (!Array.isArray(nodeOrNodes)) {
             if (!nodeOrNodes.type) return "";
-            return this.renderNodeToMarkdown(nodeOrNodes, parentNode2, index, level);
+            return this.renderNodeToMarkdown(nodeOrNodes, parentNode2, index, level2);
           }
-          return this.renderNodesWithMarkBoundaries(nodeOrNodes, parentNode2, separator, level);
+          return this.renderNodesWithMarkBoundaries(nodeOrNodes, parentNode2, separator, level2);
         }
         /**
         * Render an array of nodes while properly tracking mark boundaries.
         * This handles cases where marks span across multiple text nodes.
         */
-        renderNodesWithMarkBoundaries(nodes, parentNode2, separator = "", level = 0) {
+        renderNodesWithMarkBoundaries(nodes, parentNode2, separator = "", level2 = 0) {
           const result = [];
           const activeMarks = /* @__PURE__ */ new Map();
           const reopenWithHtmlOnNextOpen = /* @__PURE__ */ new Set();
@@ -20549,7 +20549,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
                 return this.getMarkClosing(markType, mark, markOpeningModes.get(markType), (_markSpanTexts = markSpanTexts[i2 - 1]) === null || _markSpanTexts === void 0 ? void 0 : _markSpanTexts.get(markType));
               });
               markOpeningModes.clear();
-              const nodeContent = this.renderNodeToMarkdown(node, parentNode2, i2, level);
+              const nodeContent = this.renderNodeToMarkdown(node, parentNode2, i2, level2);
               const afterMarkdown = node.type === "hardBreak" ? "" : reopenMarksAfterNode(marksToReopen, activeMarks, (markType, mark) => {
                 var _openingModesToReopen, _markSpanTexts2;
                 const openingMode = (_openingModesToReopen = openingModesToReopen.get(markType)) !== null && _openingModesToReopen !== void 0 ? _openingModesToReopen : "markdown";
@@ -20871,9 +20871,78 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     }
   });
 
+  // Web/node_modules/@tiptap/pm/transform/index.ts
+  var init_transform2 = __esm({
+    "Web/node_modules/@tiptap/pm/transform/index.ts"() {
+      init_dist3();
+    }
+  });
+
+  // Web/src/listFormatting.ts
+  function isList2(node) {
+    return ["bulletList", "orderedList", "taskList"].includes(node.type.name);
+  }
+  function currentList(pos) {
+    return pos.blockRange(pos, isList2);
+  }
+  function joinAdjacent(tr2, pos) {
+    const { nodeBefore, nodeAfter } = tr2.doc.resolve(pos);
+    if (nodeBefore && nodeAfter && nodeBefore.sameMarkup(nodeAfter) && canJoin(tr2.doc, pos)) {
+      tr2.join(pos);
+    }
+  }
+  var toggleList2, ListFormatting;
+  var init_listFormatting = __esm({
+    "Web/src/listFormatting.ts"() {
+      "use strict";
+      init_dist11();
+      init_state2();
+      init_transform2();
+      init_history2();
+      toggleList2 = (listName, itemName, keepMarks, attrs) => (props) => {
+        const { tr: tr2, dispatch } = props;
+        const { $from, $to } = tr2.selection;
+        const range = $from.blockRange($to, isList2);
+        const listType = getNodeType(listName, tr2.doc.type.schema);
+        if (!range || range.parent.type === listType || !(tr2.selection instanceof TextSelection)) {
+          return commands_exports.toggleList(listName, itemName, keepMarks, attrs)(props);
+        }
+        const { parent: parent2, startIndex, endIndex, start, end, depth } = range;
+        const itemType = getNodeType(itemName, tr2.doc.type.schema);
+        const items = Array.from({ length: endIndex - startIndex }, (_2, index) => {
+          const item = parent2.child(startIndex + index);
+          return itemType.createChecked(null, item.content, item.marks);
+        });
+        const converted = listType.createChecked(attrs, items);
+        if (!dispatch) return true;
+        closeHistory(tr2);
+        if (endIndex < parent2.childCount) {
+          const tail = parent2.type.name === "orderedList" ? [{ type: parent2.type, attrs: { ...parent2.attrs, start: parent2.attrs.start + endIndex } }] : void 0;
+          tr2.split(end, 1, tail);
+        }
+        if (startIndex > 0) tr2.split(start);
+        const { anchor, head, $from: cursor } = tr2.selection;
+        const pos = cursor.before(depth);
+        tr2.replaceWith(pos, cursor.after(depth), converted);
+        tr2.setSelection(TextSelection.create(tr2.doc, anchor, head));
+        joinAdjacent(tr2, pos + converted.nodeSize);
+        joinAdjacent(tr2, pos);
+        return true;
+      };
+      ListFormatting = Extension.create({
+        name: "listFormatting",
+        priority: 90,
+        addCommands: () => ({ toggleList: toggleList2 })
+      });
+    }
+  });
+
   // Web/src/formatting.ts
   function formatActive(editor, format) {
     if (format === "clear") return false;
+    if (format === "bulletList" || format === "orderedList") {
+      return currentList(editor.state.selection.$from)?.parent.type.name === format;
+    }
     if (format.startsWith("heading")) return editor.isActive("heading", { level: Number(format.at(-1)) });
     return editor.isActive(format);
   }
@@ -20915,6 +20984,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
     "Web/src/formatting.ts"() {
       "use strict";
       init_history2();
+      init_listFormatting();
       formats = [
         { id: "paragraph", label: "Paragraph", shortcut: "\u2318\u23250" },
         { id: "heading1", label: "Heading", shortcut: "\u2318\u23251" },
@@ -20988,6 +21058,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
         closeHistory(tr2);
         return true;
       }).deleteRange(range);
+      const list = currentList(editor.state.selection.$from)?.parent.type.name;
       switch (id) {
         case "paragraph":
           chain = chain.setParagraph();
@@ -20999,13 +21070,13 @@ Please report this to https://github.com/markedjs/marked.`, e) {
           chain = chain.setHeading({ level: 2 });
           break;
         case "task":
-          if (!editor.isActive("taskItem")) chain = chain.toggleTaskList();
+          if (list !== "taskList") chain = chain.toggleTaskList();
           break;
         case "bulletList":
-          if (!editor.isActive("bulletList")) chain = chain.toggleBulletList();
+          if (list !== "bulletList") chain = chain.toggleBulletList();
           break;
         case "orderedList":
-          if (!editor.isActive("orderedList")) chain = chain.toggleOrderedList();
+          if (list !== "orderedList") chain = chain.toggleOrderedList();
           break;
         case "blockquote":
           if (!editor.isActive("blockquote")) chain = chain.toggleBlockquote();
@@ -21157,6 +21228,7 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       init_state2();
       init_history2();
       init_formatting();
+      init_listFormatting();
       order = ["paragraph", "heading1", "heading2", "task", "bulletList", "orderedList", "blockquote", "codeBlock", "bold", "italic", "strike", "code", "clear"];
       aliases = { paragraph: "text Paragraph Text", heading1: "h1 heading title Heading", heading2: "h2 subtitle Subheading", task: "todo task checkbox To-do Task", bulletList: "bullet list unordered\u76EE\u5217\u8868", orderedList: "number ordered Numbered Numbered list", blockquote: "quote Quote", codeBlock: "code block Code block", bold: "bold Bold", italic: "italic Italic", strike: "strike Strike", code: "inline code Inline code", clear: "clear Clear formatting" };
       glyphs = { paragraph: "T", heading1: "H1", heading2: "H2", bold: "B", italic: "I", strike: "S" };
@@ -21212,6 +21284,134 @@ Please report this to https://github.com/markedjs/marked.`, e) {
       "use strict";
       init_history2();
       init_state2();
+    }
+  });
+
+  // Web/src/writingKeys.ts
+  function itemDepth(pos) {
+    for (let depth = pos.depth; depth > 0; depth--) {
+      const name = pos.node(depth).type.name;
+      if (name === "taskItem" || name === "listItem") return depth;
+    }
+    return 0;
+  }
+  function toggleCurrentTask(editor) {
+    if (!editor.isEditable || editor.view.composing) return false;
+    const { $head } = editor.state.selection;
+    const depth = itemDepth($head);
+    const task = $head.node(depth);
+    if (task.type.name !== "taskItem") return false;
+    const tr2 = closeHistory(editor.state.tr);
+    tr2.setNodeAttribute($head.before(depth), "checked", !task.attrs.checked);
+    editor.view.dispatch(tr2);
+    return true;
+  }
+  function level(value) {
+    return typeof value === "number" && Number.isInteger(value) && value > 0 ? Math.min(maxIndent, value) : 0;
+  }
+  function indentText(editor, outdent) {
+    const { selection, tr: tr2 } = editor.state;
+    const { $from, $to } = selection;
+    if (!$from.sameParent($to) && $from.node(-1) !== $to.node(-1)) return;
+    const parent2 = $from.node(-1);
+    const start = $from.index(-1);
+    const end = $to.indexAfter(-1);
+    const current = level($from.parent.attrs.indent);
+    if (!outdent && (!start || current > level(parent2.child(start - 1).attrs.indent))) return;
+    if (outdent && !current) return;
+    closeHistory(tr2);
+    let position = $from.before();
+    for (let i2 = start; i2 < parent2.childCount; i2++) {
+      const node = parent2.child(i2);
+      if (!["paragraph", "heading"].includes(node.type.name)) break;
+      const indent = level(node.attrs.indent);
+      if (i2 >= end && indent <= current) break;
+      if (outdent ? !indent : indent >= maxIndent) return;
+      tr2.setNodeAttribute(position, "indent", indent + (outdent ? -1 : 1));
+      position += node.nodeSize;
+    }
+    if (tr2.docChanged) editor.view.dispatch(tr2.scrollIntoView());
+  }
+  function changeIndent(editor, outdent) {
+    if (!editor.isEditable || editor.view.composing) return false;
+    const { selection } = editor.state;
+    if (!(selection instanceof TextSelection)) return true;
+    const { $from, $to } = selection;
+    if ($from.parent.type.spec.code) return !$from.sameParent($to);
+    const depth = itemDepth($from);
+    if (!depth) {
+      indentText(editor, outdent);
+      return true;
+    }
+    if ($to.depth < depth || $to.node(depth - 1) !== $from.node(depth - 1)) return true;
+    const item = $from.node(depth).type;
+    if (outdent && $from.node(depth - 2).type !== item) return true;
+    if (!outdent && $from.index(depth - 1) === 0) return true;
+    const chain = editor.chain().command(({ tr: tr2 }) => {
+      closeHistory(tr2);
+      return true;
+    });
+    if (outdent) chain.liftListItem(item).run();
+    else chain.sinkListItem(item).run();
+    return true;
+  }
+  var maxIndent, WritingKeys;
+  var init_writingKeys = __esm({
+    "Web/src/writingKeys.ts"() {
+      "use strict";
+      init_dist11();
+      init_history2();
+      init_state2();
+      init_dailyEditing();
+      init_editorInput();
+      maxIndent = 8;
+      WritingKeys = Extension.create({
+        name: "noteKeys",
+        priority: 1e3,
+        addGlobalAttributes() {
+          return [{ types: ["paragraph", "heading"], attributes: {
+            indent: {
+              default: 0,
+              parseHTML: (element) => level(Number(element.dataset.indent)),
+              renderHTML: (attrs) => {
+                const indent = level(attrs.indent);
+                return indent ? { "data-indent": indent, style: `margin-inline-start: ${indent * 1.5}em` } : {};
+              }
+            }
+          } }];
+        },
+        addInputRules() {
+          const { nodes, marks } = this.editor.schema;
+          return [
+            wrappingInputRule({ find: /^"\s$/, type: nodes.blockquote }),
+            wrappingInputRule({
+              find: /^([ai])\.\s$/,
+              type: nodes.orderedList,
+              getAttributes: (match) => ({ type: match[1] }),
+              joinPredicate: (match, node) => node.attrs.type === match[1]
+            }),
+            markInputRule({ find: /(?:^|\s)(~([^~\s](?:[^~]*[^~\s])?)~)$/, type: marks.strike })
+          ];
+        },
+        addKeyboardShortcuts() {
+          const editor = this.editor;
+          return {
+            "Mod-a": () => selectAllNoteText(editor, editor.view.dom),
+            "Mod-Enter": () => toggleCurrentTask(editor) || insertPlainParagraphAfterBlock(editor),
+            "Mod-Shift-Enter": () => toggleCurrentTask(editor),
+            "Tab": () => changeIndent(editor, false),
+            "Shift-Tab": () => changeIndent(editor, true),
+            "Shift-Enter": () => {
+              if (editor.view.composing || !editor.isEditable) return false;
+              return editor.state.selection.$from.parent.type.spec.code ? editor.commands.newlineInCode() : editor.commands.setHardBreak();
+            },
+            "Mod-Alt-4": () => editor.commands.toggleTaskList(),
+            "Mod-Alt-5": () => editor.commands.toggleBulletList(),
+            "Mod-Alt-6": () => editor.commands.toggleOrderedList(),
+            "Mod-Alt-8": () => editor.commands.toggleCodeBlock()
+          };
+        }
+      });
     }
   });
 
@@ -21953,9 +22153,9 @@ ${prefix}
           } };
         },
         parseHTML() {
-          return this.options.levels.map((level) => ({
-            tag: `h${level}`,
-            attrs: { level }
+          return this.options.levels.map((level2) => ({
+            tag: `h${level2}`,
+            attrs: { level: level2 }
           }));
         },
         renderHTML({ node, HTMLAttributes }) {
@@ -21970,8 +22170,8 @@ ${prefix}
         },
         renderMarkdown: (node, h2) => {
           var _node$attrs;
-          const level = ((_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.level) ? parseInt(node.attrs.level, 10) : 1;
-          const headingChars = "#".repeat(level);
+          const level2 = ((_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.level) ? parseInt(node.attrs.level, 10) : 1;
+          const headingChars = "#".repeat(level2);
           if (!node.content) return "";
           return `${headingChars} ${h2.renderChildren(node.content)}`;
         },
@@ -21988,17 +22188,17 @@ ${prefix}
           };
         },
         addKeyboardShortcuts() {
-          return this.options.levels.reduce((items, level) => ({
+          return this.options.levels.reduce((items, level2) => ({
             ...items,
-            [`Mod-Alt-${level}`]: () => this.editor.commands.toggleHeading({ level })
+            [`Mod-Alt-${level2}`]: () => this.editor.commands.toggleHeading({ level: level2 })
           }), {});
         },
         addInputRules() {
-          return this.options.levels.map((level) => {
+          return this.options.levels.map((level2) => {
             return textblockTypeInputRule({
-              find: new RegExp(`^(#{${Math.min(...this.options.levels)},${level}})\\s$`),
+              find: new RegExp(`^(#{${Math.min(...this.options.levels)},${level2}})\\s$`),
               type: this.type,
-              getAttributes: { level }
+              getAttributes: { level: level2 }
             });
           });
         }
@@ -24480,8 +24680,8 @@ ${prefix}
         if (!isNodeActive(editor.state, name)) return false;
         if (!isAtStartOfNode(editor.state)) return false;
         const { $from } = editor.state.selection;
-        const itemDepth = $from.depth - 1;
-        if ($from.node(itemDepth).type !== editor.schema.nodes[name] || $from.index(itemDepth) !== 0) return false;
+        const itemDepth2 = $from.depth - 1;
+        if ($from.node(itemDepth2).type !== editor.schema.nodes[name] || $from.index(itemDepth2) !== 0) return false;
         return editor.chain().liftListItem(name).run();
       };
       nextListIsDeeper = (typeOrName, state) => {
@@ -26267,7 +26467,9 @@ ${prefix}
   // Web/src/editor.ts
   function noteExtensions() {
     return [
-      src_default.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false }, trailingNode: false }),
+      src_default.configure({ heading: { levels: [1, 2, 3] }, codeBlock: { enableTabIndentation: true, tabSize: 2 }, link: { openOnClick: false }, trailingNode: false }),
+      WritingKeys,
+      ListFormatting,
       InlineCodeExit,
       BlockSelectionAppearance,
       CompletedFold,
@@ -26278,10 +26480,6 @@ ${prefix}
         a11y: { checkboxLabel: (node, checked) => `${checked ? "Done" : "Open"} task \u2014 ${node.textContent || "Empty"}` }
       })
     ];
-  }
-  function toggleCurrentTask(editor) {
-    if (!editor.isActive("taskItem")) return false;
-    return editor.commands.updateAttributes("taskItem", { checked: !editor.getAttributes("taskItem").checked });
   }
   function isBlankPage(editor) {
     const { doc: doc3 } = editor.state;
@@ -26306,9 +26504,9 @@ ${prefix}
   function insertTask(editor) {
     if (editor.view.composing) return false;
     const { $from } = editor.state.selection;
-    for (let depth = $from.depth; depth > 0; depth--) {
-      if ($from.node(depth).type.name !== "taskItem") continue;
-      const position = $from.after(depth);
+    const list = currentList($from);
+    if (list?.parent.type.name === "taskList") {
+      const position = list.end;
       return editor.chain().command(({ tr: tr2 }) => {
         closeHistory(tr2);
         return true;
@@ -26323,20 +26521,13 @@ ${prefix}
   function createNoteEditor(element, onChange) {
     const editor = new Editor({
       element,
-      extensions: [...noteExtensions(), Extension.create({
-        name: "noteKeys",
-        priority: 1e3,
-        addKeyboardShortcuts() {
-          return {
-            "Mod-a": () => selectAllNoteText(this.editor, this.editor.view.dom),
-            "Mod-Enter": () => insertPlainParagraphAfterBlock(this.editor),
-            "Shift-Enter": () => insertPlainParagraphAfterBlock(this.editor),
-            "Mod-Shift-Enter": () => !this.editor.view.composing && this.editor.isEditable && toggleCurrentTask(this.editor)
-          };
-        }
-      })],
+      extensions: noteExtensions(),
       content: { type: "doc", content: [{ type: "paragraph" }] },
-      editorProps: { attributes: { role: "textbox", "aria-label": "Note text", "aria-multiline": "true", spellcheck: "false" } },
+      editorProps: {
+        attributes: { role: "textbox", "aria-label": "Note text", "aria-multiline": "true", spellcheck: "false" },
+        // Type法可能先发候选键再通知组合开始。Skip编辑器键位映射，保留系统选词。
+        handleDOMEvents: { keydown: (_2, event) => event.isComposing || event.keyCode === 229 }
+      },
       onUpdate: onChange
     });
     setupSlashMenu(editor);
@@ -26348,7 +26539,9 @@ ${prefix}
       "use strict";
       init_editorInput();
       init_slashMenu();
-      init_dailyEditing();
+      init_writingKeys();
+      init_listFormatting();
+      init_writingKeys();
       init_dist11();
       init_completedFold();
       init_dist31();
@@ -26371,7 +26564,7 @@ ${prefix}
           return [new InputRule({
             find: /^\s*\[( |x)?\]\s$/,
             handler: ({ chain, range, match }) => {
-              if (this.editor.isActive("taskItem")) return null;
+              if (currentList(this.editor.state.selection.$from)?.parent.type.name === "taskList") return null;
               chain().deleteRange(range).toggleList("taskList", "taskItem").updateAttributes("taskItem", { checked: match[1] === "x" }).run();
             }
           })];
@@ -26394,8 +26587,15 @@ ${prefix}
       init_dist12();
       init_editor();
       NoteMarkdownManager = class extends MarkdownManager {
-        renderNodeToMarkdown(node, parent2, index = 0, level = 0, meta = {}) {
-          const rendered = super.renderNodeToMarkdown(node, parent2, index, level, meta);
+        renderNodeToMarkdown(node, parent2, index = 0, level2 = 0, meta = {}) {
+          const rendered = super.renderNodeToMarkdown(node, parent2, index, level2, meta);
+          if (node.type === "taskItem" || node.type === "listItem") {
+            const count2 = node.content?.[0]?.content?.filter((child) => child.type === "hardBreak").length ?? 0;
+            if (!count2) return rendered;
+            const indent = " ".repeat(rendered.match(/^(?:\d+[.)]|[-*+]) /)?.[0].length ?? 2);
+            let remaining = count2;
+            return rendered.replace(/  \n/g, (line) => remaining-- > 0 ? line + indent : line);
+          }
           if (node.type !== "paragraph") return rendered;
           return rendered.split("\n").map((line) => line.replace(/^( {0,3})(#{1,6})(?=\s|$)/, "$1\\$2").replace(/^( {0,3})([-+])(?=\s|(?:\s*-){2,}\s*$)/, "$1\\$2").replace(/^( {0,3})(\d{1,9})([.)])(?=\s|$)/, "$1$2\\$3").replace(/^( {0,3})(=)(?==*\s*$)/, "$1\\$2")).join("\n");
         }

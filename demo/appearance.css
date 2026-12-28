@@ -126,14 +126,14 @@ body:is([data-skin=sakura],[data-skin=manuscript],[data-skin=sea],[data-skin=moo
 /* 工具页仅保留当前主题的纸色和强调色，插画与纹理只出现在书写区域。 */
 body .note-window.has-pane{background-color:var(--paper);transition:none}
 body .note-window.has-pane::before{display:none}
-.page-toast{position:absolute;display:flex;align-items:center;gap:4px;white-space:nowrap;z-index:18;top:50px;left:50%;transform:translateX(-50%);border-radius:18px;padding:7px 15px;color:var(--text);font-size:12px;background:var(--popover);border:1px solid var(--separator);box-shadow:var(--panel-shadow);pointer-events:none}
+.page-toast{position:absolute;display:flex;align-items:center;gap:4px;white-space:nowrap;z-index:18;top:50px;inset-inline:0;margin-inline:auto;width:max-content;border-radius:18px;padding:7px 15px;color:var(--text);font-size:12px;background:var(--popover);border:1px solid var(--separator);box-shadow:var(--panel-shadow);pointer-events:none}
 #turn-toast{padding:3px 6px 3px 14px;pointer-events:auto}
 #turn-undo{pointer-events:auto;color:var(--accent);padding:4px 8px;border-radius:12px;font-weight:500}
 @media(prefers-reduced-motion:no-preference){
   .page-toast{animation:toast-in 150ms var(--ease-out),toast-out 160ms ease-in 1840ms forwards}
   #turn-toast{animation:toast-in 150ms var(--ease-out),toast-out 160ms ease-in 4840ms forwards}
   #turn-toast.is-paused{animation-play-state:paused}
-  @keyframes toast-in{from{opacity:0;transform:translate(-50%,-4px)}}
+  @keyframes toast-in{from{opacity:0;transform:translateY(-4px)}}
   @keyframes toast-out{to{opacity:0}}
 }
 #turn-title,#filed-search{padding:7px 10px;border:1px solid var(--separator);border-radius:8px;background:var(--paper);color:var(--text)}

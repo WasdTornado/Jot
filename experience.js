@@ -1298,7 +1298,7 @@
     const tints = ["#6262b0", "#64b4ec", "#f08e43", "#6fb69a", "#ee91b7", "#d4a36b", "#8dadbc", "#8f9d94", "#e6c582", "#cdd863", "#d7bdc4"];
     const frames = all2("#local-note iframe,.sheets iframe");
     const primary = $3("#theme-demo");
-    const editorScript = phrase("mini-edit.js?v=394ef5ab2852", "mini-edit-en.js?v=bd02f3117444");
+    const editorScript = phrase("mini-edit.js?v=b31af23429b2", "mini-edit-en.js?v=89b4aef3b18c");
     const reduced3 = matchMedia("(prefers-reduced-motion:reduce)");
     const current = () => live2.contentWindow.sharedNote?.();
     let state, tracking, active = "sea", palette2 = [], platform2, photo = 0;
@@ -1520,7 +1520,7 @@
         }
         render();
       };
-      frame.srcdoc = '<!doctype html><html lang="' + root2.lang + '"><meta charset="utf-8"><link rel="stylesheet" href="demo/style.css?v=cc7f925f2235"><link rel="stylesheet" href="demo/appearance.css?v=83be4cfff117"><link rel="stylesheet" href="coast-paper.css?v=6d79e52898ce"><body class="solid ' + (sample ? "sample " + (frame.parentElement.classList.contains("next") ? "right" : "left") : local ? "local" : "main") + '"><div class="note-window"><header><strong></strong>' + (local ? '<button id="dismiss" aria-label="' + phrase("\u5173\u95ED\u684C\u9762\u4FBF\u7B7E", "Close desktop note") + '">\xD7</button>' : "<span></span>") + '</header><main id="editor" class="editor-shell"></main></div>' + (sample ? "" : '<script src="' + editorScript + '"><\/script>') + "</body></html>";
+      frame.srcdoc = '<!doctype html><html lang="' + root2.lang + '"><meta charset="utf-8"><link rel="stylesheet" href="demo/style.css?v=cc7f925f2235"><link rel="stylesheet" href="demo/appearance.css?v=c70d7e45a70a"><link rel="stylesheet" href="coast-paper.css?v=6d79e52898ce"><body class="solid ' + (sample ? "sample " + (frame.parentElement.classList.contains("next") ? "right" : "left") : local ? "local" : "main") + '"><div class="note-window"><header><strong></strong>' + (local ? '<button id="dismiss" aria-label="' + phrase("\u5173\u95ED\u684C\u9762\u4FBF\u7B7E", "Close desktop note") + '">\xD7</button>' : "<span></span>") + '</header><main id="editor" class="editor-shell"></main></div>' + (sample ? "" : '<script src="' + editorScript + '"><\/script>') + "</body></html>";
     }
     return {
       open: open2,
@@ -1780,7 +1780,7 @@
   var compact = matchMedia("(max-width:780px)");
   var url = new URLSearchParams(location.search);
   var english = root.lang === "en";
-  var demoSource = (english ? "demo/en.html?v=71ed51782bff&en&" : "demo/index.html?v=35083a45e359&") + "desktop&showcase&skin=sea";
+  var demoSource = (english ? "demo/en.html?v=953bae41b92c&en&" : "demo/index.html?v=b6e2c80711ff&") + "desktop&showcase&skin=sea";
   var platform = url.get("platform") || (/^win/i.test(navigator.userAgentData?.platform || navigator.platform) ? "windows" : "mac");
   var cacheKey = "jot-trial:" + new URL(".", location.href).pathname;
   var returning;

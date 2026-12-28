@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Jot</title><link rel="stylesheet" href="style.css?v=cc7f925f2235"><link rel="stylesheet" href="appearance.css?v=83be4cfff117"><link rel="stylesheet" href="windows.css?v=c0e1408ae1b3"><link rel="stylesheet" href="demo.css?v=37c6c335273d"></head><body>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Jot</title><link rel="stylesheet" href="style.css?v=cc7f925f2235"><link rel="stylesheet" href="appearance.css?v=c70d7e45a70a"><link rel="stylesheet" href="windows.css?v=c0e1408ae1b3"><link rel="stylesheet" href="demo.css?v=37c6c335273d"></head><body>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-docked" viewBox="0 0 24 24"><path d="M2.5 3h19M6 8.5h3l3-3 3 3h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2Z"/></symbol>
     <symbol id="i-floating" viewBox="0 0 24 24"><rect x="8.5" y="9" width="7" height="6" rx="1.3"/><path d="M12 8.5V2m-2.8 2.8L12 2l2.8 2.8M12 15.5V22m-2.8-2.8L12 22l2.8-2.8M8.5 12H2m2.8-2.8L2 12l2.8 2.8M15.5 12H22m-2.8-2.8L22 12l-2.8 2.8"/></symbol>
@@ -125,9 +125,30 @@
       <div id="editable-shortcuts" class="shortcut-group"></div>
       <p id="shortcut-message" class="shortcut-message" role="status" aria-live="polite">应用内组合使用 ⌘⇧ 或 ⌘⌥ 加字母</p>
       <details class="shortcut-details"><summary>标准编辑<span>保持熟悉的习惯</span></summary><dl class="shortcut-list">
-        <dt>选择格式</dt><dd><kbd>/</kbd></dd><dt>切换到指定页</dt><dd><kbd>⌘1–7</kbd></dd><dt>加粗 / 斜体</dt><dd><kbd>⌘B</kbd> <kbd>⌘I</kbd></dd><dt>新建无格式正文</dt><dd><kbd>⌘↵</kbd> <kbd>⇧↵</kbd></dd><dt>切换待办完成</dt><dd><kbd>⌘⇧↵</kbd></dd><dt>增加 / 减少缩进</dt><dd><kbd>Tab</kbd> <kbd>⇧Tab</kbd></dd><dt>全选</dt><dd><kbd>⌘A</kbd></dd><dt>撤销 / 重做</dt><dd><kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></dd><dt>立即保存</dt><dd><kbd>⌘S</kbd></dd><dt>收起 / 退出</dt><dd><kbd>⌘W</kbd> <kbd>⌘Q</kbd></dd>
+        <dt>选择格式</dt><dd><kbd>/</kbd></dd>
+        <dt>切换到指定页</dt><dd><kbd>⌘1–7</kbd></dd>
+        <dt>加粗 / 斜体</dt><dd><kbd>⌘B</kbd> <kbd>⌘I</kbd></dd>
+        <dt>当前项内换行</dt><dd><kbd>⇧↵</kbd></dd>
+        <dt>增加 / 减少缩进</dt><dd><kbd>Tab</kbd> <kbd>⇧Tab</kbd></dd>
+        <dt>切换待办完成</dt><dd><kbd>⌘↵</kbd> <kbd>⌘⇧↵</kbd></dd>
+        <dt>非待办下新建正文</dt><dd><kbd>⌘↵</kbd></dd>
+        <dt>正文 / 标题 1–3</dt><dd><kbd>⌘⌥0</kbd> <kbd>⌘⌥1–3</kbd></dd>
+        <dt>待办列表</dt><dd><kbd>⌘⌥4</kbd></dd>
+        <dt>无序 / 有序列表</dt><dd><kbd>⌘⌥5</kbd> <kbd>⌘⌥6</kbd></dd>
+        <dt>代码块</dt><dd><kbd>⌘⌥8</kbd></dd>
+        <dt>全选</dt><dd><kbd>⌘A</kbd></dd>
+        <dt>撤销 / 重做</dt><dd><kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></dd>
+        <dt>立即保存</dt><dd><kbd>⌘S</kbd></dd>
+        <dt>收起 / 退出</dt><dd><kbd>⌘W</kbd> <kbd>⌘Q</kbd></dd>
       </dl></details>
-      <details class="shortcut-details"><summary>书写技巧<span>待办与换行</span></summary><ul class="writing-tips"><li><kbd>[] 空格</kbd><span>在行首创建待办</span></li><li><kbd>Enter</kbd><span>续写待办，空项再按一次退出列表</span></li><li><kbd>Esc</kbd><span>先返回上一级，再收起便签</span></li></ul></details>
+      <details class="shortcut-details"><summary>书写技巧<span>待办与换行</span></summary><ul class="writing-tips">
+        <li><kbd>[] 空格</kbd><span>在行首创建待办</span></li>
+        <li><kbd>Enter</kbd><span>续写待办，空项再按一次退出列表</span></li>
+        <li><kbd>⇧↵</kbd><span>在同一条待办下另起一行写补充</span></li>
+        <li><kbd>Tab</kbd><span>把当前项放到上一项下面</span></li>
+        <li><kbd>⇧Tab</kbd><span>退回上一层，顶层保留列表标记</span></li>
+        <li><kbd>Esc</kbd><span>先返回上一级，再收起便签</span></li>
+      </ul></details>
     </div>
   </section>
   <section id="history-panel" class="content-pane" aria-labelledby="history-title" hidden>
@@ -155,4 +176,4 @@
   <dialog id="error-dialog" aria-labelledby="error-title"><h2 id="error-title">操作需要处理</h2><p id="error-description"></p><p id="error-guidance"></p><div class="dialog-actions"><button id="error-close" type="button">关闭详情</button><button id="error-export" type="button">导出当前页</button><button id="error-retry" type="button">重试</button></div></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-description"></p><p id="confirm-error" role="status"></p><div class="dialog-actions"><button id="confirm-cancel" type="button" autofocus>取消</button><button id="confirm-accept" class="primary" type="button"></button></div></dialog>
 </section>
-<script src="demo.js?v=f8607ea25b27"></script></body></html>
+<script src="demo.js?v=0f0c6ca998ea"></script></body></html>

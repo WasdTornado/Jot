@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Jot</title><link rel="stylesheet" href="style.css?v=cc7f925f2235"><link rel="stylesheet" href="appearance.css?v=83be4cfff117"><link rel="stylesheet" href="windows.css?v=c0e1408ae1b3"><link rel="stylesheet" href="demo.css?v=37c6c335273d"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Jot</title><link rel="stylesheet" href="style.css?v=cc7f925f2235"><link rel="stylesheet" href="appearance.css?v=c70d7e45a70a"><link rel="stylesheet" href="windows.css?v=c0e1408ae1b3"><link rel="stylesheet" href="demo.css?v=37c6c335273d"></head><body>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-docked" viewBox="0 0 24 24"><path d="M2.5 3h19M6 8.5h3l3-3 3 3h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2Z"/></symbol>
     <symbol id="i-floating" viewBox="0 0 24 24"><rect x="8.5" y="9" width="7" height="6" rx="1.3"/><path d="M12 8.5V2m-2.8 2.8L12 2l2.8 2.8M12 15.5V22m-2.8-2.8L12 22l2.8-2.8M8.5 12H2m2.8-2.8L2 12l2.8 2.8M15.5 12H22m-2.8-2.8L22 12l-2.8 2.8"/></symbol>
@@ -125,9 +125,30 @@
       <div id="editable-shortcuts" class="shortcut-group"></div>
       <p id="shortcut-message" class="shortcut-message" role="status" aria-live="polite">In-app combinations use ⌘⇧ or ⌘⌥ plus a letter</p>
       <details class="shortcut-details"><summary>Editing<span>Familiar shortcuts</span></summary><dl class="shortcut-list">
-        <dt>Formatting</dt><dd><kbd>/</kbd></dd><dt>Switch pages</dt><dd><kbd>⌘1–7</kbd></dd><dt>Bold / Italic</dt><dd><kbd>⌘B</kbd> <kbd>⌘I</kbd></dd><dt>Plain paragraph</dt><dd><kbd>⌘↵</kbd> <kbd>⇧↵</kbd></dd><dt>Toggle task</dt><dd><kbd>⌘⇧↵</kbd></dd><dt>Indent / outdent</dt><dd><kbd>Tab</kbd> <kbd>⇧Tab</kbd></dd><dt>Select all</dt><dd><kbd>⌘A</kbd></dd><dt>Undo / Redo</dt><dd><kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></dd><dt>Save now</dt><dd><kbd>⌘S</kbd></dd><dt>Hide / Quit</dt><dd><kbd>⌘W</kbd> <kbd>⌘Q</kbd></dd>
+        <dt>Formatting</dt><dd><kbd>/</kbd></dd>
+        <dt>Switch pages</dt><dd><kbd>⌘1–7</kbd></dd>
+        <dt>Bold / Italic</dt><dd><kbd>⌘B</kbd> <kbd>⌘I</kbd></dd>
+        <dt>Line break within a block</dt><dd><kbd>⇧↵</kbd></dd>
+        <dt>Indent / outdent</dt><dd><kbd>Tab</kbd> <kbd>⇧Tab</kbd></dd>
+        <dt>Toggle task</dt><dd><kbd>⌘↵</kbd> <kbd>⌘⇧↵</kbd></dd>
+        <dt>New paragraph outside tasks</dt><dd><kbd>⌘↵</kbd></dd>
+        <dt>Text / headings 1–3</dt><dd><kbd>⌘⌥0</kbd> <kbd>⌘⌥1–3</kbd></dd>
+        <dt>Tasks</dt><dd><kbd>⌘⌥4</kbd></dd>
+        <dt>Bulleted / numbered list</dt><dd><kbd>⌘⌥5</kbd> <kbd>⌘⌥6</kbd></dd>
+        <dt>Code block</dt><dd><kbd>⌘⌥8</kbd></dd>
+        <dt>Select all</dt><dd><kbd>⌘A</kbd></dd>
+        <dt>Undo / Redo</dt><dd><kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></dd>
+        <dt>Save now</dt><dd><kbd>⌘S</kbd></dd>
+        <dt>Hide / Quit</dt><dd><kbd>⌘W</kbd> <kbd>⌘Q</kbd></dd>
       </dl></details>
-      <details class="shortcut-details"><summary>Writing tips<span>Tasks and line breaks</span></summary><ul class="writing-tips"><li><kbd>[] Space</kbd><span>Start a task at the beginning of a line</span></li><li><kbd>Enter</kbd><span>Continue a list, or press again on an empty task to finish</span></li><li><kbd>Esc</kbd><span>Go back, then hide the note</span></li></ul></details>
+      <details class="shortcut-details"><summary>Writing tips<span>Tasks and line breaks</span></summary><ul class="writing-tips">
+        <li><kbd>[] Space</kbd><span>Start a task at the beginning of a line</span></li>
+        <li><kbd>Enter</kbd><span>Continue a list, or press again on an empty task to finish</span></li>
+        <li><kbd>⇧↵</kbd><span>Start a new line within the same task</span></li>
+        <li><kbd>Tab</kbd><span>Nest under the previous item</span></li>
+        <li><kbd>⇧Tab</kbd><span>Outdent one level and keep top-level markers</span></li>
+        <li><kbd>Esc</kbd><span>Go back, then hide the note</span></li>
+      </ul></details>
     </div>
   </section>
   <section id="history-panel" class="content-pane" aria-labelledby="history-title" hidden>
@@ -155,4 +176,4 @@
   <dialog id="error-dialog" aria-labelledby="error-title"><h2 id="error-title">Action needed</h2><p id="error-description"></p><p id="error-guidance"></p><div class="dialog-actions"><button id="error-close" type="button">Close details</button><button id="error-export" type="button">Export current page</button><button id="error-retry" type="button">Retry</button></div></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-description"></p><p id="confirm-error" role="status"></p><div class="dialog-actions"><button id="confirm-cancel" type="button" autofocus>Cancel</button><button id="confirm-accept" class="primary" type="button"></button></div></dialog>
 </section>
-<script src="demo-en.js?v=687803d3c6b8"></script></body></html>
+<script src="demo-en.js?v=57fb95152030"></script></body></html>
