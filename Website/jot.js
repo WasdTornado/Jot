@@ -1,3 +1,4 @@
+import { phoneQuery, setupHandoff } from './handoff.js';
 import { setupInstallGuides } from './install-guide.js';
 import { setupPlatform } from './platform-preview.js';
 const $ = selector => document.querySelector(selector);
@@ -5,7 +6,23 @@ const english = document.documentElement.lang === 'en';
 const phrase = (zh, en) => english ? en : zh;
 const root = document.documentElement;
 const stopGuide = setupInstallGuides();
-setupPlatform(stopGuide);
+const downloadSwitch = $(".download-intro .os-switch");
+let handoff;
+if (downloadSwitch) {
+  const placeHandoff = () => {
+    if (phone.matches) {
+      handoff ??= setupHandoff(downloadSwitch.parentElement);
+      downloadSwitch.after(handoff);
+    } else handoff?.remove();
+  };
+  const phone = matchMedia(phoneQuery);
+  placeHandoff();
+  phone.addEventListener("change", placeHandoff);
+}
+setupPlatform(() => {
+  stopGuide();
+  handoff?.dispatchEvent(new Event("reset-handoff"));
+});
 window.addEventListener('pagehide',stopGuide);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const isLight = () => root.dataset.theme === 'light';

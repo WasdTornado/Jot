@@ -45,7 +45,8 @@ import WebKit
         window.title = "Jot"; window.isOpaque = false; window.backgroundColor = .clear; window.hasShadow = true
         window.minSize = NSSize(width: 360, height: 360); window.maxSize = NSSize(width: 900, height: 1000)
         window.isReleasedWhenClosed = false; window.delegate = self
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        // 呼出时让便签移到当前桌面，悬停和折叠面板仍可跨桌面显示。
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         window.contentView = surface
         bridge.webView.frame = NSRect(x: 0, y: 0, width: 480, height: 468)
         bridge.webView.autoresizingMask = [.width, .height]; surface.addSubview(bridge.webView)
@@ -178,13 +179,22 @@ import WebKit
         surface.pointerX = WindowPlacement.pointerX(anchor: anchor, frame: frame)
         presentIfNeeded()
     }
+    var visibleOnActiveSpace: Bool { window.isVisible && window.isOnActiveSpace }
+
+    private func bringToCurrentSpace() {
+        // 先将面板带到当前桌面，再激活应用，避免系统先定位到上次使用的桌面。
+        window.orderFront(nil)
+        // 菜单栏应用没有 Dock 主窗口，其他应用仍在前台时也要接住第一下输入。
+        if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+        window.makeKeyAndOrderFront(nil)
+    }
+
     private func presentIfNeeded() {
-        if pendingPresentation {
-            pendingPresentation = false
-            NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
-            window.makeFirstResponder(bridge.webView); bridge.send(["type": "focusEditor"])
-            if pendingUserOpen { pendingUserOpen = false; bridge.recordUsage() }
-        }
+        guard pendingPresentation else { return }
+        pendingPresentation = false
+        bringToCurrentSpace()
+        window.makeFirstResponder(bridge.webView); bridge.send(["type": "focusEditor"])
+        if pendingUserOpen { pendingUserOpen = false; bridge.recordUsage() }
     }
     private func stopAnchorTracking() {
         anchorTimer?.invalidate(); anchorTimer = nil
@@ -402,7 +412,7 @@ import WebKit
     func prepareToHide() async -> Bool {
         let success = await exitCoordinator.flushBeforeClosing()
         if !success {
-            window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+            bringToCurrentSpace()
             if window.attachedSheet == nil {
                 let alert = NSAlert(); alert.messageText = "便签尚未保存"
                 alert.informativeText = "本次操作已取消，内容仍在窗口中。请重试保存，或先导出 Markdown。"
@@ -429,6 +439,10 @@ import WebKit
     func windowShouldClose(_ sender: NSWindow) -> Bool { Task { await hide() }; return false }
     func windowDidResignKey(_ notification: Notification) {
         guard !dragging, !transitioning, !bridge.settings.pinned, window.isVisible, window.attachedSheet == nil, !bridge.presentingSheet else { return }
-        Task { await hide() }
+        Task {
+            // 失焦回调和再次呼出可能在同一轮事件循环中，不能把刚打开的便签收回。
+            guard !window.isKeyWindow, !pendingPresentation, !bridge.settings.pinned else { return }
+            await hide()
+        }
     }
 }

@@ -487,7 +487,7 @@ test('原生新建正文命令在当前块后插入而非跳到整页末尾', as
   window.totNotes.receive({ type: 'requestAppend' });
   editor.commands.insertContent('菜单新建正文');
   expect(editor.getJSON().content?.map(node=>node.type)).toEqual(['blockquote','paragraph','paragraph']);
-  expect(editor.getJSON().content?.[1]).toEqual({type:'paragraph',content:[{type:'text',text:'菜单新建正文'}]});
+  expect(editor.getJSON().content?.[1]).toEqual({type:'paragraph',attrs:{indent:0},content:[{type:'text',text:'菜单新建正文'}]});
 });
 
 
@@ -846,7 +846,7 @@ test('引导最后一步在空页只插入一条未完成的祝贺待办，普�
   expect(document.querySelector<HTMLElement>('#guide')!.hidden).toBe(true);
   expect(editor.getJSON().content).toEqual([{ type: 'taskList', content: [
     { type: 'taskItem', attrs: { checked: false }, content: [
-      { type: 'paragraph', content: [{ type: 'text', text: congratulations }] }
+      { type: 'paragraph', attrs: { indent: 0 }, content: [{ type: 'text', text: congratulations }] }
     ] }
   ] }]);
   expect(editor.commands.undo()).toBe(true);

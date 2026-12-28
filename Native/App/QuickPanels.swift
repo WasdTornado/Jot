@@ -295,15 +295,15 @@ private struct QuickView: View {
         return window.convertToScreen(button.convert(button.bounds,to:nil))
     }
     override func mouseEntered(with event: NSEvent) {
-        guard let controller, !controller.window.isVisible, controller.bridge.settings.hoverPreview,
+        guard let controller, !controller.visibleOnActiveSpace, controller.bridge.settings.hoverPreview,
               !folding, !isFolded, !peek.isVisible, button?.isHighlighted != true else { return }
         pending?.cancel()
         pending = Task { [weak self] in
             try? await Task.sleep(for:.milliseconds(controller.bridge.settings.hoverDelay))
             guard let self, !Task.isCancelled, let anchor, anchor.contains(NSEvent.mouseLocation),
-                  !controller.window.isVisible, button?.isHighlighted != true else { return }
+                  !controller.visibleOnActiveSpace, button?.isHighlighted != true else { return }
             let pages = await controller.bridge.digests()
-            guard !Task.isCancelled, !controller.window.isVisible, anchor.contains(NSEvent.mouseLocation) else { return }
+            guard !Task.isCancelled, !controller.visibleOnActiveSpace, anchor.contains(NSEvent.mouseLocation) else { return }
             state = PreviewState(pages,settings:controller.bridge.settings)
             present(peek, mode:.menu, below:anchor, size:NSSize(width:334,height:152))
             watch()

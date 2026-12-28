@@ -1,5 +1,5 @@
 {
-  "createdAt" : "2026-12-21T07:15:54Z",
+  "createdAt" : "2026-12-28T08:45:38Z",
   "filedPages" : [
     {
       "date" : "2026-12-21T05:45:00Z",
@@ -44,9 +44,19 @@
                   },
                   "content" : [
                     {
+                      "attrs" : {
+                        "indent" : 0
+                      },
                       "content" : [
                         {
                           "text" : "买咖啡",
+                          "type" : "text"
+                        },
+                        {
+                          "type" : "hardBreak"
+                        },
+                        {
+                          "text" : "带上会员卡",
                           "type" : "text"
                         }
                       ],
@@ -79,6 +89,18 @@
                 }
               ],
               "type" : "taskList"
+            },
+            {
+              "attrs" : {
+                "indent" : 1
+              },
+              "content" : [
+                {
+                  "text" : "缩进正文",
+                  "type" : "text"
+                }
+              ],
+              "type" : "paragraph"
             },
             {
               "content" : [
@@ -147,9 +169,19 @@
                 },
                 "content" : [
                   {
+                    "attrs" : {
+                      "indent" : 0
+                    },
                     "content" : [
                       {
                         "text" : "买咖啡",
+                        "type" : "text"
+                      },
+                      {
+                        "type" : "hardBreak"
+                      },
+                      {
+                        "text" : "带上会员卡",
                         "type" : "text"
                       }
                     ],
@@ -184,6 +216,18 @@
             "type" : "taskList"
           },
           {
+            "attrs" : {
+              "indent" : 1
+            },
+            "content" : [
+              {
+                "text" : "缩进正文",
+                "type" : "text"
+              }
+            ],
+            "type" : "paragraph"
+          },
+          {
             "content" : [
               {
                 "text" : "print(\"hello\")",
@@ -203,7 +247,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     },
     {
       "document" : {
@@ -228,7 +272,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     },
     {
       "document" : {
@@ -253,7 +297,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     },
     {
       "document" : {
@@ -278,7 +322,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     },
     {
       "document" : {
@@ -303,7 +347,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     },
     {
       "document" : {
@@ -328,7 +372,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     },
     {
       "document" : {
@@ -347,7 +391,7 @@
         "head" : 1,
         "scrollTop" : 12.5
       },
-      "updatedAt" : "2026-12-21T07:15:54Z"
+      "updatedAt" : "2026-12-28T08:45:38Z"
     }
   ],
   "pageNames" : {

@@ -91,6 +91,19 @@ try
     Check(digest.Remaining==1 && digest.Title=="清单" && digest.Lines.SequenceEqual(["买花"]),"折叠条试读仅展示未完成的待办");
     Check(FoldPreview.Read(Note.Empty("page-1").Document).Lines.Length==0,"空白页折叠不生成示例内容");
     Check(digest.Indices.SequenceEqual([1]),"摘要序号包含前面的已完成项");
+    var multiline = FoldPreview.Read(JsonNode.Parse("""
+      {"type":"doc","content":[{"type":"taskList","content":[
+        {"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[
+          {"type":"text","text":"带相机"},{"type":"hardBreak"},{"type":"hardBreak"},{"type":"text","text":"提前充电"}]}]},
+        {"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[{"type":"hardBreak"}]}]}]}]}
+      """)!.AsObject(), 15);
+    Check(multiline.Lines.SequenceEqual(["带相机 提前充电","未命名待办"]), "同一待办的续行用空格分隔，空行不增加待办");
+    Check(multiline.Remaining==2 && multiline.Indices.SequenceEqual([0,1]) && multiline.Revision==15, "续行保留待办计数、勾选索引和版本");
+    var bodyPreview = FoldPreview.Read(JsonNode.Parse("""
+      {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"日程"},{"type":"hardBreak"},
+        {"type":"text","text":"上午出发"}]},{"type":"paragraph","content":[{"type":"text","text":"第三行"}]}]}
+      """)!.AsObject());
+    Check(bodyPreview.Title=="日程" && bodyPreview.Lines.SequenceEqual(["上午出发"]), "正文续行分为标题和第二行，保持折叠预览行数");
     store.Save(note);
     var shelfRoot = Path.Combine(root.FullName,"filing");
     var filing = new Notes(shelfRoot);

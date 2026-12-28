@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
+import { currentList } from './listFormatting';
 
 export const formats = [
   { id: 'paragraph', label: '正文', shortcut: '⌘⌥0' },
@@ -18,6 +19,9 @@ export const formats = [
 export type Format = typeof formats[number]['id'];
 export function formatActive(editor: Editor, format: Format): boolean {
   if (format === 'clear') return false;
+  if (format === 'bulletList' || format === 'orderedList') {
+    return currentList(editor.state.selection.$from)?.parent.type.name === format;
+  }
   if (format.startsWith('heading')) return editor.isActive('heading', { level: Number(format.at(-1)) });
   return editor.isActive(format);
 }

@@ -2,6 +2,7 @@ import type {Editor} from '@tiptap/core';
 import {Plugin,PluginKey} from '@tiptap/pm/state';
 import {closeHistory} from '@tiptap/pm/history';
 import {formats} from './formatting';
+import {currentList} from './listFormatting';
 
 const order = ['paragraph','heading1','heading2','task','bulletList','orderedList','blockquote','codeBlock','bold','italic','strike','code','clear'];
 const aliases: Record<string,string> = {paragraph:'text 正文 文本',heading1:'h1 heading title 标题',heading2:'h2 subtitle 小标题',task:'todo task checkbox 待办 任务',bulletList:'bullet list 无序 项目列表',orderedList:'number ordered 编号 有序列表',blockquote:'quote 引用',codeBlock:'code block 代码块',bold:'bold 加粗',italic:'italic 斜体',strike:'strike 删除线',code:'inline code 行内代码',clear:'clear 清除格式'};
@@ -49,13 +50,14 @@ export function setupSlashMenu(editor: Editor): void {
     if (!menu || editor.view.composing || !editor.isEditable || !options[index]) return;
     const id=options[index].id; applying=true; hide();
     let chain=editor.chain().focus().command(({tr})=>{closeHistory(tr);return true;}).deleteRange(range);
+    const list = currentList(editor.state.selection.$from)?.parent.type.name;
     switch(id){
       case 'paragraph':chain=chain.setParagraph();break;
       case 'heading1':chain=chain.setHeading({level:1});break;
       case 'heading2':chain=chain.setHeading({level:2});break;
-      case 'task':if(!editor.isActive('taskItem'))chain=chain.toggleTaskList();break;
-      case 'bulletList':if(!editor.isActive('bulletList'))chain=chain.toggleBulletList();break;
-      case 'orderedList':if(!editor.isActive('orderedList'))chain=chain.toggleOrderedList();break;
+      case 'task':if(list!=='taskList')chain=chain.toggleTaskList();break;
+      case 'bulletList':if(list!=='bulletList')chain=chain.toggleBulletList();break;
+      case 'orderedList':if(list!=='orderedList')chain=chain.toggleOrderedList();break;
       case 'blockquote':if(!editor.isActive('blockquote'))chain=chain.toggleBlockquote();break;
       case 'codeBlock':chain=chain.setCodeBlock();break;
       case 'bold':chain=chain.setBold();break;

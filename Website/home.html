@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<script>if(matchMedia('(max-width:780px), (pointer:coarse) and (max-width:1024px) and (max-height:540px)').matches)location.replace('mobile.html'+location.search+location.hash)</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jot 随记 · 一念闪，随手记。</title>
 <link rel="icon" href="assets/jot.svg">
@@ -80,6 +81,7 @@
    <div class="actions"><a class="button mac-only" data-page href="download.html"><span><svg aria-hidden="true" class="glyph"><use href="#apple"/></svg>下载 Mac 版</span></a>
    <a class="button win-only" data-page href="download.html"><span><svg aria-hidden="true" class="glyph"><use href="#windows"/></svg>下载 Windows 版</span></a>
    <button class="try" data-go="editor">在线试写 <svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></button></div>
+   <div class="download-tally"><a href="download.html" data-page data-hero data-download-count hidden></a></div>
    <div class="spec"><span class="mac-only">预览版 · macOS 14+</span><span class="win-only">Windows x64</span><i></i>无需注册<i></i>桌面版保存在本机</div>
   </div>
   <section id="board" aria-labelledby="b-title" inert>
@@ -201,8 +203,8 @@
    <div class="chat-head"><i class="mac-only"></i><strong>小满</strong><span class="win-only" aria-hidden="true">─　□　×</span></div>
    <div class="chat-body">
     <div class="chat-in">
-     <img class="friend" src="coast/2.webp" alt="">
-     <div><button class="shared-shot" aria-label="打开小满分享的海边相册"><img src="coast/0.webp" alt="清晨的灯塔"></button>
+     <img loading="lazy" class="friend" src="coast/2.webp" alt="">
+     <div><button class="shared-shot" aria-label="打开小满分享的海边相册"><img loading="lazy" src="coast/0.webp" alt="清晨的灯塔"></button>
      <div class="bubble invite">周六去这儿拍日出？</div>
      <div class="bubble reminder">记得带长焦，我带三脚架。</div></div>
     </div>
@@ -213,11 +215,11 @@
   <div class="album" hidden>
    <button class="chat-back" aria-label="回到聊天">‹ 返回</button>
    <div class="album-bar"><b>海边相册</b><span id="photo-num">1 / 3</span></div>
-   <button id="photo-switch" aria-label="下一张照片"><img alt="清晨海边的灯塔" src="coast/0.webp" draggable="false"></button>
+   <button id="photo-switch" aria-label="下一张照片"><img loading="lazy" alt="清晨海边的灯塔" src="coast/0.webp" draggable="false"></button>
    <div class="film" role="group" aria-label="选择海边照片">
-    <button aria-pressed="true" aria-label="清晨的灯塔"><img alt="" src="coast/0.webp"></button>
-    <button aria-pressed="false" aria-label="日落时分"><img alt="" src="coast/1.webp"></button>
-    <button aria-pressed="false" aria-label="月下归帆"><img alt="" src="coast/2.webp"></button>
+    <button aria-pressed="true" aria-label="清晨的灯塔"><img loading="lazy" alt="" src="coast/0.webp"></button>
+    <button aria-pressed="false" aria-label="日落时分"><img loading="lazy" alt="" src="coast/1.webp"></button>
+    <button aria-pressed="false" aria-label="月下归帆"><img loading="lazy" alt="" src="coast/2.webp"></button>
    </div>
   </div>
   <div id="scene-note" aria-hidden="true">
@@ -272,7 +274,7 @@
    <details class="win-only"><summary>Windows 版支持哪些电脑？</summary><p>支持 Windows x64 电脑。<a data-page href="download.html">查看下载信息</a></p></details>
    <div id="further" hidden>
     <details><summary>怎么导出这一页？</summary><p>打开「···」，选择「导出当前页」即可保存为 Markdown。桌面版的「数据与备份」可以导出全部七页。</p></details>
-    <details><summary>会收集便签内容吗？</summary><p>不会。<span class="mac-only">Mac 正式版仅发送随机安装标识、日期、版本和活跃事件。</span><span class="win-only">Windows 版不发送使用统计。</span>官网只汇总下载链接点击，不创建访客标识，并尊重浏览器的请勿跟踪设置。</p></details>
+    <details><summary>会收集便签内容吗？</summary><p><span class="mac-only">不会。Mac 正式版仅发送随机安装标识、日期、版本和活跃事件。</span><span class="win-only">不会。Windows 版不发送使用统计。</span>官网按浏览器去重下载点击，尊重“请勿跟踪”设置。</p></details>
     <details><summary>如何再看一次使用引导？</summary><p>从右下角「···」进入「设置」，点击「重新体验使用引导」。</p></details>
     <details class="mac-only"><summary>第一次打开时遇到系统提示怎么办？</summary><p>当前预览版未经 Apple 公证。请先确认来源和校验值，再按<a data-page href="download.html#installation">安装说明</a>操作。如果提示应用已损坏或将损坏电脑，请停止打开。</p></details>
    </div>
@@ -286,7 +288,7 @@
       <h2 class="win-only">让 Jot 留在桌面边缘。</h2>
       <a class="button mac-only" data-page href="download.html"><svg aria-hidden="true"><use href="#apple"/></svg>下载 Mac 版</a>
           <a class="button win-only" data-page href="download.html"><svg aria-hidden="true"><use href="#windows"/></svg>下载 Windows 版</a>
-      <p class="mac-only">公开预览版 __VERSION__ · macOS 14 及以上</p><p class="win-only">公开预览版 __VERSION__ · Windows x64</p>
+      <p class="mac-only">公开预览版 __VERSION__ · macOS 14 及以上<span data-download-count data-inline hidden></span></p><p class="win-only">公开预览版 __VERSION__ · Windows x64<span data-download-count data-inline hidden></span></p>
     </section>
   </main>
   <footer class="wrap"><a href="#journey" aria-label="回到顶部"><!-- WORDMARK --><svg aria-hidden="true" class="glyph"><use href="#arrow"/></svg></a><a data-page href="changelog.html">更新记录</a><a data-page href="download.html#installation"><span class="mac-only">安装说明</span><span class="win-only">安装说明</span></a><a href="https://github.com/WasdTornado/Jot">GitHub ↗</a></footer>

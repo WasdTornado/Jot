@@ -39,6 +39,7 @@ private extension PageDigest {
     mutating func read(_ document: JSONValue) {
         func text(_ node: JSONValue) -> String {
             if case .string(let value) = node["text"] { return value }
+            if node["type"] == .string("hardBreak") { return "\n" }
             if case .array(let children) = node["content"] { return children.map(text).joined() }
             return ""
         }
@@ -50,7 +51,7 @@ private extension PageDigest {
                 let checked = node["attrs"]?["checked"] == .bool(true)
                 if !checked { remaining += 1 }
                 if !hidden, case .array(let content) = node["content"], let first = content.first {
-                    let label = String(text(first).prefix(96))
+                    let label = String(text(first).split(whereSeparator: \.isNewline).joined(separator: " ").prefix(96))
                     let item = Item(index:index, text:label.isEmpty ? "未命名待办" : label, done:checked)
                     if tasks.count < 8 { tasks.append(item) }
                     else if !checked, let i = tasks.lastIndex(where: \.done) { tasks.remove(at:i); tasks.append(item) }
@@ -59,8 +60,11 @@ private extension PageDigest {
             }
             if ["paragraph","heading","codeBlock"].contains(type) {
                 if !inTask, !hidden, lines.count < 3 {
-                    let line = text(node).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !line.isEmpty { lines.append(String(line.prefix(100))) }
+                    for row in text(node).split(whereSeparator: \.isNewline) {
+                        let line = row.trimmingCharacters(in: .whitespaces)
+                        if !line.isEmpty { lines.append(String(line.prefix(100))) }
+                        if lines.count == 3 { break }
+                    }
                 }
                 return
             }

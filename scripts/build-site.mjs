@@ -23,6 +23,7 @@ if(!version) throw new Error('更新源中缺少有效的公开版本号');
 const layout=candidate ?? windowsLayout(version);
 const windowsFeed=candidate ? null : await readFile(path.join(root,'Website',layout.feed),'utf8');
 if(!candidate && JSON.parse(windowsFeed).version!==version) throw Error('已发布的双端清单版本不一致');
+const counterScript=statisticsEndpoint?'<script type="module" src="download-count.js"></script>':'';
 const statisticsScript='<script type="module" src="analytics-entry.js"></script>';
 await copyFile(path.join(root,'Website/analytics.js'),output+'/analytics.js');
 await writeFile(output+'/analytics-entry.js', `import {installDownloadStatistics} from './analytics.js';\ninstallDownloadStatistics(document,navigator,${JSON.stringify(statisticsEndpoint)},${JSON.stringify(version)});`);
@@ -36,7 +37,7 @@ const experience=path.join(website,'experience');
 const styleFiles=['story.css','desktop.css','rail.css','ring.css','coast.css','coast-paper.css'];
 for(const name of styleFiles)await copyFile(path.join(experience,name),path.join(output,name));
 for(const name of ['screens','coast'])await cp(path.join(experience,name),path.join(output,name),{recursive:true,filter:file=>!file.endsWith('.txt')});
-for(const name of ['appearance.js','viewer.js'])await copyFile(path.join(website,name),path.join(output,name));
+for(const name of ['appearance.js','viewer.js','download-count.js','handoff.css'])await copyFile(path.join(website,name),path.join(output,name));
 await build({entryPoints:[path.join(experience,'scene.js')],bundle:true,format:'iife',target:'safari17',outfile:path.join(output,'experience.js')});
 await build({entryPoints:[path.join(experience,'mini.js')],bundle:true,format:'iife',target:'safari17',outfile:path.join(output,'mini-edit.js')});
 await build({entryPoints:[path.join(website,'jot.js')],bundle:true,format:'iife',target:'safari17',outfile:path.join(output,'jot.js')});
@@ -53,6 +54,11 @@ for (const source of ['home','download','changelog']) {
   const file=isEnglish?en:zh;
   published.push(file);
   let html=template.replace(/<link rel="canonical"[^>]*>/,'');
+  // 移动版单独维护在 gh-pages，未带移动资源的本地预览仍可访问桌面版。
+  if (home) {
+    if (!process.env.JOT_MOBILE_BASE) html=html.replace(/<script>if\(matchMedia.*location\.replace.*<\/script>/,'');
+    else if(isEnglish) html=html.replace("location.replace('mobile.html'", "location.replace('mobile-en.html'");
+  }
   if(isEnglish) {
    html=html.replace(/"([^"<>]*)"|>([^<>]+)</g,(match,attr,text)=>{
     const key=(attr??text).trim();
@@ -80,7 +86,7 @@ for (const source of ['home','download','changelog']) {
 <meta property="og:description" content="${description}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${canonical}assets/jot.svg">
 <script type="application/ld+json">${structured}</script></head>`);
-  await writeFile(path.join(output,file),html.replace('</body>',statisticsScript+'</body>'));
+  await writeFile(path.join(output,file),html.replace('</body>',statisticsScript+(source==='changelog'?'':counterScript)+'</body>'));
  }
 }
 await copyFile(path.join(root,'Website/install.css'),output+'/install.css');
@@ -191,6 +197,20 @@ for(const file of ['demo/index.html','demo/en.html']){
 }
 await writeFile(script,bundle);
 await stamp('experience.js',['demo/style.css','demo/appearance.css','coast-paper.css','mini-edit.js','mini-edit-en.js']);
-for(const file of published) await stamp(file,['jot.css','jot.js','appearance.js','install.css','assets/jot.svg','analytics-entry.js']);
+for(const file of published) await stamp(file,['jot.css','jot.js','appearance.js','install.css','assets/jot.svg','analytics-entry.js','download-count.js','handoff.css']);
 for(const file of ['index.html','en.html'])await stamp(file,[...styleFiles,'experience.js']);
 console.log(output);
+
+// 发布时从已校验的官网基线继承移动页与内容寻址资源，避免丢失手机试写和安装分享。
+if (process.env.JOT_MOBILE_BASE) {
+  const base=process.env.JOT_MOBILE_BASE;
+  for (const file of ['mobile','mobile.js','mobile-en.js','mobile.css']) {
+    await cp(path.join(base,file),path.join(output,file),{recursive:true});
+  }
+  for (const page of ['mobile.html','mobile-en.html']) {
+    const html=(await readFile(path.join(base,page),'utf8'))
+      .replace(/(analytics-entry\.js|download-count\.js|handoff\.css)\?v=[a-f0-9]+/g,'$1');
+    await writeFile(path.join(output,page),html);
+    await stamp(page,['analytics-entry.js','download-count.js','handoff.css']);
+  }
+}

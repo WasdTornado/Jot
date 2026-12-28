@@ -257,6 +257,25 @@ extension NoteRepositoryTests {
 }
 
 extension NoteRepositoryTests {
+    func testDigestSeparatesSoftBreaksWithoutCreatingExtraTasks() async throws {
+        let repo = NoteRepository(directory: try temporaryDirectory())
+        var record = try note()
+        let data = Data("""
+        {"type":"doc","content":[
+          {"type":"paragraph","attrs":{"indent":1},"content":[{"type":"text","text":"周末"},{"type":"hardBreak"},{"type":"text","text":"出发"}]},
+          {"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":false},"content":[
+            {"type":"paragraph","content":[{"type":"text","text":"带相机"},{"type":"hardBreak"},{"type":"text","text":"充好电"}]}
+          ]}]}
+        ]}
+        """.utf8)
+        record.document = try JSONDecoder().decode(JSONValue.self, from: data)
+        _ = try await repo.save(record)
+        let pages = await repo.digests(names: [:], redact: false)
+        XCTAssertEqual(pages[2].lines, ["周末", "出发"])
+        XCTAssertEqual(pages[2].tasks.map(\.text), ["带相机 充好电"])
+        XCTAssertEqual(pages[2].remaining, 1)
+    }
+
     func testDigestRespectsDisplayOrderAndRedactsContent() async throws {
         let repo = NoteRepository(directory: try temporaryDirectory())
         _ = try await repo.save(note())

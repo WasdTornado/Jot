@@ -108,6 +108,11 @@ import WebKit
     }
     let controller = WindowController()
     let window = controller.window
+    guard window.collectionBehavior.contains(.moveToActiveSpace),
+          window.collectionBehavior.contains(.fullScreenAuxiliary),
+          !window.collectionBehavior.contains(.canJoinAllSpaces), !controller.visibleOnActiveSpace else {
+        print("FAIL：便签窗口必须迁移到当前 Space，不能加入所有 Space"); exit(1)
+    }
     guard let surface = window.contentView as? GlassSurface else { exit(1) }
     defer { window.orderOut(nil) }
     controller.bridge.setPinned(true)
@@ -137,7 +142,7 @@ import WebKit
     }
     window.orderOut(nil)
     controller.show(userInitiated: true) { anchor.map { ($0, screen) } }
-    guard window.isVisible, surface.showsPointer, abs(window.frame.midX - (visible.midX - 45)) < 1 else {
+    guard controller.visibleOnActiveSpace, surface.showsPointer, abs(window.frame.midX - (visible.midX - 45)) < 1 else {
         print("FAIL：图标可见时应立即吸附"); exit(1)
     }
     print("PASS：后台不弹窗，图标隐藏时右上角呼出，图标重现后恢复角标并跟随移动")

@@ -130,7 +130,7 @@ import Carbon
             menu.insertItem(updater.makeUpdateMenuItem(), at: 2)
             statusItem.menu = menu; statusItem.button?.performClick(nil); statusItem.menu = nil; return
         }
-        if controller.window.isVisible && controller.window.isKeyWindow { Task { await controller.hide() } }
+        if controller.visibleOnActiveSpace && controller.window.isKeyWindow { Task { await controller.hide() } }
         else { showNote() }
     }
     @objc func appendNote() { showNote(); controller.bridge.requestAppend() }

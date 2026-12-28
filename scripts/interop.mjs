@@ -21,8 +21,9 @@ const para = value => ({type:'paragraph',content:[text(value)]});
 const doc = {type:'doc',content:[
   {type:'heading',attrs:{level:2},content:[text('一念闪 ✨')]},
   {type:'paragraph',content:[{...text('中文 é 👩🏻‍💻'),marks:[{type:'bold'},{type:'underline'}]}]},
-  {type:'taskList',content:[{type:'taskItem',attrs:{checked:false},content:[para('买咖啡'),
+  {type:'taskList',content:[{type:'taskItem',attrs:{checked:false},content:[{type:'paragraph',attrs:{indent:0},content:[text('买咖啡'),{type:'hardBreak'},text('带上会员卡')]},
     {type:'taskList',content:[{type:'taskItem',attrs:{checked:true},content:[para('带杯子')]}]}]}]},
+  {type:'paragraph',attrs:{indent:1},content:[text('缩进正文')]},
   {type:'codeBlock',content:[text('print("hello")')]}
 ]};
 const notes = Array.from({length:7},(_,i)=>({pageID:'page-'+(i+1),schemaVersion:1,revision:i+1,updatedAt:date,

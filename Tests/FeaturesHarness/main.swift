@@ -13,6 +13,19 @@ import WebKit
                             document: try JSONDecoder().decode(JSONValue.self, from: taskData),
                             selection: EditorSelection(anchor: 3, head: 3))
     _ = try await NoteRepository(directory:directory).save(task)
+    // 中间空项用于复现斜杠菜单误改整组列表，前后项分别带续行和嵌套列表。
+    let listData = Data("""
+        {"type":"doc","content":[{"type":"bulletList","content":[
+          {"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"前项"},{"type":"hardBreak"},{"type":"text","text":"补充"}]}]},
+          {"type":"listItem","content":[{"type":"paragraph"}]},
+          {"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"后项"}]},
+            {"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"子项"}]}]}]}]}
+        ]}]}
+        """.utf8)
+    let list = NoteSnapshot(schemaVersion: 1, pageID: "page-6", revision: 1, updatedAt: Date(),
+                            document: try JSONDecoder().decode(JSONValue.self, from: listData),
+                            selection: EditorSelection(anchor: 12, head: 12))
+    _ = try await NoteRepository(directory: directory).save(list)
     let controller = WindowController()
     let bridge = controller.bridge
     let view = bridge.webView
@@ -369,6 +382,39 @@ import WebKit
     }
     try await capture("guide-task")
     print("PASS：重播引导后在原文末尾保存一条未完成的祝贺待办")
+    try await click("[data-page=page-6]")
+    try await until("document.querySelector('#editor .tiptap[contenteditable=true] > ul > li:nth-child(2) p')")
+    _ = try await evaluate("""
+        const editor = document.querySelector('#editor .tiptap[contenteditable=true]')
+        editor.focus()
+        getSelection().collapse(editor.querySelector(':scope > ul > li:nth-child(2) p'), 0)
+        document.execCommand('insertText', false, '/')
+        """)
+    try await until("document.querySelector('.slash-option')")
+    _ = try await evaluate("""
+        Array.from(document.querySelectorAll('.slash-option')).find(row => row.textContent === '待办列表').click()
+        """)
+    try await until("""
+        (() => {
+            const editor = document.querySelector('#editor .tiptap[contenteditable=true]')
+            return editor.querySelectorAll('input[type=checkbox]').length === 1 &&
+                editor.querySelector(':scope > ul:first-child li p br') &&
+                editor.querySelector(':scope > ul:last-child li ul li')?.textContent === '子项' &&
+                getSelection().anchorNode?.parentElement?.closest('li[data-type=taskItem]')
+        })()
+        """)
+    _ = try await evaluate("document.execCommand('insertText', false, '单项待办')")
+    try await until("document.querySelector('#editor .tiptap[contenteditable=true] li[data-type=taskItem] p')?.textContent === '单项待办'")
+    try await bridge.flush()
+    let savedList = try await NoteRepository(directory: directory).load(pageID: list.pageID)?.snapshot.document
+    guard case .array(let blocks) = savedList?["content"],
+          blocks.map({ $0["type"] }) == [.string("bulletList"), .string("taskList"), .string("bulletList")],
+          case .array(let tasks) = blocks[1]["content"], tasks.count == 1 else {
+        print("FAIL：列表中间插入待办后磁盘分组错误"); exit(1)
+    }
+    print("PASS：斜杠菜单仅转换当前项，保留前后列表、子层级和输入位置，写盘后仍为单条待办")
+    try await click("[data-page=page-1]")
+    try await until("document.querySelector('[data-page=page-1]').getAttribute('aria-current') === 'page'")
     try await click("#notes-button")
     try await click("#settings-button")
     try await click("#guide-replay")

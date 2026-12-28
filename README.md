@@ -36,7 +36,12 @@ See the [Windows installation guide](https://wasdtornado.github.io/Jot/download-
 | Show or hide Jot | `⌃ ⌥ Space` |
 | Switch pages | `⌘ 1` through `⌘ 7` |
 | Start a checklist | Type `[]` then press Space |
-| Mark a task done | `⌘ ⇧ Enter` |
+| Toggle the current task | `⌘ Enter` or `⌘ ⇧ Enter` |
+| Add a plain paragraph after a non-task block | `⌘ Enter` |
+| Keep the current block and insert a line break | `⇧ Enter` |
+| Nest under the previous item / move up one level | `Tab` / `⇧ Tab` |
+| Plain text or headings 1–3 | `⌘ ⌥ 0` or `⌘ ⌥ 1` through `⌘ ⌥ 3` |
+| Checklist, bullets, numbered list or code block | `⌘ ⌥ 4`, `⌘ ⌥ 5`, `⌘ ⌥ 6` or `⌘ ⌥ 8` |
 | Choose a format | Type `/` at the start of a paragraph |
 | Search notes | `⌘ F` |
 | Export the current page | `⌘ ⇧ E` |

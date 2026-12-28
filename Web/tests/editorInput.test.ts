@@ -10,7 +10,7 @@ test('原生全选包含首尾分隔线、引用、待办；删除一次清空�
  setup();editor.commands.setContent('<hr><blockquote><p>引用</p></blockquote><ul data-type="taskList"><li data-type="taskItem"><p>待办</p></li></ul><hr>');
  const before=editor.getJSON();editor.view.dom.focus();
  expect(selectAllNoteText(editor)).toBe(true);expect(editor.state.selection.from).toBe(0);expect(editor.state.selection.to).toBe(editor.state.doc.content.size);
- editor.commands.deleteSelection();expect(editor.getJSON()).toEqual({type:'doc',content:[{type:'paragraph'}]});
+ editor.commands.deleteSelection();expect(editor.getJSON()).toEqual({type:'doc',content:[{type:'paragraph',attrs:{indent:0}}]});
  editor.commands.undo();expect(editor.getJSON()).toEqual(before);
 });
 test('搜索和页名输入框全选只影响自身，其他控件不误选正文',()=>{
@@ -27,7 +27,7 @@ test('首行为待办时可勾选、全篇删除并撤销恢复所有格式',()=
  const before=editor.getJSON();editor.view.dom.focus();
  expect(selectAllNoteText(editor)).toBe(true);
  expect(editor.state.selection.toJSON()).toEqual({type:'all'});
- editor.commands.deleteSelection();expect(editor.getJSON()).toEqual({type:'doc',content:[{type:'paragraph'}]});
+ editor.commands.deleteSelection();expect(editor.getJSON()).toEqual({type:'doc',content:[{type:'paragraph',attrs:{indent:0}}]});
  editor.commands.undo();expect(editor.getJSON()).toEqual(before);
 });
 test('块状全选不写入正文，移动光标后恢复普通选区，替换和撤销保留内容',()=>{

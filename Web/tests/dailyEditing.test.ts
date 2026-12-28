@@ -60,7 +60,7 @@ test('⌘Enter 在引用后新建无格式正文，保留引用并支持一次�
   expect(editor.state.selection.$from.parent.type.name).toBe('paragraph');
   editor.commands.insertContent('普通正文');
   expect(editor.getJSON().content?.map(node=>node.type)).toEqual(['blockquote','paragraph','paragraph']);
-  expect(editor.getJSON().content?.[1]).toEqual({type:'paragraph',content:[{type:'text',text:'普通正文'}]});
+  expect(editor.getJSON().content?.[1]).toEqual({type:'paragraph',attrs:{indent:0},content:[{type:'text',text:'普通正文'}]});
   editor.commands.undo(); expect(editor.getJSON()).toEqual(before);
 });
 
@@ -71,24 +71,24 @@ test.each([
  '<pre><code>代码内容</code></pre>',
  '<ul><li><p>项目</p><ul><li><p>子项</p></li></ul></li></ul>',
  '<ol><li><p>编号</p></li></ol>',
- '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>待办</p></li></ul>',
  '<p><strong><em><s>格式正文</s></em></strong></p>',
 ])('⌘Enter 退出整个格式块并保留原内容：%s', html => {
  editor = createNoteEditor(document.createElement('div'), () => {});
  editor.commands.setContent(html);editor.commands.setTextSelection(editor.state.doc.content.size-2);
  const before = editor.getJSON();press(editor,{ctrlKey:true});editor.commands.insertContent('新正文');
  expect(editor.getJSON().content?.slice(0,-1)).toEqual(before.content);
- expect(editor.getJSON().content?.at(-1)).toEqual({type:'paragraph',content:[{type:'text',text:'新正文'}]});
+ expect(editor.getJSON().content?.at(-1)).toEqual({type:'paragraph',attrs:{indent:0},content:[{type:'text',text:'新正文'}]});
 });
 
-test('Enter 继续引用；⌘⇧Enter 切换待办完成；⌘Enter 保留选区原文', () => {
+test('Enter 继续引用；⌘⇧Enter 切换待办完成；⌘Enter 也可以勾选或取消且保留选区原文', () => {
  editor = createNoteEditor(document.createElement('div'), () => {});
  editor.commands.setContent('<blockquote><p>引用</p></blockquote>');editor.commands.setTextSelection(4);
  press(editor);editor.commands.insertContent('继续引用');expect(editor.state.selection.$from.node(1).type.name).toBe('blockquote');
  editor.commands.setContent('<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>待办</p></li></ul>');
  editor.commands.setTextSelection({from:3,to:5});press(editor,{ctrlKey:true,shiftKey:true});
  expect(editor.getAttributes('taskItem').checked).toBe(true);press(editor,{ctrlKey:true});
- expect(editor.state.doc.firstChild?.textContent).toBe('待办');expect(editor.state.doc.lastChild?.type.name).toBe('paragraph');
+ expect(editor.state.doc.firstChild?.textContent).toBe('待办');expect(editor.state.doc.childCount).toBe(1);
+ expect(editor.getAttributes('taskItem').checked).toBe(false);
 });
 
 test('组合输入和只读状态不新建段落，斜杠菜单不抢占 ⌘Enter', () => {
@@ -100,9 +100,11 @@ test('组合输入和只读状态不新建段落，斜杠菜单不抢占 ⌘Ente
  press(editor,{ctrlKey:true});expect(editor.getJSON()).toEqual(before);
 });
 
-test('Shift Enter 与 Mod Enter 一致，退出引用且清除文字样式', () => {
+test('Shift Enter 在引用内保留当前块并插入软换行', () => {
  editor = createNoteEditor(document.createElement('div'), () => {});
  editor.commands.setContent('<blockquote><p><strong>引用</strong></p></blockquote>');
- editor.commands.setTextSelection(4);press(editor,{shiftKey:true});editor.commands.insertContent('普通正文');
- expect(editor.getJSON().content?.[1]).toEqual({type:'paragraph',content:[{type:'text',text:'普通正文'}]});
+ editor.commands.setTextSelection(4);press(editor,{shiftKey:true});editor.commands.insertContent('继续引用');
+ expect(editor.getJSON().content).toHaveLength(1);
+ const paragraph = editor.getJSON().content?.[0].content?.[0] as JSONContent;
+ expect(paragraph.content?.map(node => node.type)).toEqual(['text','hardBreak','text']);
 });

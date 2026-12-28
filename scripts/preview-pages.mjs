@@ -99,7 +99,7 @@ async function main() {
   execFileSync('tar',['-xf',join(out,'rollback.tar'),'-C',pages]);
   const {files,staged,archived}=planSwitch(pages,info.dual,config);
   ensure(read(root,'Website/windows.json').equals(archived.get('windows.json')),'源码中的历史 Windows 清单与原件不一致');
-  const env={...process.env};delete env.JOT_ANALYTICS_URL;
+  const env={...process.env,JOT_MOBILE_BASE:pages};delete env.JOT_ANALYTICS_URL;
   const site=execFileSync(process.execPath,['scripts/build-site.mjs','--candidate',info.dual],{cwd:root,encoding:'utf8',env}).trim().split('\n').at(-1);
   for(const [name,data] of files) {
     ensure(read(site,name).equals(data),'站点与候选不一致 '+name);

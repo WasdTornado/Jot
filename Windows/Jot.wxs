@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Jot" Manufacturer="Jot" Version="0.3.1" Scope="perUser" UpgradeCode="66A9C8F2-365E-4F82-9715-F59639418A6B">
+  <Package Name="Jot" Manufacturer="Jot" Version="0.3.2" Scope="perUser" UpgradeCode="66A9C8F2-365E-4F82-9715-F59639418A6B">
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Jot is installed."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
     <Icon Id="JotIcon" SourceFile=".build\windows\Jot.ico"/>
